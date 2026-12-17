@@ -12,7 +12,7 @@ permissions:
 
 env:
   QT_VERSION: 6.8.3
-  APP_VERSION: 3.0.0
+  APP_VERSION: 3.0.1
 
 jobs:
   desktop:
@@ -31,11 +31,12 @@ jobs:
           - name: macOS x86_64 app zip and dmg
             os: macos-15-intel
             target: macos
-            macos_suffix: _macos-x86_64
+            macos_arch: x86_64
           - name: macOS arm64 app zip and dmg
-            os: macos-15
+            # Cross-compile with Qt's universal SDK when hosted arm64 runners are saturated.
+            os: macos-15-intel
             target: macos
-            macos_suffix: _macos-arm64
+            macos_arch: arm64
 
     steps:
       - name: Checkout
@@ -136,20 +137,21 @@ jobs:
       - name: Build macOS
         if: matrix.target == 'macos'
         env:
-          MACOS_ARTIFACT_SUFFIX: ${{ matrix.macos_suffix }}
+          MACOS_ARCH: ${{ matrix.macos_arch }}
+          MACOS_ARTIFACT_SUFFIX: _macos-${{ matrix.macos_arch }}
         run: |
           chmod +x setup/macosx/BUILD.command
           setup/macosx/BUILD.command
-          test -f "bin/macosx/apk-icon-editor-reborn.app/Contents/PlugIns/imageformats/libqwebp.dylib"
+          lipo "bin/macosx/apk-icon-editor-reborn.app/Contents/PlugIns/imageformats/libqwebp.dylib" -verify_arch "$MACOS_ARCH"
 
       - name: Upload macOS artifacts
         if: matrix.target == 'macos'
         uses: actions/upload-artifact@v4
         with:
-          name: apk-icon-editor-reborn-${{ env.APP_VERSION }}${{ matrix.macos_suffix }}
+          name: apk-icon-editor-reborn-${{ env.APP_VERSION }}_macos-${{ matrix.macos_arch }}
           path: |
-            setup/macosx/build/apk-icon-editor-reborn_${{ env.APP_VERSION }}${{ matrix.macos_suffix }}.app.zip
-            setup/macosx/build/apk-icon-editor-reborn_${{ env.APP_VERSION }}${{ matrix.macos_suffix }}.dmg
+            setup/macosx/build/apk-icon-editor-reborn_${{ env.APP_VERSION }}_macos-${{ matrix.macos_arch }}.app.zip
+            setup/macosx/build/apk-icon-editor-reborn_${{ env.APP_VERSION }}_macos-${{ matrix.macos_arch }}.dmg
 
   rpm:
     name: Linux RPM on Fedora

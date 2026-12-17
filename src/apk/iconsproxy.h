@@ -16,6 +16,7 @@ public:
     void setSourceModel(QAbstractItemModel *model) override;
     void setDevice(Device *device);
     void setShowActivities(bool show);
+    void setShowDisabledLaunchers(bool show);
     QModelIndex defaultIcon() const;
     QModelIndex mapToSource(const QModelIndex &index) const override;
     QModelIndex mapFromSource(const QModelIndex &index) const override;
@@ -43,6 +44,7 @@ private:
     QHash<Icon *, Node *> leaves;
     Device *device = nullptr;
     bool showActivities = false;
+    bool showDisabledLaunchers = false;
 };
 
 #endif

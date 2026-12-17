@@ -1,5 +1,6 @@
 #include "manifest.h"
 #include <QTextStream>
+#include <QSet>
 #include <QDebug>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QStringConverter>
@@ -64,44 +65,21 @@ Manifest::Manifest(const QString &xmlPath, const QString &ymlPath)
         QDomNodeList nodes = xml.firstChildElement("manifest").firstChildElement("application").childNodes();
         for (int i = 0; i < nodes.count(); ++i) {
             QDomElement node = nodes.at(i).toElement();
-            if (node.isElement() && node.nodeName() == "activity") {
-                QDomElement activity = node.toElement();
-                const bool enabled = attributeValue(activity, "android:enabled", "true") != "false";
-                const bool launcher = !findIntentByCategory(activity, "LAUNCHER").isNull();
-                if (enabled && launcher) {
-                    QDomAttr icon = attributeByName(activity, "android:icon");
-                    if (!icon.isNull()) {
-                        activityIcons.append(icon);
-                    }
-                    QDomAttr roundIcon = attributeByName(activity, "android:roundIcon");
-                    if (!roundIcon.isNull()) {
-                        activityIcons.append(roundIcon);
-                    }
-                    QDomAttr banner = attributeByName(activity, "android:banner");
-                    if (!banner.isNull()) {
-                        activityBanners.append(banner);
-                    }
-                }
-            }
-            if (node.isElement() && node.nodeName() == "activity-alias") {
-                QDomElement activity = node.toElement();
-                const bool enabled = attributeValue(activity, "android:enabled", "true") != "false";
-                const bool launcher = !findIntentByCategory(activity, "LAUNCHER").isNull();
-                if (enabled && launcher) {
-                    QDomAttr icon = attributeByName(activity, "android:icon");
-                    if (!icon.isNull()) {
-                        activityIcons.append(icon);
-                    }
-                    QDomAttr roundIcon = attributeByName(activity, "android:roundIcon");
-                    if (!roundIcon.isNull()) {
-                        activityIcons.append(roundIcon);
-                    }
-                    QDomAttr banner = attributeByName(activity, "android:banner");
-                    if (!banner.isNull()) {
-                        activityBanners.append(banner);
-                    }
-                }
-            }
+            const bool alias = node.tagName() == "activity-alias";
+            if ((!alias && node.tagName() != "activity") || findIntentByCategory(node, "LAUNCHER").isNull()) continue;
+
+            IconEntry entry;
+            entry.alias = alias;
+            entry.component = attributeValue(node, "android:name");
+            const QString enabled = attributeValue(node, "android:enabled").trimmed();
+            entry.disabled = enabled == "0" || enabled.compare("false", Qt::CaseInsensitive) == 0;
+            entry.value = attributeValue(node, "android:icon");
+            if (!entry.value.isEmpty()) activityIcons.append(entry);
+            entry.round = true;
+            entry.value = attributeValue(node, "android:roundIcon");
+            if (!entry.value.isEmpty()) activityIcons.append(entry);
+            const QDomAttr banner = attributeByName(node, "android:banner");
+            if (!entry.disabled && !banner.isNull()) activityBanners.append(banner);
         }
 
 #ifdef QT_DEBUG
@@ -176,38 +154,22 @@ QString Manifest::getApplicationLabel() const
     return applicationLabel.value();
 }
 
-QList<Manifest::IconEntry> Manifest::getLauncherIconEntries() const
+QList<Manifest::IconEntry> Manifest::getLauncherIconEntries(bool disabled) const
 {
     QList<IconEntry> entries;
-    QStringList seen;
-    for (int i = 0; i < activityIcons.count(); ++i) {
-        const QDomAttr attr = activityIcons.at(i);
-        const QString value = attr.value();
-        if (value.isEmpty() || value == getApplicationIcon() || seen.contains(value)) {
-            continue;
+    QSet<QString> seen { getApplicationIcon(), getApplicationRoundIcon() };
+    // An enabled component owns a shared resource even if its alias is declared first.
+    if (disabled) {
+        for (const IconEntry &entry : activityIcons) {
+            if (!entry.disabled) seen.insert(entry.value);
         }
-        const QDomNode parent = attr.ownerElement();
-        IconEntry entry;
-        entry.value = value;
-        entry.round = attr.name().section(':', -1) == "roundIcon";
-        entry.alias = parent.isElement() && parent.toElement().tagName() == "activity-alias";
+    }
+    for (const IconEntry &entry : activityIcons) {
+        if (entry.disabled != disabled || seen.contains(entry.value)) continue;
         entries.append(entry);
-        seen.append(value);
+        seen.insert(entry.value);
     }
     return entries;
-}
-
-QStringList Manifest::getActivityIcons() const
-{
-    QStringList values;
-    for (int i = 0; i < activityIcons.count(); ++i) {
-        const QString value = activityIcons.at(i).value();
-        if (value != getApplicationIcon()) {
-            values.append(value);
-        }
-    }
-    values.removeDuplicates();
-    return values;
 }
 
 QStringList Manifest::getActivityBanners() const

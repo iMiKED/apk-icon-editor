@@ -356,6 +356,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation>%1 (dezactivată)</translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation>%1 (dezactivată, rotundă)</translation>
+    </message>
+    <message>
       <location filename="../src/apk/icon.cpp" line="+244"/>
       <source>Application icon</source>
       <translation>Pictograma aplicației</translation>
@@ -644,6 +652,10 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation>Afișează pictogramele de lansare dezactivate</translation>
+    </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
       <source>Version Code</source>

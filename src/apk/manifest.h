@@ -10,8 +10,10 @@ class Manifest {
 public:
     struct IconEntry {
         QString value;
+        QString component;
         bool round = false;
         bool alias = false;
+        bool disabled = false;
     };
 
     Manifest(const QString &xmlPath, const QString &ymlPath);
@@ -23,8 +25,7 @@ public:
     QString getApplicationRoundIcon() const;
     QString getApplicationBanner() const;
     QString getApplicationLabel() const;
-    QList<IconEntry> getLauncherIconEntries() const;
-    QStringList getActivityIcons() const;
+    QList<IconEntry> getLauncherIconEntries(bool disabled = false) const;
     QStringList getActivityBanners() const;
     int getMinSdk() const;
     int getTargetSdk() const;
@@ -57,7 +58,7 @@ private:
     QDomAttr applicationRoundIcon;
     QDomAttr applicationBanner;
     QDomAttr applicationLabel;
-    QList<QDomAttr> activityIcons;
+    QList<IconEntry> activityIcons;
     QList<QDomAttr> activityBanners;
 
     int minSdk;

@@ -39,6 +39,19 @@ static Icon::EntryRole entryRoleFor(const Manifest::IconEntry &entry)
     return Icon::EntryActivityIcon;
 }
 
+static QString replacementName(const ResourceResolver &resolver, const QString &xmlPath)
+{
+    const QFileInfo file(xmlPath);
+    QString base = "aie_" + file.dir().dirName().section('-', 0, 0) + "_" + file.completeBaseName().toLower();
+    base.replace(QRegularExpression("[^a-z0-9_]"), "_");
+    QString name = base;
+    for (int n = 1; ; ++n) {
+        const ResourceRef ref("@drawable/" + name);
+        if (resolver.candidates(ref).isEmpty() && !resolver.resolveAlias(ref).isValid()) return name;
+        name = base + "_" + QString::number(n);
+    }
+}
+
 static QString xmlRootTag(const QString &filePath)
 {
     QFile file(filePath);
@@ -89,6 +102,7 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
     const QString appBannerCategory = appBannerAttribute.split('/').value(0).mid(1);
     const QString appBannerFilename = appBannerAttribute.split('/').value(1);
     const QList<Manifest::IconEntry> launcherIconEntries = manifest->getLauncherIconEntries();
+    disabledLaunchers = manifest->getLauncherIconEntries(true);
     QStringList activityBanners = manifest->getActivityBanners();
     const QString appLabelAttribute = manifest->getApplicationLabel();
     const QString appLabelKey = appLabelAttribute.startsWith("@string/") ? appLabelAttribute.mid(QString("@string/").length()) : QString();
@@ -97,14 +111,18 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
 
     ResourceResolver resolver(this->contentsPath, this->splitContentsPaths);
     foreach (const Manifest::IconEntry &entry, launcherIconEntries) {
-        addAdaptiveIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry));
+        iconsModel.addIcons(loadXmlIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry)));
         keepIconListUiResponsive();
     }
-    const bool appAdaptiveIcon = addAdaptiveIcons(resolver, ResourceRef(appIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationIcon);
+    const auto appIcons = loadXmlIcons(resolver, ResourceRef(appIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationIcon);
+    iconsModel.addIcons(appIcons);
     keepIconListUiResponsive();
+    const bool distinctRoundIcon = !appRoundIconAttribute.isEmpty() && appRoundIconAttribute != appIconAttribute;
     bool appAdaptiveRoundIcon = false;
-    if (!appRoundIconAttribute.isEmpty()) {
-        appAdaptiveRoundIcon = addAdaptiveIcons(resolver, ResourceRef(appRoundIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationRoundIcon);
+    if (distinctRoundIcon) {
+        const auto roundIcons = loadXmlIcons(resolver, ResourceRef(appRoundIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationRoundIcon);
+        iconsModel.addIcons(roundIcons);
+        appAdaptiveRoundIcon = !roundIcons.isEmpty();
         keepIconListUiResponsive();
     }
 
@@ -125,7 +143,7 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
 
                 // Parse application icons:
 
-                if (!appAdaptiveIcon && categoryTitle == appIconCategory) {
+                if (appIcons.isEmpty() && categoryTitle == appIconCategory) {
                     if (resource.baseName() == appIconFilename) {
                         if (isAdaptiveLayer) {
                             qDebug().noquote() << "Skipping adaptive layer fallback resource:" << Path::display(resource.filePath());
@@ -139,7 +157,7 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
 
                 // Parse classic application round icons:
 
-                if (!appAdaptiveRoundIcon && !appRoundIconAttribute.isEmpty()
+                if (!appAdaptiveRoundIcon && distinctRoundIcon
                         && categoryTitle == ResourceRef(appRoundIconAttribute).type()
                         && resource.baseName() == ResourceRef(appRoundIconAttribute).name() && !isAdaptiveLayer) {
                     iconsModel.add(resource.filePath(), Icon::Unknown, Icon::ScopeApplication, Icon::EntryApplicationRoundIcon);
@@ -205,6 +223,51 @@ Apk::File::~File()
 void Apk::File::saveIcons()
 {
     iconsModel.save();
+}
+
+void Apk::File::loadDisabledLaunchers()
+{
+    if (disabledLaunchers.isEmpty()) return;
+
+    ResourceResolver resolver(contentsPath, splitContentsPaths);
+    QList<Icon *> additions;
+    QSet<QString> claimed;
+    for (int row = 0; row < iconsModel.rowCount(); ++row) {
+        const auto *icon = static_cast<Icon *>(iconsModel.index(row, 0).internalPointer());
+        claimed.insert(icon->getFilename());
+    }
+
+    for (const auto &entry : disabledLaunchers) {
+        const ResourceRef ref(entry.value);
+        if (!ref.isValid()) continue;
+        const Icon::EntryRole role = entryRoleFor(entry);
+        auto variants = loadXmlIcons(resolver, ref, Icon::ScopeDisabledLauncher, role);
+        if (variants.isEmpty()) {
+            for (const auto &candidate : resolver.candidates(ref)) {
+                if (!candidate.isBitmap || QPixmap(candidate.filePath).isNull()) continue;
+                LegacyIconDescriptor bitmap;
+                bitmap.resourceRef = entry.value;
+                bitmap.readOnly = !isBaseResourcePath(candidate.filePath);
+                variants.append(new Icon(candidate.filePath, bitmap, candidate.type, Icon::ScopeDisabledLauncher, role));
+            }
+        }
+
+        // A values alias can resolve to the very same file as a visible launcher.
+        QSet<QString> paths;
+        for (Icon *icon : variants) {
+            if (claimed.contains(icon->getFilename())) {
+                delete icon;
+                continue;
+            }
+            icon->setLauncherDetails(entry.component, entry.value);
+            paths.insert(icon->getFilename());
+            additions.append(icon);
+        }
+        claimed.unite(paths);
+        keepIconListUiResponsive();
+    }
+    disabledLaunchers.clear();
+    iconsModel.addIcons(additions);
 }
 
 void Apk::File::saveTitles()
@@ -275,30 +338,27 @@ void Apk::File::removeIcon(Icon *icon)
     iconsModel.remove(icon);
 }
 
-bool Apk::File::addAdaptiveIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole)
+QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole)
 {
     if (!iconRef.isValid()) {
-        return false;
+        return {};
     }
 
     const ResourceResolver::Value xml = resolver.resolveXml(iconRef);
     if (!xml.found) {
-        return false;
+        return {};
     }
 
     const QString rootTag = xmlRootTag(xml.filePath);
-    if (rootTag != "adaptive-icon") {
-        bool xmlDrawableAdded = false;
-        if (isRenderableStandaloneDrawableRoot(rootTag)) {
-            xmlDrawableAdded = addXmlDrawableIcon(resolver, iconRef, xml, rootTag, scope, entryRole);
-            if (xmlDrawableAdded) {
-                return true;
-            }
-        }
+    if (isRenderableStandaloneDrawableRoot(rootTag)) {
+        const auto drawables = loadXmlDrawableIcons(resolver, iconRef, xml, rootTag, scope, entryRole);
+        if (!drawables.isEmpty()) return drawables;
     }
 
-    bool added = false;
+    QList<Icon *> icons;
     if (rootTag == "adaptive-icon") {
+        const QString disabledForeground = scope == Icon::ScopeDisabledLauncher
+                ? replacementName(resolver, xml.filePath) : QString();
         QList<ResourceResolver::Candidate> legacyCandidates;
         QStringList legacyPaths;
         for (const ResourceResolver::Candidate &candidate : resolver.candidates(iconRef)) {
@@ -333,9 +393,9 @@ bool Apk::File::addAdaptiveIcons(const ResourceResolver &resolver, const Resourc
             applySplitResourcePolicy(&descriptor);
             const QPixmap previewPixmap = result.pixmap;
             descriptor.previewSource = "composed XML layers with AOSP-style layer inset";
-            // A foreground may alias a legacy file. Detach it before editing so
-            // the legacy alternative is only changed by the explicit opt-in.
-            if (!descriptor.foregroundPath.isEmpty() && !legacyPaths.contains(descriptor.foregroundPath)) {
+            // Disabled launchers may share their foreground with another launcher.
+            if (scope != Icon::ScopeDisabledLauncher && !descriptor.foregroundPath.isEmpty()
+                    && !legacyPaths.contains(descriptor.foregroundPath)) {
                 if (isBaseResourcePath(descriptor.foregroundPath)) {
                     saveTargets.append(descriptor.foregroundPath);
                 } else if (isSplitResourcePath(descriptor.foregroundPath)) {
@@ -346,8 +406,8 @@ bool Apk::File::addAdaptiveIcons(const ResourceResolver &resolver, const Resourc
                 const int resIndex = result.xmlPath.indexOf("/res/");
                 if (!qualifier.isEmpty() && resIndex >= 0 && isBaseResourcePath(result.xmlPath)) {
                     const QString contentsRoot = result.xmlPath.left(resIndex);
-                    const QString customName = iconRef.name() + "_foreground_custom";
-                    const QString resourceType = iconRef.type().isEmpty() ? "mipmap" : iconRef.type();
+                    const QString customName = disabledForeground.isEmpty() ? iconRef.name() + "_foreground_custom" : disabledForeground;
+                    const QString resourceType = disabledForeground.isEmpty() ? iconRef.type() : "drawable";
                     saveTargets.append(QDir::cleanPath(QString("%1/res/%2-%3/%4.png").arg(contentsRoot, resourceType, qualifier, customName)));
                     descriptor.customForegroundRef = QString("@%1/%2").arg(resourceType, customName);
                 } else if (isSplitResourcePath(result.xmlPath)) {
@@ -371,11 +431,11 @@ bool Apk::File::addAdaptiveIcons(const ResourceResolver &resolver, const Resourc
             if (scope == Icon::ScopeApplication && (entryRole == Icon::EntryApplicationIcon || thumbnail.isNull())) {
                 thumbnail.addPixmap(previewPixmap);
             }
-            iconsModel.add(result.xmlPath, previewPixmap, saveTargets, descriptor, type, scope, entryRole);
+            icons.append(new Icon(result.xmlPath, previewPixmap, saveTargets, descriptor, type, scope, entryRole));
             keepIconListUiResponsive();
-            added = true;
         }
-        if (!added && !legacyCandidates.isEmpty()) {
+        const bool hasAdaptive = !icons.isEmpty();
+        if (!hasAdaptive && !legacyCandidates.isEmpty()) {
             qWarning().noquote() << "Adaptive preview unavailable; showing legacy alternatives for" << iconRef.original();
         }
         for (const ResourceResolver::Candidate &candidate : legacyCandidates) {
@@ -383,16 +443,15 @@ bool Apk::File::addAdaptiveIcons(const ResourceResolver &resolver, const Resourc
             descriptor.resourceRef = iconRef.original();
             descriptor.adaptiveXmlPath = xml.filePath;
             descriptor.readOnly = !isBaseResourcePath(candidate.filePath);
-            iconsModel.add(candidate.filePath, descriptor, candidate.type, scope, entryRole);
-            if (!added && scope == Icon::ScopeApplication) thumbnail.addFile(candidate.filePath);
+            icons.append(new Icon(candidate.filePath, descriptor, candidate.type, scope, entryRole));
+            if (!hasAdaptive && scope == Icon::ScopeApplication) thumbnail.addFile(candidate.filePath);
         }
         if (!legacyCandidates.isEmpty()) {
             adaptiveLayerRefs.insert(resourceKey(iconRef));
-            added = true;
         }
     }
 
-    if (!added) {
+    if (icons.isEmpty() && scope != Icon::ScopeDisabledLauncher) {
         QStringList addedFiles;
         const QList<ResourceResolver::Candidate> bitmapFallbacks = resolver.bitmapCandidatesByName(iconRef.name());
         foreach (const ResourceResolver::Candidate &fallback, bitmapFallbacks) {
@@ -408,26 +467,27 @@ bool Apk::File::addAdaptiveIcons(const ResourceResolver &resolver, const Resourc
                 thumbnail.addFile(fallback.filePath);
             }
 
-            iconsModel.add(fallback.filePath, fallback.type, scope, entryRole);
+            icons.append(new Icon(fallback.filePath, fallback.type, scope, entryRole));
             addedFiles.append(fallback.filePath);
             keepIconListUiResponsive();
-            added = true;
         }
     }
 
-    if (!added) {
+    if (icons.isEmpty()) {
         if (rootTag == "adaptive-icon") {
             qDebug() << "Adaptive icon was found but could not be rendered:" << iconRef.original();
         } else {
             qDebug() << "XML drawable icon was found but could not be rendered:" << iconRef.original() << "root tag:" << rootTag;
         }
     }
-    return added;
+    return icons;
 }
 
-bool Apk::File::addXmlDrawableIcon(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole)
+QList<Icon *> Apk::File::loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole)
 {
-    bool added = false;
+    QList<Icon *> icons;
+    const QString bitmap = scope == Icon::ScopeDisabledLauncher && isBaseResourcePath(xml.filePath)
+            ? replacementName(resolver, xml.filePath) : QString();
     const QList<Icon::Type> types = QList<Icon::Type>()
             << Icon::Ldpi
             << Icon::Mdpi
@@ -450,16 +510,20 @@ bool Apk::File::addXmlDrawableIcon(const ResourceResolver &resolver, const Resou
         descriptor.resourceRef = iconRef.original();
         descriptor.rootTag = rootTag;
         descriptor.previewSource = "rendered XML drawable";
+        QStringList targets;
+        if (!bitmap.isEmpty()) {
+            descriptor.replacementRef = "@drawable/" + bitmap;
+            targets << QString("%1/res/drawable-%2/%3.png").arg(contentsPath, ResourceResolver::qualifierForType(type), bitmap);
+        }
 
         if (scope == Icon::ScopeApplication) {
             thumbnail.addPixmap(preview);
         }
-        iconsModel.add(xml.filePath, preview, QStringList(), descriptor, type, scope, entryRole);
+        icons.append(new Icon(xml.filePath, preview, targets, descriptor, type, scope, entryRole));
         keepIconListUiResponsive();
-        added = true;
     }
 
-    return added;
+    return icons;
 }
 
 bool Apk::File::isAdaptiveLayerResource(const QString &resourceType, const QString &resourceName) const
