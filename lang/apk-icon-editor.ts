@@ -364,6 +364,10 @@
 <context>
     <name>Icon</name>
     <message>
+      <source>Mode: replace foreground and background</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>XML drawable launcher icon</source>
       <translation type="unfinished"></translation>
     </message>
@@ -687,6 +691,10 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>XML Drawable Icon</source>
       <translation type="unfinished"></translation>
@@ -1320,6 +1328,38 @@ Download?</source>
 </context>
 <context>
     <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>Foreground only</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>XML Icon Replacement</source>
       <translation type="unfinished"></translation>

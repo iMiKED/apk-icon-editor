@@ -26,6 +26,8 @@ static QSize scaledSize(const QSize &size, int scale)
     return QSize(size.width() * scale, size.height() * scale);
 }
 
+static const int previewOversample = 2;
+
 static QPixmap tintPixmap(const QPixmap &source, const QColor &color)
 {
     if (source.isNull() || !color.isValid()) {
@@ -141,7 +143,6 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     ResourceRef backgroundRef(drawableAttr(backgroundNode));
     ResourceRef foregroundRef(drawableAttr(foregroundNode));
     ResourceRef monochromeRef(drawableAttr(monochromeNode));
-    static const int previewOversample = 2;
     const QSize renderSize = scaledSize(size, previewOversample);
     const QSize layerSize = adaptiveLayerSize(renderSize);
 
@@ -285,6 +286,39 @@ QSize AdaptiveIcon::adaptiveLayerSize(const QSize &size)
 {
     const QRectF rect = adaptiveLayerRect(size);
     return rect.size().toSize();
+}
+
+AdaptiveLayers AdaptiveIcon::composeReplacement(const QPixmap &image, const AdaptiveBackground &background, const QSize &size)
+{
+    AdaptiveLayers layers;
+    if (image.isNull() || size.isEmpty() || !background.isValid()) return layers;
+
+    // A 48dp launcher preview shows the central 72dp of a 108dp layer.
+    // Keep the entire imported foreground inside that viewport, without a launcher mask.
+    const QSize viewport = size * 1.5;
+    const QSize layerSize = adaptiveLayerSize(viewport);
+    layers.foreground = QPixmap(layerSize);
+    layers.background = QPixmap(layerSize);
+    if (layers.foreground.isNull() || layers.background.isNull()) return {};
+    layers.foreground.fill(Qt::transparent);
+    layers.background.fill(background.color);
+    const auto drawCentered = [](QPixmap &layer, QPixmap source, const QSize &target, Qt::AspectRatioMode mode) {
+        source.setDevicePixelRatio(1);
+        const QPixmap scaled = source.scaled(target, mode, Qt::SmoothTransformation);
+        QPainter painter(&layer);
+        painter.drawPixmap((layer.width() - scaled.width()) / 2, (layer.height() - scaled.height()) / 2, scaled);
+    };
+    drawCentered(layers.foreground, image, viewport, Qt::KeepAspectRatio);
+    if (!background.image.isNull()) {
+        drawCentered(layers.background, background.image, layerSize, Qt::KeepAspectRatioByExpanding);
+    }
+
+    // The preview and a subsequent reopen use the same inset and sampling.
+    ResourceResolver::Value foreground;
+    foreground.found = true;
+    layers.preview = render({}, foreground, scaledSize(size, previewOversample), layers.foreground, layers.background)
+                         .scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    return layers;
 }
 
 ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resolver, const ResourceRef &ref, Icon::Type type, const QSize &size, QPixmap *pixmap)

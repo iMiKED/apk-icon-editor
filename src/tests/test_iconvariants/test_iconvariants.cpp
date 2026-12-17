@@ -1,7 +1,13 @@
 #include <QtTest>
 #include <QAbstractItemModelTester>
 #include <QCheckBox>
+#include <QColorDialog>
+#include <QFileDialog>
+#include <QLabel>
 #include <QPainter>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QToolButton>
 #include <QTemporaryDir>
 #include <QProcess>
 #include <QTreeView>
@@ -41,6 +47,14 @@ class TestIconVariants : public QObject
         QPixmap pixmap(size, size);
         pixmap.fill(color);
         return pixmap;
+    }
+    static QPixmap artwork()
+    {
+        QPixmap icon = solid(Qt::transparent, 288);
+        QPainter painter(&icon);
+        painter.fillRect(72, 72, 144, 144, Qt::blue);
+        painter.fillRect(96, 96, 2, 96, Qt::red);
+        return icon;
     }
     static void fixture(const QString &root, bool adaptive = true, bool shared = false)
     {
@@ -635,7 +649,15 @@ private slots:
         Apk::File apk(dir.path());
         Icon *source = adaptiveIcons(apk.iconsModel).last();
         const QByteArray xml = read(source->getAdaptiveXmlPath());
-        AdaptiveReplacementDialog dialog(source, solid(Qt::blue), 7, apk.iconsModel.legacyAlternatives(source));
+        AdaptiveReplacementDialog dialog(source, artwork(), 7, apk.iconsModel.legacyAlternatives(source));
+        QVERIFY(!dialog.replacementBackground().isValid());
+        auto *full = dialog.findChild<QRadioButton *>("replaceEntireIcon");
+        auto *preview = dialog.findChild<QLabel *>("replacementPreview");
+        QVERIFY(full && preview);
+        full->click();
+        QCOMPARE(dialog.replacementBackground().color, QColor(Qt::white));
+        QCOMPARE(preview->pixmap().toImage().pixelColor(0, 0), QColor(Qt::white));
+        QCOMPARE(preview->pixmap().toImage().pixelColor(56, 56), QColor(Qt::blue));
         QVERIFY(!dialog.updateLegacy());
         auto check = dialog.findChild<QCheckBox *>("updateLegacyCheck");
         QVERIFY(check);
@@ -647,6 +669,207 @@ private slots:
         QCOMPARE(source->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::red));
         AdaptiveReplacementDialog next(source, solid(Qt::blue), 7, apk.iconsModel.legacyAlternatives(source));
         QVERIFY(!next.updateLegacy());
+        QVERIFY(!next.replacementBackground().isValid());
+    }
+
+    void fullAdaptiveReplacement()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto shared = dir.filePath("res/drawable/shared.png");
+        const auto manifest = dir.filePath("AndroidManifest.xml");
+        write(manifest, read(manifest).replace("<application ", "<application android:roundIcon=\"@mipmap/round\" "));
+        QVERIFY(solid(Qt::yellow).save(shared));
+        const auto other = dir.filePath("res/mipmap-anydpi-v26/round.xml");
+        write(xml, "<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+                   "<background android:drawable=\"@drawable/shared\"/>"
+                   "<foreground><inset android:drawable=\"@drawable/foreground\" android:inset=\"25%\"/></foreground>"
+                   "<monochrome android:drawable=\"@drawable/foreground\"/></adaptive-icon>");
+        write(other, read(xml));
+        const auto before = read(xml);
+        const auto originalBg = read(shared);
+        const auto originalFg = read(dir.filePath("res/drawable/foreground.xml"));
+        const auto oldManifest = read(manifest);
+        const auto legacy = dir.filePath("res/mipmap-mdpi/launcher.png");
+        const auto originalLegacy = read(legacy);
+        const auto collision = dir.filePath("res/drawable/aie_mipmap_launcher_fg.png");
+        QVERIFY(solid(Qt::cyan).save(collision));
+        const auto occupied = read(collision);
+        Apk::File apk(dir.path());
+        auto *source = adaptiveIcons(apk.iconsModel).first();
+        QCOMPARE(source->getType(), Icon::Ldpi);
+        const auto family = apk.iconsModel.xmlFamily(source);
+        QCOMPARE(family.size(), 7);
+        const auto themed = family.last()->getThemedPixmap().toImage();
+        const AdaptiveBackground bg{ QColor("#206942"), {} };
+        QVERIFY(apk.iconsModel.replaceAdaptive(source, artwork(), bg, false));
+        QCOMPARE(read(xml), before);
+        QVERIFY(!QFile::exists(source->getAdaptiveDescriptor().fullBackgroundPath));
+        const auto large = family.last()->getPixmap().toImage();
+        QCOMPARE(large.size(), QSize(192, 192));
+        QCOMPARE(large.pixelColor(0, 0), bg.color);
+        QCOMPARE(large.pixelColor(96, 96), QColor(Qt::blue));
+        QCOMPARE(family.last()->getThemedPixmap().toImage(), themed);
+        QVERIFY(family.last()->save(dir.filePath("export.png")));
+        QCOMPARE(QImage(dir.filePath("export.png")).pixelColor(0, 0), bg.color);
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(legacy), originalLegacy);
+        QCOMPARE(read(manifest), oldManifest);
+        QCOMPARE(read(other), before);
+        QCOMPARE(read(shared), originalBg);
+        QCOMPARE(read(collision), occupied);
+        QCOMPARE(read(dir.filePath("res/drawable/foreground.xml")), originalFg);
+        QDomDocument doc;
+        QVERIFY(doc.setContent(read(xml)));
+        const auto root = doc.documentElement();
+        QCOMPARE(root.firstChildElement("monochrome").attribute("android:drawable"), "@drawable/foreground");
+        QVERIFY(root.firstChildElement("foreground").firstChildElement().isNull());
+        QCOMPARE(root.firstChildElement("foreground").attribute("android:drawable"), "@drawable/aie_mipmap_launcher_fg_1");
+        QCOMPARE(root.firstChildElement("background").attribute("android:drawable"), "@drawable/aie_mipmap_launcher_bg");
+        const QImage fg(family.last()->getAdaptiveDescriptor().fullForegroundPath);
+        QCOMPARE(fg.size(), QSize(432, 432));
+        QCOMPARE(fg.pixelColor(0, 0), QColor(Qt::transparent));
+        QCOMPARE(fg.pixelColor(168, 188), QColor(Qt::red));
+        QCOMPARE(fg.pixelColor(170, 188), QColor(Qt::blue));
+        Apk::File reopened(dir.path());
+        const auto reopenedFamily = reopened.iconsModel.xmlFamily(adaptiveIcons(reopened.iconsModel).first());
+        QCOMPARE(reopenedFamily.size(), family.size());
+        for (int i = 0; i < family.size(); ++i) {
+            QCOMPARE(reopenedFamily.at(i)->getPixmap().toImage(), family.at(i)->getPixmap().toImage());
+        }
+        QCOMPARE(reopenedFamily.last()->getThemedPixmap().toImage(), themed);
+
+        QVERIFY(apk.iconsModel.replaceAdaptive(source, artwork(), { Qt::magenta, {} }, false));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(QImage(source->getAdaptiveDescriptor().fullBackgroundPath).pixelColor(0, 0), QColor(Qt::magenta));
+        for (Icon *icon : family) QVERIFY(icon->revert());
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(xml), before);
+        QCOMPARE(read(legacy), originalLegacy);
+    }
+
+    void fullAdaptiveBackgroundControls()
+    {
+        if (QGuiApplication::platformName() != "offscreen") QSKIP("Use QT_QPA_PLATFORM=offscreen for modal dialog automation");
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File apk(dir.path());
+        Icon *source = adaptiveIcons(apk.iconsModel).last();
+        AdaptiveReplacementDialog dialog(source, artwork(), 7, apk.iconsModel.legacyAlternatives(source));
+        dialog.show();
+        auto *full = dialog.findChild<QRadioButton *>("replaceEntireIcon");
+        auto *color = dialog.findChild<QPushButton *>("backgroundColor");
+        auto *image = dialog.findChild<QPushButton *>("backgroundImage");
+        auto *clear = dialog.findChild<QToolButton *>("clearBackgroundImage");
+        auto *preview = dialog.findChild<QLabel *>("replacementPreview");
+        QVERIFY(full && color && image && clear && preview);
+        QVERIFY(!color->isVisible());
+        full->click();
+        QVERIFY(color->isVisible());
+        QVERIFY(!clear->isEnabled());
+        QTimer::singleShot(0, &dialog, [] {
+            auto *picker = qobject_cast<QColorDialog *>(QApplication::activeModalWidget());
+            if (!picker) return;
+            picker->setCurrentColor(Qt::yellow);
+            picker->accept();
+        });
+        color->click();
+        QCOMPARE(dialog.replacementBackground().color, QColor(Qt::yellow));
+        QCOMPARE(preview->pixmap().toImage().pixelColor(0, 0), QColor(Qt::yellow));
+        const auto path = dir.filePath("background.png");
+        QVERIFY(solid(Qt::magenta).save(path));
+        QTimer::singleShot(0, &dialog, [path] {
+            auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+            if (!picker) return;
+            picker->selectFile(path);
+            QMetaObject::invokeMethod(picker, "accept");
+        });
+        image->click();
+        QVERIFY(clear->isEnabled());
+        QCOMPARE(preview->pixmap().toImage().pixelColor(0, 0), QColor(Qt::magenta));
+        QCOMPARE(preview->pixmap().toImage().pixelColor(56, 56), QColor(Qt::blue));
+        QTimer::singleShot(0, &dialog, [] { QApplication::activeModalWidget()->close(); });
+        image->click();
+        QCOMPARE(preview->pixmap().toImage().pixelColor(0, 0), QColor(Qt::magenta));
+        clear->click();
+        QVERIFY(dialog.replacementBackground().image.isNull());
+        QCOMPARE(preview->pixmap().toImage().pixelColor(0, 0), QColor(Qt::yellow));
+        dialog.reject();
+        QVERIFY(!source->isModified());
+    }
+
+    void fullAdaptiveImageAndLegacy()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File apk(dir.path());
+        Icon *source = adaptiveIcons(apk.iconsModel).first();
+        QPixmap background(400, 200);
+        background.fill(Qt::transparent);
+        QPainter paint(&background);
+        paint.fillRect(200, 0, 200, 200, Qt::yellow);
+        paint.end();
+        QPixmap wide(200, 60);
+        wide.fill(Qt::blue);
+        QVERIFY(apk.iconsModel.replaceAdaptive(source, wide, { Qt::red, background }, true));
+        QVERIFY(apk.saveIcons());
+        Apk::File reopened(dir.path());
+        const auto icons = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(icons.size(), 7);
+        const auto legacy = reopened.iconsModel.legacyAlternatives(icons.first());
+        QCOMPARE(legacy.size(), 2);
+        for (Icon *icon : icons + legacy) {
+            const auto image = icon->getPixmap().toImage();
+            QCOMPARE(image.pixelColor(0, 0), QColor(Qt::red));
+            QCOMPARE(image.pixelColor(image.width() - 1, 0), QColor(Qt::yellow));
+            QCOMPARE(image.pixelColor(image.rect().center()), QColor(Qt::blue));
+            QCOMPARE(image.pixelColor(1, image.height() / 2), QColor(Qt::blue));
+        }
+    }
+
+    void fullAdaptiveWriteFailure()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        Icon *source = icons.first();
+        const auto original = read(source->getAdaptiveXmlPath());
+        QVERIFY(apk.iconsModel.replaceAdaptive(source, artwork(), { Qt::blue, {} }, false));
+        const auto blocked = icons.last()->getAdaptiveDescriptor().fullBackgroundPath;
+        QVERIFY(QDir().mkpath(blocked));
+        QString failedPath;
+        QVERIFY(!apk.saveIcons(&failedPath));
+        QCOMPARE(failedPath, blocked);
+        QCOMPARE(read(source->getAdaptiveXmlPath()), original);
+        QVERIFY(QDir().rmdir(blocked));
+        QVERIFY(apk.saveIcons(&failedPath));
+        QVERIFY(failedPath.isEmpty());
+        write(source->getAdaptiveXmlPath(), original);
+        QVERIFY(!apk.saveIcons(&failedPath));
+        QCOMPARE(failedPath, source->getAdaptiveXmlPath());
+        QCOMPARE(read(failedPath), original);
+    }
+
+    void fullAdaptiveSplitReadOnly()
+    {
+        QTemporaryDir dir, split;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        write(xml, read(xml).replace("@android:color/white", "@drawable/nested"));
+        write(dir.filePath("res/drawable/nested.xml"),
+              "<bitmap xmlns:android=\"http://schemas.android.com/apk/res/android\" android:src=\"@drawable/split_bg\"/>");
+        QVERIFY(QDir().mkpath(split.filePath("res/drawable")));
+        QVERIFY(solid(Qt::cyan).save(split.filePath("res/drawable/split_bg.png")));
+        const auto original = read(xml);
+        Apk::File apk(dir.path(), { split.path() });
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(icons.size(), 7);
+        QVERIFY(icons.first()->isReadOnly());
+        QVERIFY(!apk.iconsModel.replaceAdaptive(icons.first(), artwork(), { Qt::blue, {} }, true));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(xml), original);
     }
 
     void splitLegacyRemainsReadOnly()
@@ -769,7 +992,8 @@ private slots:
             const int fontId = QFontDatabase::addApplicationFont(qEnvironmentVariable("ICON_VARIANTS_FONT"));
             if (fontId >= 0) qApp->setFont(QFont(QFontDatabase::applicationFontFamilies(fontId).first(), 10));
             QTranslator russian;
-            russian.load(qEnvironmentVariable("ICON_VARIANTS_RUSSIAN"));
+            const auto translation = qEnvironmentVariable("ICON_VARIANTS_RUSSIAN");
+            if (!translation.isEmpty()) QVERIFY(russian.load(translation));
             qApp->installTranslator(&russian);
             Device device;
             IconsProxy proxy;
@@ -797,10 +1021,15 @@ private slots:
             tree.resize(420, 700);
             QCoreApplication::processEvents();
             QVERIFY(tree.grab().save(screenshots + "/icons-tree-legacy.png"));
-            AdaptiveReplacementDialog dialog(app, solid(Qt::blue), 7, legacy);
+            AdaptiveReplacementDialog dialog(app, artwork(), 7, legacy);
             dialog.show();
             QCoreApplication::processEvents();
             QVERIFY(dialog.grab().save(screenshots + "/replace-dialog.png"));
+            auto *full = dialog.findChild<QRadioButton *>("replaceEntireIcon");
+            QVERIFY(full);
+            full->click();
+            QCoreApplication::processEvents();
+            QVERIFY(dialog.grab().save(screenshots + "/replace-full.png"));
             qApp->removeTranslator(&russian);
         }
     }
@@ -859,6 +1088,51 @@ private slots:
         }
         QCOMPARE(replaced, 7);
         QCOMPARE(original.keys(), QStringList{ "@drawable/launcher_new_year" });
+    }
+
+    void realFullAdaptiveRoundTrip()
+    {
+        const QString input = qEnvironmentVariable("FUTUBA_APK");
+        if (input.isEmpty() || qEnvironmentVariableIsEmpty("APKTOOL_JAR"))
+            QSKIP("Set FUTUBA_APK and APKTOOL_JAR for the full adaptive rebuild/reopen test");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto root = dir.filePath("decoded");
+        const auto frameworks = dir.filePath("frameworks");
+        const auto packed = dir.filePath("packed.apk");
+        const auto output = dir.filePath("reopened");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", frameworks }));
+        Apk::File apk(root);
+        const auto original = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(original.size(), 14);
+        auto *source = original.first();
+        QCOMPARE(source->getEntryRole(), Icon::EntryApplicationIcon);
+        QCOMPARE(source->getType(), Icon::Ldpi);
+        QMap<QString, QByteArray> legacy;
+        for (auto *icon : apk.iconsModel.legacyAlternatives(source)) {
+            legacy[QDir(root).relativeFilePath(icon->getFilename())] = read(icon->getFilename());
+        }
+        QCOMPARE(legacy.size(), 5);
+        const auto round = original.last()->getPixmap().toImage();
+        const auto bg = QColor("#98462e");
+        QVERIFY(apk.iconsModel.replaceAdaptive(source, artwork(), { bg, {} }, false));
+        QVERIFY(apk.saveIcons());
+        QVERIFY(apktool({ "b", root, "-o", packed, "-p", frameworks }));
+        QVERIFY(apktool({ "d", packed, "-s", "--res-resolve-mode", "greedy", "-o", output, "-p", frameworks }));
+        Apk::File reopened(output);
+        const auto icons = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(icons.size(), original.size());
+        QCOMPARE(icons.last()->getPixmap().toImage(), round);
+        for (int i = 0; i < icons.size(); ++i) {
+            const auto image = icons.at(i)->getPixmap().toImage();
+            QCOMPARE(image, original.at(i)->getPixmap().toImage());
+            QCOMPARE(icons.at(i)->getThemedPixmap().toImage(), original.at(i)->getThemedPixmap().toImage());
+            if (icons.at(i)->getEntryRole() == Icon::EntryApplicationIcon) {
+                QCOMPARE(image.pixelColor(0, 0), bg);
+                QCOMPARE(image.pixelColor(image.rect().center()), QColor(Qt::blue));
+            }
+        }
+        for (auto it = legacy.cbegin(); it != legacy.cend(); ++it) QCOMPARE(read(output + '/' + it.key()), it.value());
     }
 
     void realApkRoundTrip()

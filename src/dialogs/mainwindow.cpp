@@ -2290,16 +2290,24 @@ bool MainWindow::icon_open(QString filename)
     bool updateLegacy = false;
     if (icon->isAdaptiveIcon()) {
         QSet<Icon::Type> densities;
-        for (int row = 0; row < apk->iconsModel.rowCount(); ++row) {
-            const Icon *member = static_cast<Icon *>(apk->iconsModel.index(row, 0).internalPointer());
-            if (member->getAdaptiveXmlPath() == icon->getAdaptiveXmlPath()) densities.insert(member->getType());
-        }
-        AdaptiveReplacementDialog box(icon, imported, densities.count(), apk->iconsModel.legacyAlternatives(icon), this);
+        for (const Icon *member : apk->iconsModel.xmlFamily(icon)) densities.insert(member->getType());
+        AdaptiveReplacementDialog box(icon, imported, densities.size(), apk->iconsModel.legacyAlternatives(icon), this);
         if (box.exec() != QDialog::Accepted) {
             qDebug().noquote() << "Adaptive icon replacement cancelled:" << Path::display(icon->getAdaptiveXmlPath());
             return false;
         }
         updateLegacy = box.updateLegacy();
+        const auto background = box.replacementBackground();
+        if (background.isValid() || icon->hasReplacementBackground()) {
+            const auto &selected = background.isValid() ? background : icon->getReplacementBackground();
+            if (!apk->iconsModel.replaceAdaptive(icon, imported, selected, updateLegacy)) {
+                warning(tr("Can't Load Icon"), tr("Could not replace all adaptive icon layers. Check for read-only split resources."));
+                return false;
+            }
+            drawArea->repaint();
+            setWindowModified(true);
+            return true;
+        }
         qDebug().noquote() << "Adaptive icon replacement confirmed: foreground-only; background layer is preserved.";
     }
 
@@ -2390,7 +2398,7 @@ bool MainWindow::icon_revert()
     }
 
     bool result = true;
-    if (icon->isXmlDrawableIcon()) {
+    if (icon->isXmlDrawableIcon() || icon->hasReplacementBackground()) {
         for (Icon *variant : apk->iconsModel.xmlFamily(icon)) result = variant->revert() && result;
         updateIconActions(icon);
         setWindowModified(true);

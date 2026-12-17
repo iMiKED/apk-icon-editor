@@ -7,6 +7,19 @@
 #include <QString>
 #include <QStringList>
 
+struct AdaptiveBackground {
+    QColor color;
+    QPixmap image;
+
+    bool isValid() const { return color.isValid(); }
+};
+
+struct AdaptiveLayers {
+    QPixmap foreground;
+    QPixmap background;
+    QPixmap preview;
+};
+
 struct AdaptiveIconDescriptor {
     QString resourceRef;
     QString xmlPath;
@@ -23,6 +36,8 @@ struct AdaptiveIconDescriptor {
     QString previewSource;
     QString previewPath;
     QString customForegroundRef;
+    QString fullForegroundPath;
+    QString fullBackgroundPath;
     bool splitResourcesAvailable = false;
     bool usesReadOnlySplitResources = false;
     QStringList splitResourcePaths;
@@ -88,12 +103,17 @@ public:
     bool load(QString filename);
     bool save(QString filename = QString(), QString *failedPath = nullptr, bool saveFamily = false);
     bool replace(QPixmap pixmap);
+    bool replaceAdaptive(const QPixmap &image, const AdaptiveBackground &background);
+    bool hasReplacementBackground() const { return replacementBackground.isValid(); }
+    const AdaptiveBackground &getReplacementBackground() const { return replacementBackground; }
+    QPixmap getForeground() const { return pixmapFx; }
+    QByteArray fullAdaptiveXml(const QByteArray &original) const;
     bool resize(QSize size);
     bool resize(int w, int h);
 
     QString getTitle() const;                       ///< Returns the user-friendly icon title.
     QString getToolTip() const;
-    QPixmap getPixmap();                            ///< Returns the icon with the applied visual effects.
+    QPixmap getPixmap() const;                      ///< Returns the icon with the applied visual effects.
     QPixmap getThemedPixmap() const;                ///< Returns the themed monochrome icon preview if available.
     bool hasThemedPixmap() const;                   ///< Returns whether themed monochrome preview is available.
     QString getFilename() const;                    ///< Returns the icon filename.
@@ -119,8 +139,8 @@ public:
     QString getFamilyPath() const;
 
     bool revert();                                  ///< Reverts the original icon (loaded from the original filename).
-    int width() const { return pixmap.width(); }    ///< Returns the icon width.
-    int height() const { return pixmap.height(); }  ///< Returns the icon height.
+    int width() const { return hasReplacementBackground() ? previewSize.width() : pixmap.width(); }
+    int height() const { return hasReplacementBackground() ? previewSize.height() : pixmap.height(); }
     const QStringList &getQualifiers() const;
 
     bool getColorEnabled() { return isColorize; }   ///< Returns \c true if the "Colorize" effect is enabled.
@@ -147,6 +167,7 @@ signals:
     void updated() const;
 
 private:
+    void resetEffects();
     void applyEffects();
     bool patchAdaptiveForeground() const;
 
@@ -156,6 +177,9 @@ private:
     QString filePath; ///< Stores the pixmap original filename. Used to revert the original pixmap.
     QStringList saveTargets;
     AdaptiveIconDescriptor adaptiveDescriptor;
+    AdaptiveBackground replacementBackground;
+    AdaptiveLayers replacementLayers;
+    QSize previewSize;
     XmlDrawableIconDescriptor xmlDrawableDescriptor;
     LegacyIconDescriptor legacyDescriptor;
     QStringList qualifiers;

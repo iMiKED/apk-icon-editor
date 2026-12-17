@@ -5,6 +5,9 @@
 * Added replacement of standalone XML/vector launcher icons for applications, activities and activity aliases, including round icons.
 * Show standalone XML icons in separate branches and preview the new artwork before replacing it with density-specific PNGs.
 * Keep the original XML intact and redirect only the selected launcher entry, including disabled icons.
+* Added Entire icon mode for adaptive XML icons with a background color or image and a live preview. Foreground only remains the default.
+* Save the new foreground and background as separate per-density PNG layers without changing shared layer files, the monochrome layer or the preview mask.
+* Update legacy bitmap alternatives with the composed icon only when explicitly selected.
 * Stop packing and report the affected path if icon changes cannot be saved.
 
 ## 3.0.1

@@ -39,10 +39,10 @@ static Icon::EntryRole entryRoleFor(const Manifest::IconEntry &entry)
     return Icon::EntryActivityIcon;
 }
 
-QString Apk::File::replacementName(const ResourceResolver &resolver, const QString &xmlPath)
+QString Apk::File::replacementName(const ResourceResolver &resolver, const QString &xmlPath, const QString &suffix)
 {
     const QFileInfo file(xmlPath);
-    QString base = "aie_" + file.dir().dirName().section('-', 0, 0) + "_" + file.completeBaseName().toLower();
+    QString base = "aie_" + file.dir().dirName().section('-', 0, 0) + "_" + file.completeBaseName().toLower() + suffix;
     base.replace(QRegularExpression("[^a-z0-9_]"), "_");
     QString name = base;
     for (int n = 1; ; ++n) {
@@ -414,6 +414,12 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
     if (rootTag == "adaptive-icon") {
         const QString disabledForeground = scope == Icon::ScopeDisabledLauncher
                 ? replacementName(resolver, xml.filePath) : QString();
+        // Different values aliases may still share a single adaptive XML.
+        auto &names = adaptiveLayerNames[xml.filePath];
+        if (names.first.isEmpty()) {
+            names.first = replacementName(resolver, xml.filePath, "_fg");
+            names.second = replacementName(resolver, xml.filePath, "_bg");
+        }
         QList<ResourceResolver::Candidate> legacyCandidates;
         QStringList legacyPaths;
         for (const ResourceResolver::Candidate &candidate : resolver.candidates(iconRef)) {
@@ -435,6 +441,7 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
         Device device;
         foreach (Icon::Type type, types) {
             const QSize size = device.getIconSize(type).size;
+            resolver.resetSplitUsage();
             const AdaptiveIcon::Result result = AdaptiveIcon::resolve(resolver, iconRef, type, size);
             if (!result.valid) {
                 continue;
@@ -445,7 +452,13 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
             QStringList saveTargets;
             AdaptiveIconDescriptor descriptor = result.descriptor;
             descriptor.resourceRef = iconRef.original();
+            descriptor.usesReadOnlySplitResources = resolver.usedSplitResources();
             applySplitResourcePolicy(&descriptor);
+            if (!descriptor.usesReadOnlySplitResources && isBaseResourcePath(result.xmlPath)) {
+                const QString dir = contentsPath + "/res/drawable-" + ResourceResolver::qualifierForType(type) + "/";
+                descriptor.fullForegroundPath = dir + names.first + ".png";
+                descriptor.fullBackgroundPath = dir + names.second + ".png";
+            }
             const QPixmap previewPixmap = result.pixmap;
             descriptor.previewSource = "composed XML layers with AOSP-style layer inset";
             // Disabled launchers may share their foreground with another launcher.

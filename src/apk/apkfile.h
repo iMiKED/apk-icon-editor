@@ -63,7 +63,7 @@ namespace Apk {
 
     private:
         QString getIconPath(Icon::Type type);
-        QString replacementName(const ResourceResolver &resolver, const QString &xmlPath);
+        QString replacementName(const ResourceResolver &resolver, const QString &xmlPath, const QString &suffix = {});
         QList<Icon *> loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
         QList<Icon *> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole);
         bool isAdaptiveLayerResource(const QString &resourceType, const QString &resourceName) const;
@@ -76,6 +76,7 @@ namespace Apk {
         QStringList splitContentsPaths; ///< Read-only decoded split APK resource roots.
         QSet<QString> adaptiveLayerRefs;
         QSet<QString> reservedDrawableNames;
+        QMap<QString, QPair<QString, QString>> adaptiveLayerNames;
         QSet<QString> appliedDrawableRefs;
         QList<Manifest::IconEntry> disabledLaunchers;
 

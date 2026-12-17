@@ -1,7 +1,10 @@
 #include "iconsmodel.h"
+#include "adaptiveicon.h"
 #include "globals.h"
 #include <QDebug>
+#include <QFile>
 #include <QPainter>
+#include <QSaveFile>
 
 IconsModel::~IconsModel()
 {
@@ -139,12 +142,42 @@ bool IconsModel::replaceDrawable(Icon *source, const QPixmap &image)
     return true;
 }
 
+bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background, bool updateLegacy)
+{
+    if (!source || !source->isAdaptiveIcon() || image.isNull() || !background.isValid()) return false;
+    const auto family = xmlFamily(source);
+    const auto legacy = updateLegacy ? legacyAlternatives(source) : QList<Icon *>();
+    if (family.isEmpty()) return false;
+    for (Icon *icon : family) {
+        const auto &descriptor = icon->getAdaptiveDescriptor();
+        if (icon->isReadOnly() || descriptor.fullForegroundPath.isEmpty() || descriptor.fullBackgroundPath.isEmpty()) return false;
+    }
+    for (Icon *icon : legacy) {
+        if (icon->isReadOnly()) return false;
+    }
+
+    qDebug().noquote() << "Full adaptive icon replacement:" << Path::display(source->getAdaptiveXmlPath())
+                       << "densities:" << family.size() << "legacy files:" << legacy.size();
+    for (Icon *icon : family) {
+        if (!icon->replaceAdaptive(image, background)) return false;
+    }
+    for (Icon *icon : legacy) {
+        const QSize size(icon->width(), icon->height());
+        if (!icon->replace(AdaptiveIcon::composeReplacement(image, background, size).preview)) return false;
+    }
+    return true;
+}
+
 void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
 {
     if (!source || source->isReadOnly() || (!source->isAdaptiveIcon() && !source->isXmlDrawableIcon())) {
         return;
     }
 
+    if (source->hasReplacementBackground()) {
+        replaceAdaptive(source, source->getForeground(), source->getReplacementBackground(), updateLegacy);
+        return;
+    }
     const QPixmap sourcePixmap = source->getPixmap();
     for (Icon *icon : xmlFamily(source)) {
         if (icon == source || icon->getType() == Icon::Unknown || icon->isReadOnly()) {
@@ -164,8 +197,56 @@ void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
 
 bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath)
 {
+    // One adaptive XML controls all densities. Never switch it to an incomplete set.
+    QMap<QString, Icon *> replacements;
+    for (Icon *icon : icons) {
+        if (icon->hasReplacementBackground()) replacements.insert(icon->getAdaptiveXmlPath(), icon);
+    }
+    for (Icon *icon : icons) {
+        if (icon->isAdaptiveIcon() && replacements.contains(icon->getAdaptiveXmlPath()) && !icon->hasReplacementBackground()) {
+            if (failedPath) *failedPath = icon->getAdaptiveXmlPath();
+            return false;
+        }
+    }
+    // Restore bindings on Revert before saving any subsequent foreground-only edit.
+    for (auto it = adaptiveEdits.begin(); it != adaptiveEdits.end();) {
+        QFile current(it.key());
+        if (!current.open(QIODevice::ReadOnly) || current.readAll() != it->applied) {
+            if (failedPath) *failedPath = it.key();
+            return false;
+        }
+        current.close();
+        if (replacements.contains(it.key())) {
+            ++it;
+            continue;
+        }
+        QSaveFile file(it.key());
+        if (!file.open(QIODevice::WriteOnly) || file.write(it->original) != it->original.size() || !file.commit()) {
+            if (failedPath) *failedPath = it.key();
+            return false;
+        }
+        it = adaptiveEdits.erase(it);
+    }
     for (Icon *icon : icons) {
         if (!icon->save(QString(), failedPath, modifiedDrawables.contains(icon->drawableReplacement()))) return false;
+    }
+    for (auto it = replacements.cbegin(); it != replacements.cend(); ++it) {
+        const QString path = it.key();
+        if (adaptiveEdits.contains(path)) continue;
+        QFile current(path);
+        if (!current.open(QIODevice::ReadOnly)) {
+            if (failedPath) *failedPath = path;
+            return false;
+        }
+        const QByteArray original = current.readAll();
+        current.close();
+        const QByteArray patched = it.value()->fullAdaptiveXml(original);
+        QSaveFile file(path);
+        if (patched.isEmpty() || !file.open(QIODevice::WriteOnly) || file.write(patched) != patched.size() || !file.commit()) {
+            if (failedPath) *failedPath = path;
+            return false;
+        }
+        adaptiveEdits.insert(path, { original, patched });
     }
     return true;
 }

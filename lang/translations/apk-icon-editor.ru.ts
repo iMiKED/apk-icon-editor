@@ -364,6 +364,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Режим: замена переднего плана и фона</translation>
+    </message>
+    <message>
       <source>XML drawable launcher icon</source>
       <translation>XML-иконка запуска</translation>
     </message>
@@ -688,6 +692,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Не удалось заменить все слои адаптивной иконки. Проверьте, не используются ли ресурсы сплитов только для чтения.</translation>
+    </message>
     <message>
       <source>XML Drawable Icon</source>
       <translation>XML-иконка</translation>
@@ -1327,6 +1335,38 @@ Download?</source>
 </context>
 <context>
     <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>Foreground only</source>
+      <translation>Только передний план</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Вся иконка</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Сохранить текущий</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Выбрать цвет фона</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Изображение...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Убрать фоновое изображение</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Выбрать фоновое изображение</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Не удалось загрузить фоновое изображение.</translation>
+    </message>
     <message>
       <source>XML Icon Replacement</source>
       <translation>Замена XML-иконки</translation>
