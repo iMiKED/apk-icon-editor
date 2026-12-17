@@ -360,6 +360,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation>%1 (отключена)</translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation>%1 (отключена, круглая)</translation>
+    </message>
+    <message>
       <source>Legacy bitmap alternative</source>
       <translation>Растровая альтернатива Legacy</translation>
     </message>
@@ -656,6 +664,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation>Показывать отключённые иконки запуска</translation>
+    </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
       <source>Version Code</source>

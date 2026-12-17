@@ -44,6 +44,7 @@ struct XmlDrawableIconDescriptor {
     QString resourceRef;
     QString rootTag;
     QString previewSource;
+    QString replacementRef;
 
     bool isValid() const { return !xmlPath.isEmpty(); }
 };
@@ -67,7 +68,8 @@ public:
 
     enum Scope {
         ScopeApplication,
-        ScopeActivity
+        ScopeActivity,
+        ScopeDisabledLauncher
     };
 
     enum EntryRole {
@@ -103,6 +105,9 @@ public:
     Scope getScope() const;
     EntryRole getEntryRole() const;
     QString getEntryRoleTitle() const;
+    void setLauncherDetails(const QString &component, const QString &resource);
+    QString getLauncherComponent() const { return launcherComponent; }
+    bool isDisabledLauncher() const { return scope == ScopeDisabledLauncher; }
     int getEntryPriority() const;
     bool isAdaptiveIcon() const;
     bool isXmlDrawableIcon() const;
@@ -142,6 +147,7 @@ signals:
 private:
     void applyEffects();
     bool patchAdaptiveForeground() const;
+    bool saveBitmapDrawable() const;
 
     QPixmap pixmap;   ///< Stores the pixmap itself.
     QPixmap originalPixmap;
@@ -155,6 +161,8 @@ private:
     Type type;
     Scope scope;
     EntryRole entryRole;
+    QString launcherComponent;
+    QString launcherResource;
     bool modified;
     bool virtualIcon;
 

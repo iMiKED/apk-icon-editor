@@ -56,6 +56,20 @@ class TestIconVariants : public QObject
             write(root + "/res/drawable/foreground.xml", "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"108dp\" android:height=\"108dp\" android:viewportWidth=\"108\" android:viewportHeight=\"108\"><path android:fillColor=\"#ffff0000\" android:pathData=\"M0,0 L108,0 L108,108 L0,108 Z\"/></vector>");
         }
     }
+    static bool apktool(const QStringList &args)
+    {
+        QProcess process;
+        process.start("java", QStringList({ "-jar", qEnvironmentVariable("APKTOOL_JAR") }) + args);
+        if (!process.waitForStarted(10000)) return false;
+        if (!process.waitForFinished(180000)) {
+            process.kill();
+            process.waitForFinished();
+            return false;
+        }
+        if (process.exitCode() != 0) qWarning().noquote() << process.readAllStandardError();
+        return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+    }
+
     static QList<Icon *> adaptiveIcons(IconsModel &model)
     {
         QList<Icon *> result;
@@ -165,8 +179,8 @@ private slots:
         IconsModel model;
         for (int role = Icon::EntryApplicationIcon; role <= Icon::EntryActivityAliasRoundIcon; ++role) {
             const Icon::Scope scope = role <= Icon::EntryApplicationRoundIcon ? Icon::ScopeApplication : Icon::ScopeActivity;
-            model.add(descriptor.xmlPath, solid(colors.at(role)), QStringList(), descriptor,
-                      Icon::Xxxhdpi, scope, static_cast<Icon::EntryRole>(role));
+            model.addIcons({ new Icon(descriptor.xmlPath, solid(colors.at(role)), QStringList(), descriptor,
+                                      Icon::Xxxhdpi, scope, static_cast<Icon::EntryRole>(role)) });
         }
         IconsProxy proxy;
         proxy.setSourceModel(&model);
@@ -178,6 +192,178 @@ private slots:
             const QImage preview = qvariant_cast<QPixmap>(family.data(Qt::DecorationRole)).toImage();
             QCOMPARE(preview.pixelColor(96, 96), colors.at(row));
             QCOMPARE(qvariant_cast<QPixmap>(proxy.index(0, 0, family).data(Qt::DecorationRole)).toImage(), preview);
+        }
+    }
+
+    void disabledLauncherSelection()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("AndroidManifest.xml");
+        write(path,
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+            "<application android:icon=\"@drawable/main\" android:roundIcon=\"@drawable/main_round\">"
+            "<activity-alias android:name=\".Hidden\" android:enabled=\"false\" android:icon=\"@drawable/shared\" android:roundIcon=\"@drawable/main_round\">"
+            "<intent-filter><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+            "</activity-alias>"
+            "<activity android:name=\".Visible\" android:icon=\"@drawable/shared\">"
+            "<intent-filter><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+            "</activity>"
+            "<activity android:name=\".NoLauncher\" android:enabled=\"false\" android:icon=\"@drawable/unrelated\"/>"
+            "<activity android:name=\".Other\" android:enabled=\"false\" android:icon=\"@drawable/other\" android:roundIcon=\"@drawable/round\">"
+            "<intent-filter><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+            "</activity>"
+            "</application></manifest>");
+        Manifest manifest(path, dir.filePath("apktool.yml"));
+        const auto active = manifest.getLauncherIconEntries();
+        const auto disabled = manifest.getLauncherIconEntries(true);
+        QCOMPARE(active.size(), 1);
+        QCOMPARE(active.first().component, ".Visible");
+        QCOMPARE(disabled.size(), 2);
+        QVERIFY(disabled.last().round);
+        QVERIFY(!disabled.first().alias);
+        QCOMPARE(disabled.last().value, "@drawable/round");
+
+        const QString folder = dir.filePath("res/drawable-xxxhdpi/");
+        QVERIFY(QDir().mkpath(folder));
+        for (const QString &name : QStringList{"main", "shared", "other", "round"}) {
+            QVERIFY(solid(Qt::green).save(folder + name + ".png"));
+        }
+        Apk::File apk(dir.path());
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        QAbstractItemModelTester tester(&proxy, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        QCOMPARE(proxy.rowCount(), 1);
+        apk.loadDisabledLaunchers();
+        QCOMPARE(proxy.rowCount(), 1);
+        proxy.setShowDisabledLaunchers(true);
+        QCOMPARE(proxy.rowCount(), 3);
+        proxy.setShowActivities(true);
+        QCOMPARE(proxy.rowCount(), 4);
+        const QModelIndex family = proxy.index(2, 0);
+        QVERIFY(family.data().toString().contains("Other (disabled)"));
+        Icon *other = static_cast<Icon *>(proxy.mapToSource(proxy.index(0, 0, family)).internalPointer());
+        QVERIFY(other);
+        QVERIFY(other->replace(solid(Qt::blue)));
+        apk.iconsModel.clone(other);
+        proxy.setShowDisabledLaunchers(false);
+        QCOMPARE(proxy.rowCount(), 2);
+        apk.iconsModel.clone(apk.iconsModel.first());
+        apk.saveIcons();
+        QCOMPARE(QImage(folder + "other.png").pixelColor(0, 0), QColor(Qt::blue));
+        QCOMPARE(QImage(folder + "round.png").pixelColor(0, 0), QColor(Qt::green));
+        QCOMPARE(QImage(folder + "main.png").pixelColor(0, 0), QColor(Qt::green));
+    }
+
+    void disabledVectorReplacement()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const QString path = dir.filePath("AndroidManifest.xml");
+        write(path, "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+              "<application android:icon=\"@mipmap/launcher\">"
+              "<activity android:name=\".Autumn\" android:enabled=\"false\" android:icon=\"@drawable/autumn\">"
+              "<intent-filter><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+              "</activity></application></manifest>");
+        const QString xml = dir.filePath("res/drawable/autumn.xml");
+        QVERIFY(QFile::copy(dir.filePath("res/drawable/foreground.xml"), xml));
+        const QByteArray vector = read(xml);
+        const QString reserved = dir.filePath("res/drawable/aie_drawable_autumn.png");
+        QVERIFY(solid(Qt::yellow).save(reserved));
+        Apk::File apk(dir.path());
+        apk.loadDisabledLaunchers();
+        Icon *source = apk.iconsModel.last();
+        QVERIFY(source->isDisabledLauncher() && source->isXmlDrawableIcon());
+        QVERIFY(!source->isReadOnly());
+        QVERIFY(source->save(dir.filePath("autumn.png")));
+        QCOMPARE(read(xml), vector);
+        QVERIFY(source->replace(solid(Qt::blue)));
+        apk.iconsModel.updateXmlFamily(source);
+        apk.saveIcons();
+        QCOMPARE(QImage(reserved).pixelColor(0, 0), QColor(Qt::yellow));
+        Apk::File reopened(dir.path());
+        reopened.loadDisabledLaunchers();
+        QCOMPARE(reopened.iconsModel.last()->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::blue));
+        QCOMPARE(read(dir.filePath("res/drawable/foreground.xml")), vector);
+    }
+
+    void disabledAdaptiveAliasRoundTrip()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const QByteArray manifest =
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+            "<application android:icon=\"@mipmap/launcher\" android:roundIcon=\"@mipmap/launcher\">"
+            "<activity-alias android:name=\"test.LauncherWinter\" android:enabled=\"false\" android:icon=\"@mipmap/winter\" android:roundIcon=\"@mipmap/winter\">"
+            "<intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+            "</activity-alias>"
+            "</application></manifest>";
+        const QString manifestPath = dir.filePath("AndroidManifest.xml");
+        write(manifestPath, manifest);
+        const QString xml = dir.filePath("res/mipmap-anydpi-v26/winter.xml");
+        write(xml,
+            "<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">"
+            "<background android:drawable=\"@android:color/white\"/>"
+            "<foreground><inset android:drawable=\"@drawable/foreground\" android:inset=\"25%\"/></foreground>"
+            "<monochrome android:drawable=\"@drawable/foreground\"/>"
+            "</adaptive-icon>");
+        const QString legacy = dir.filePath("res/mipmap-mdpi/winter.png");
+        QVERIFY(solid(Qt::yellow, 48).save(legacy));
+        const auto originalXml = read(xml);
+        const auto originalBitmap = read(legacy);
+        Apk::File apk(dir.path());
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        QAbstractItemModelTester tester(&proxy, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        QVERIFY(apk.hasPendingDisabledLaunchers());
+        QCOMPARE(adaptiveIcons(apk.iconsModel).size(), 7);
+        proxy.setShowActivities(true);
+        QCOMPARE(proxy.rowCount(), 1);
+        proxy.setShowActivities(false);
+        apk.loadDisabledLaunchers();
+        QVERIFY(!apk.hasPendingDisabledLaunchers());
+        apk.loadDisabledLaunchers();
+        QCOMPARE(adaptiveIcons(apk.iconsModel).size(), 14);
+        QCOMPARE(proxy.rowCount(), 1);
+        proxy.setShowDisabledLaunchers(true);
+        QCOMPARE(proxy.rowCount(), 2);
+        const QModelIndex family = proxy.index(1, 0);
+        QVERIFY(family.data().toString().contains("LauncherWinter (disabled)"));
+        QVERIFY(!family.data(IconsProxy::DefaultExpandedRole).toBool());
+        QCOMPARE(proxy.rowCount(family), 2);
+        const QModelIndex adaptive = proxy.index(0, 0, family);
+        QCOMPARE(proxy.rowCount(adaptive), 7);
+        const QModelIndex leaf = proxy.index(6, 0, adaptive);
+        Icon *winter = static_cast<Icon *>(proxy.mapToSource(leaf).internalPointer());
+        QVERIFY(winter && winter->isDisabledLauncher());
+        QCOMPARE(winter->getType(), Icon::Xxxhdpi);
+        QCOMPARE(winter->getEntryRole(), Icon::EntryActivityAliasIcon);
+        QVERIFY(leaf.data(Qt::ToolTipRole).toString().contains("test.LauncherWinter"));
+        const QString output = dir.filePath("export.png");
+        QVERIFY(winter->save(output));
+        QCOMPARE(QImage(output).pixelColor(96, 96), QColor(Qt::red));
+        apk.saveIcons();
+        QCOMPARE(read(xml), originalXml);
+        QVERIFY(winter->replace(solid(Qt::blue)));
+        apk.iconsModel.updateXmlFamily(winter);
+        proxy.setShowDisabledLaunchers(false);
+        apk.saveIcons();
+        QCOMPARE(read(manifestPath), manifest);
+        QCOMPARE(read(legacy), originalBitmap);
+        QDomDocument doc;
+        QVERIFY(doc.setContent(read(xml)));
+        const auto root = doc.documentElement();
+        QCOMPARE(root.firstChildElement("monochrome").attribute("android:drawable"), "@drawable/foreground");
+        const auto foreground = root.firstChildElement("foreground");
+        QVERIFY(!foreground.hasAttribute("android:drawable"));
+        QCOMPARE(foreground.firstChildElement("inset").attribute("android:inset"), "25%");
+        Apk::File reopened(dir.path());
+        reopened.loadDisabledLaunchers();
+        const auto icons = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(icons.size(), 14);
+        for (Icon *icon : icons) {
+            const QImage image = icon->getPixmap().toImage();
+            QCOMPARE(image.pixelColor(image.rect().center()), icon->isDisabledLauncher() ? QColor(Qt::blue) : QColor(Qt::red));
+            if (icon->isDisabledLauncher()) QCOMPARE(image.pixelColor(0, 0), QColor(Qt::white));
         }
     }
 
@@ -193,7 +379,7 @@ private slots:
         apk.saveIcons();
         for (Icon *icon : legacy) QCOMPARE(read(icon->getFilename()), original.value(icon->getFilename()));
         QVERIFY(source->replace(solid(Qt::blue)));
-        apk.iconsModel.updateAdaptiveFamily(source);
+        apk.iconsModel.updateXmlFamily(source);
         apk.saveIcons();
         for (Icon *icon : legacy) QCOMPARE(read(icon->getFilename()), original.value(icon->getFilename()));
         Apk::File reopened(dir.path());
@@ -207,7 +393,7 @@ private slots:
         Apk::File apk(dir.path());
         Icon *source = adaptiveIcons(apk.iconsModel).last();
         QVERIFY(source->replace(solid(Qt::blue)));
-        apk.iconsModel.updateAdaptiveFamily(source, true);
+        apk.iconsModel.updateXmlFamily(source, true);
         apk.saveIcons();
         for (Icon *icon : apk.iconsModel.legacyAlternatives(source)) {
             const QImage image(icon->getFilename());
@@ -226,7 +412,7 @@ private slots:
         const QString legacyPath = dir.path() + "/res/mipmap-xxxhdpi/launcher.png";
         const QByteArray before = read(legacyPath);
         QVERIFY(source->replace(solid(Qt::blue)));
-        apk.iconsModel.updateAdaptiveFamily(source);
+        apk.iconsModel.updateXmlFamily(source);
         apk.saveIcons();
         QCOMPARE(read(legacyPath), before);
         Apk::File reopened(dir.path());
@@ -383,6 +569,62 @@ private slots:
         }
     }
 
+    void realDisabledLauncherRoundTrip()
+    {
+        const QString input = qEnvironmentVariable("UBRR_APK");
+        if (input.isEmpty() || qEnvironmentVariableIsEmpty("APKTOOL_JAR"))
+            QSKIP("Set UBRR_APK (5.62.1) and APKTOOL_JAR for the seasonal launcher test");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.filePath("decoded");
+        const QString frameworks = dir.filePath("frameworks");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", frameworks }));
+        Apk::File apk(root);
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        QCOMPARE(proxy.rowCount(), 1);
+        apk.loadDisabledLaunchers();
+        proxy.setShowDisabledLaunchers(true);
+        QCOMPARE(proxy.rowCount(), 6);
+        QMap<QString, QImage> original;
+        Icon *winter = nullptr;
+        for (Icon *icon : adaptiveIcons(apk.iconsModel)) {
+            if (icon->getType() != Icon::Xxxhdpi) continue;
+            original.insert(icon->getResourceRef(), icon->getPixmap().toImage());
+            if (icon->getLauncherComponent() == "cb.ibank.LauncherNewYear") winter = icon;
+        }
+        QCOMPARE(original.size(), 6);
+        QVERIFY(winter);
+        const QString exported = dir.filePath("winter.png");
+        QVERIFY(winter->save(exported));
+        QCOMPARE(QImage(exported).convertToFormat(QImage::Format_ARGB32), winter->getPixmap().toImage().convertToFormat(QImage::Format_ARGB32));
+        const QByteArray manifest = read(root + "/AndroidManifest.xml");
+        QVERIFY(winter->replace(solid(Qt::blue)));
+        apk.iconsModel.updateXmlFamily(winter);
+        apk.saveIcons();
+        QCOMPARE(read(root + "/AndroidManifest.xml"), manifest);
+        const QString packed = dir.filePath("packed.apk");
+        QVERIFY(apktool({ "b", root, "-o", packed, "-p", frameworks }));
+        const QString decoded = dir.filePath("reopened");
+        QVERIFY(apktool({ "d", packed, "-s", "--res-resolve-mode", "greedy", "-o", decoded, "-p", frameworks }));
+        Apk::File reopened(decoded);
+        QCOMPARE(adaptiveIcons(reopened.iconsModel).size(), 7);
+        reopened.loadDisabledLaunchers();
+        int replaced = 0;
+        for (Icon *icon : adaptiveIcons(reopened.iconsModel)) {
+            if (icon->getLauncherComponent() == "cb.ibank.LauncherNewYear") {
+                QVERIFY(icon->isDisabledLauncher());
+                const QImage image = icon->getPixmap().toImage();
+                QCOMPARE(image.pixelColor(image.rect().center()), QColor(Qt::blue));
+                ++replaced;
+            } else if (icon->getType() == Icon::Xxxhdpi) {
+                QCOMPARE(icon->getPixmap().toImage(), original.take(icon->getResourceRef()));
+            }
+        }
+        QCOMPARE(replaced, 7);
+        QCOMPARE(original.keys(), QStringList{ "@drawable/launcher_new_year" });
+    }
+
     void realApkRoundTrip()
     {
         const QString input = qEnvironmentVariable("FUTUBA_APK");
@@ -391,18 +633,6 @@ private slots:
         QTemporaryDir dir;
         const QString root = dir.path() + "/decoded";
         const QString frameworks = dir.path() + "/frameworks";
-        const auto apktool = [&jar](const QStringList &args) {
-            QProcess process;
-            process.start("java", QStringList({ "-jar", jar }) + args);
-            if (!process.waitForStarted(10000)) return false;
-            if (!process.waitForFinished(180000)) {
-                process.kill();
-                process.waitForFinished();
-                return false;
-            }
-            if (process.exitCode() != 0) qWarning().noquote() << process.readAllStandardError();
-            return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
-        };
         QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", frameworks }));
         Apk::File apk(root);
         Icon *source = nullptr;
@@ -415,7 +645,7 @@ private slots:
             legacyOriginal[QDir(root).relativeFilePath(icon->getFilename())] = read(icon->getFilename());
         }
         QVERIFY(source->replace(solid(Qt::blue)));
-        apk.iconsModel.updateAdaptiveFamily(source);
+        apk.iconsModel.updateXmlFamily(source);
         apk.saveIcons();
         const QString packed = dir.path() + "/packed.apk";
         QVERIFY(apktool({ "b", root, "-o", packed, "-p", frameworks }));
@@ -434,7 +664,7 @@ private slots:
         }
         // Exercise the opt-in path on the rebuilt APK, including WebP output.
         QVERIFY(reopenedSource->replace(solid(Qt::red)));
-        reopened.iconsModel.updateAdaptiveFamily(reopenedSource, true);
+        reopened.iconsModel.updateXmlFamily(reopenedSource, true);
         reopened.saveIcons();
         QVERIFY(apktool({ "b", reopenedPath, "-o", dir.path() + "/legacy-updated.apk", "-p", frameworks }));
         for (Icon *icon : reopened.iconsModel.legacyAlternatives(reopenedSource)) {

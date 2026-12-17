@@ -356,6 +356,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation>%1 (désactivée)</translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation>%1 (désactivée, ronde)</translation>
+    </message>
+    <message>
       <location filename="../src/apk/icon.cpp" line="+244"/>
       <source>Application icon</source>
       <translation>Icône de l'application</translation>
@@ -644,6 +652,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation>Afficher les icônes de lancement désactivées</translation>
+    </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
       <source>Version Code</source>

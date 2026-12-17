@@ -1217,6 +1217,8 @@ void MainWindow::init_gui()
     actIconBackground = new QAction(this);
     actViewActivities = new QAction(this);
     actViewActivities->setCheckable(true);
+    actViewDisabledLaunchers = new QAction(this);
+    actViewDisabledLaunchers->setCheckable(true);
     adaptivePreviewModeActions = new QActionGroup(this);
     adaptivePreviewModeActions->setExclusive(true);
     actAdaptivePreviewNormal = new QAction(adaptivePreviewModeActions);
@@ -1281,6 +1283,7 @@ void MainWindow::init_gui()
     menuIcon->addSeparator();
     menuIcon->addAction(actIconBackground);
     menuView->addAction(actViewActivities);
+    menuView->addAction(actViewDisabledLaunchers);
     menuView->addMenu(menuAdaptivePreviewMode);
     menuView->addMenu(menuPreviewShape);
     menuSett->addAction(actPacking);
@@ -1414,7 +1417,9 @@ void MainWindow::init_gui()
                 listIcons->setExpanded(group, group.data(IconsProxy::DefaultExpandedRole).toBool());
             }
         }
-        listIcons->setCurrentIndex(iconsProxy->defaultIcon());
+        const QModelIndex current = iconsProxy->defaultIcon();
+        listIcons->setCurrentIndex(current);
+        if (!current.isValid()) setCurrentIcon(current);
     });
     setCurrentIcon(QModelIndex());
 
@@ -1643,6 +1648,19 @@ void MainWindow::init_slots()
     connect(actIconClone, SIGNAL(triggered()), this, SLOT(cloneIcons()));
     connect(actIconBackground, SIGNAL(triggered()), this, SLOT(setPreviewColor()));
     connect(actViewActivities, &QAction::toggled, iconsProxy, &IconsProxy::setShowActivities);
+    connect(actViewDisabledLaunchers, &QAction::toggled, this, [this](bool show) {
+        const QPersistentModelIndex current = iconsProxy->mapToSource(listIcons->currentIndex());
+        if (show && apk && apk->hasPendingDisabledLaunchers()) {
+            setIconsLoading(true);
+            apk->loadDisabledLaunchers();
+            setIconsLoading(false);
+            menuIconAdd->setEnabled(true);
+            btnAddIcon->setEnabled(true);
+        }
+        iconsProxy->setShowDisabledLaunchers(show);
+        const QModelIndex restored = iconsProxy->mapFromSource(current);
+        if (restored.isValid()) listIcons->setCurrentIndex(restored);
+    });
     connect(actAdaptivePreviewNormal, &QAction::triggered, [=]() { drawArea->setAdaptivePreviewMode(DrawArea::AdaptivePreviewNormal); });
     connect(actAdaptivePreviewThemed, &QAction::triggered, [=]() { drawArea->setAdaptivePreviewMode(DrawArea::AdaptivePreviewThemed); });
     connect(actPreviewShapeNone, &QAction::triggered, [=]() { drawArea->setPreviewShape(DrawArea::PreviewShapeNone); });
@@ -1739,6 +1757,7 @@ void MainWindow::settings_load()
     devices->setCurrentText(Settings::get_device());
     actAutoUpdate->setChecked(Settings::get_update());
     actViewActivities->setChecked(Settings::get_activities());
+    actViewDisabledLaunchers->setChecked(Settings::get_disabled_launchers());
 
     // Recent List:
 
@@ -1853,6 +1872,7 @@ void MainWindow::setLanguage(QString lang)
     menuIconAdd->setTitle(tr("&Add Icon"));
     btnAddIcon->setToolTip(tr("&Add Icon").remove('&'));
     actViewActivities->setText("Android Activities");
+    actViewDisabledLaunchers->setText(tr("Show disabled launcher icons"));
     menuAdaptivePreviewMode->setTitle(tr("Adaptive Icon Preview Mode"));
     actAdaptivePreviewNormal->setText(tr("Normal"));
     actAdaptivePreviewThemed->setText(tr("Themed Monochrome"));
@@ -2073,7 +2093,7 @@ void MainWindow::setCurrentIcon(const QModelIndex &index)
 
     drawArea->setIcon(icon);
     const bool editable = icon && !icon->isReadOnly();
-    actIconRemove->setEnabled(editable && !icon->isAdaptiveIcon());
+    actIconRemove->setEnabled(editable && !icon->isAdaptiveIcon() && !icon->isDisabledLauncher());
     actIconOpen->setEnabled(editable);
     actIconSave->setEnabled(icon);
     actIconScale->setEnabled(editable);
@@ -2155,6 +2175,7 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 
     // Set models:
 
+    if (actViewDisabledLaunchers->isChecked()) apk->loadDisabledLaunchers();
     iconsProxy->setSourceModel(&apk->iconsModel);
     tableManifest->setModel(&apk->manifestModel);
     tableTitles->setModel(&apk->titlesModel);
@@ -2200,7 +2221,7 @@ bool MainWindow::icon_open(QString filename)
         return false;
     }
 
-    if (icon->isXmlDrawableIcon()) {
+    if (icon->isXmlDrawableIcon() && icon->isReadOnly()) {
         QMessageBox box(this);
         box.setIcon(QMessageBox::Information);
         box.setWindowTitle(tr("XML Drawable Icon"));
@@ -2212,6 +2233,7 @@ bool MainWindow::icon_open(QString filename)
         return false;
     }
 
+    if (icon->isReadOnly()) return false;
     if (filename.isEmpty()) {
         filename = QFileDialog::getOpenFileName(this, tr("Import Icon"), NULL, Image::Formats::openDialogFilter());
         if (filename.isEmpty()) {
@@ -2255,7 +2277,7 @@ bool MainWindow::icon_open(QString filename)
 
     if (icon->replace(imported)) {
         repaint();
-        apk->iconsModel.updateAdaptiveFamily(icon, updateLegacy);
+        apk->iconsModel.updateXmlFamily(icon, updateLegacy);
         setWindowModified(true);
         return true;
     }
@@ -2274,8 +2296,10 @@ bool MainWindow::icon_save(QString filename)
 
     if (filename.isEmpty()) {
         const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
-        const QSize size = device->getIconSize(*icon).size;
-        filename = QString("%1-%2x%3").arg(QFileInfo(currentApk).completeBaseName()).arg(size.width()).arg(size.height());
+        const QSize size = icon->isDisabledLauncher() ? icon->getPixmap().size() : device->getIconSize(*icon).size;
+        QString base = QFileInfo(currentApk).completeBaseName();
+        if (icon->isDisabledLauncher()) base += "-" + icon->getResourceRef().section('/', -1);
+        filename = QString("%1-%2x%3").arg(base).arg(size.width()).arg(size.height());
         filename = QFileDialog::getSaveFileName(this, tr("Save Icon"), filename, Image::Formats::saveDialogFilter());
         if (filename.isEmpty()) {
             return false;
@@ -2482,6 +2506,7 @@ void MainWindow::apk_explore()
 
 void MainWindow::apk_close()
 {
+    apk = nullptr;
     apkManager->close();
 
     setWindowTitle(QString());
@@ -3000,6 +3025,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     Settings::set_theme(currentTheme);
     Settings::set_update(actAutoUpdate->isChecked());
     Settings::set_activities(actViewActivities->isChecked());
+    Settings::set_disabled_launchers(actViewDisabledLaunchers->isChecked());
     Settings::set_path(currentPath);
     Settings::set_geometry(saveGeometry());
     Settings::set_splitter(splitter->saveState());

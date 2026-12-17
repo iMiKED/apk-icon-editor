@@ -30,7 +30,7 @@ QString Device::getIconTitle(const Icon &icon) const
     const QString iconTitle = icon.getTitle();
     const StandardSize iconSize = getIconSize(icon);
 
-    if (icon.getScope() != Icon::ScopeApplication) {
+    if (icon.getScope() == Icon::ScopeActivity) {
         return iconTitle;
     }
 

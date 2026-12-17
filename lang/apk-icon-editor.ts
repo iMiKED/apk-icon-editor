@@ -360,6 +360,14 @@
 <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Legacy bitmap alternative</source>
       <translation type="unfinished"></translation>
     </message>
@@ -655,6 +663,10 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
         <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
         <source>Version Code</source>

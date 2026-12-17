@@ -356,6 +356,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation>%1 (uitgeschakeld)</translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation>%1 (uitgeschakeld, rond)</translation>
+    </message>
+    <message>
       <location filename="../src/apk/icon.cpp" line="+244"/>
       <source>Application icon</source>
       <translation>Applicatiepictogram</translation>
@@ -644,6 +652,10 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation>Uitgeschakelde startpictogrammen tonen</translation>
+    </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
       <source>Version Code</source>

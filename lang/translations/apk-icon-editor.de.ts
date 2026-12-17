@@ -356,6 +356,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation>%1 (deaktiviert)</translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation>%1 (deaktiviert, rund)</translation>
+    </message>
+    <message>
       <location filename="../src/apk/icon.cpp" line="+244"/>
       <source>Application icon</source>
       <translation>Anwendungssymbol</translation>
@@ -644,6 +652,10 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation>Deaktivierte Launcher-Symbole anzeigen</translation>
+    </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
       <source>Version Code</source>

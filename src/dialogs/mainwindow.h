@@ -314,6 +314,7 @@ private:
     QAction *actAddIconXxxhdpi;
     QAction *actAddIconTv;
     QAction *actViewActivities;
+    QAction *actViewDisabledLaunchers;
     QActionGroup *adaptivePreviewModeActions;
     QAction *actAdaptivePreviewNormal;
     QAction *actAdaptivePreviewThemed;

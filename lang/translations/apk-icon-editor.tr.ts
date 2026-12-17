@@ -356,6 +356,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>%1 (disabled)</source>
+      <translation>%1 (devre dışı)</translation>
+    </message>
+    <message>
+      <source>%1 (disabled, round)</source>
+      <translation>%1 (devre dışı, yuvarlak)</translation>
+    </message>
+    <message>
       <location filename="../src/apk/icon.cpp" line="+244"/>
       <source>Application icon</source>
       <translation>Uygulama simgesi</translation>
@@ -644,6 +652,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Show disabled launcher icons</source>
+      <translation>Devre dışı başlatıcı simgelerini göster</translation>
+    </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>
       <source>Version Code</source>

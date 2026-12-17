@@ -25,6 +25,8 @@ namespace Apk {
 
         bool addIcon(Icon::Type type);
         void removeIcon(Icon *icon);
+        bool hasPendingDisabledLaunchers() const { return !disabledLaunchers.isEmpty(); }
+        void loadDisabledLaunchers();
 
         QString getFilePath() const;
         QString getContentsPath() const;
@@ -61,8 +63,8 @@ namespace Apk {
 
     private:
         QString getIconPath(Icon::Type type);
-        bool addAdaptiveIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
-        bool addXmlDrawableIcon(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
+        QList<Icon *> loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
+        QList<Icon *> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole);
         bool isAdaptiveLayerResource(const QString &resourceType, const QString &resourceName) const;
         bool isBaseResourcePath(const QString &path) const;
         bool isSplitResourcePath(const QString &path) const;
@@ -72,6 +74,7 @@ namespace Apk {
         QString contentsPath; ///< Path to APK contents directory.
         QStringList splitContentsPaths; ///< Read-only decoded split APK resource roots.
         QSet<QString> adaptiveLayerRefs;
+        QList<Manifest::IconEntry> disabledLaunchers;
 
         QIcon thumbnail;
         Manifest *manifest;

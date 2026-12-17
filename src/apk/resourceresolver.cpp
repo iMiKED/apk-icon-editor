@@ -426,10 +426,12 @@ QList<ResourceResolver::AliasCandidate> ResourceResolver::aliasCandidates(const 
 
 QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const ResourceRef &ref) const
 {
-    QList<Candidate> result = tableFiles.value(keyForRef(ref));
-    if (!ref.isValid()) {
-        return result;
-    }
+    if (!ref.isValid()) return {};
+    // Files are fixed for the duration of a load; density scoring still runs per preview.
+    const QString key = keyForRef(ref);
+    const auto cached = fileCache.constFind(key);
+    if (cached != fileCache.cend()) return cached.value();
+    QList<Candidate> result = tableFiles.value(key);
 
     foreach (const QString &root, contentsPaths) {
         const QString resRoot = QDir::cleanPath(root + "/res");
@@ -470,6 +472,7 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
             }
         }
     }
+    fileCache.insert(key, result);
     return result;
 }
 

@@ -45,27 +45,31 @@ void IconsProxy::rebuild()
             const QModelIndex source = sourceModel()->index(row, 0);
             Icon *icon = static_cast<Icon *>(source.internalPointer());
             if (!icon || (!showActivities && icon->getScope() == Icon::ScopeActivity)) continue;
+            if (icon->isDisabledLauncher() && !showDisabledLaunchers) continue;
             Node *parent = &root;
-            if (icon->isAdaptiveIcon() || icon->isLegacyIcon()) {
+            if (icon->isAdaptiveIcon() || icon->isLegacyIcon() || icon->isDisabledLauncher()) {
                 const QString key = QString::number(icon->getEntryRole()) + ':' + icon->getResourceRef() + ':' + icon->getFamilyPath();
                 Node *family = families.value(key);
                 if (!family) {
                     family = new Node;
                     family->parent = &root;
                     family->title = icon->getEntryRoleTitle() + "\n" + icon->getResourceRef();
-                    family->expanded = families.isEmpty();
+                    family->expanded = root.children.isEmpty();
                     root.children << family;
                     families.insert(key, family);
                 }
-                QHash<Node *, Node *> &groups = icon->isAdaptiveIcon() ? adaptiveGroups : legacyGroups;
-                parent = groups.value(family);
-                if (!parent) {
-                    parent = new Node;
-                    parent->parent = family;
-                    parent->title = icon->isAdaptiveIcon() ? tr("Adaptive XML") : tr("Bitmap - Legacy");
-                    parent->expanded = icon->isAdaptiveIcon();
-                    family->children << parent;
-                    groups.insert(family, parent);
+                parent = family;
+                if (icon->isAdaptiveIcon() || icon->isLegacyIcon()) {
+                    QHash<Node *, Node *> &groups = icon->isAdaptiveIcon() ? adaptiveGroups : legacyGroups;
+                    parent = groups.value(family);
+                    if (!parent) {
+                        parent = new Node;
+                        parent->parent = family;
+                        parent->title = icon->isAdaptiveIcon() ? tr("Adaptive XML") : tr("Bitmap - Legacy");
+                        parent->expanded = icon->isAdaptiveIcon();
+                        family->children << parent;
+                        groups.insert(family, parent);
+                    }
                 }
             }
             Node *leaf = new Node;
@@ -79,6 +83,7 @@ void IconsProxy::rebuild()
     }
     for (Node *family : families) {
         Node *previewGroup = adaptiveGroups.value(family, legacyGroups.value(family));
+        if (!previewGroup) continue;
         family->previewSource = previewGroup->previewSource;
         for (Node *group : family->children) {
             group->title += QString(" (%1)").arg(group->children.count());
@@ -182,5 +187,12 @@ void IconsProxy::setDevice(Device *value)
 void IconsProxy::setShowActivities(bool show)
 {
     showActivities = show;
+    rebuild();
+}
+
+void IconsProxy::setShowDisabledLaunchers(bool show)
+{
+    if (showDisabledLaunchers == show) return;
+    showDisabledLaunchers = show;
     rebuild();
 }

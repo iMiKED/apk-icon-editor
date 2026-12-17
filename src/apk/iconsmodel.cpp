@@ -7,90 +7,27 @@ IconsModel::~IconsModel()
     qDeleteAll(icons);
 }
 
-void IconsModel::add(const QString &filename, const LegacyIconDescriptor &descriptor, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
-{
-    beginInsertRows(QModelIndex(), icons.count(), icons.count());
-    Icon *icon = new Icon(filename, descriptor, type, scope, entryRole);
-    icons.append(icon);
-    connect(icon, &Icon::updated, this, [this, icon]() {
-        const QModelIndex changed = index(icons.indexOf(icon), 0);
-        emit dataChanged(changed, changed);
-    });
-    endInsertRows();
-    sortIcons();
-    qDebug().noquote() << "Added legacy" << icon->getEntryRoleTitle() << Path::display(filename);
-}
-
 void IconsModel::add(const QString &filename, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
 {
-    // Add:
-
-    Icon roleProbe(QString(), type, scope, entryRole);
-    qDebug().noquote() << QString("Added %1: %2").arg(roleProbe.getEntryRoleTitle(), Path::display(filename));
-    beginInsertRows(QModelIndex(), icons.count(), icons.count());
-        Icon *icon = new Icon(filename, type, scope, entryRole);
-        icons.append(icon);
-        connect(icon, &Icon::updated, [=]() {
-            QModelIndex index = this->index(icons.indexOf(icon), 0);
-            emit dataChanged(index, index);
-        });
-    endInsertRows();
-
-    // Sort:
-
-    sortIcons();
-    emit dataChanged(index(0, 0), index(icons.count() - 1, 0));
+    addIcons({ new Icon(filename, type, scope, entryRole) });
 }
 
-void IconsModel::add(const QString &filename, const QPixmap &pixmap, const QStringList &saveTargets, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
+void IconsModel::addIcons(const QList<Icon *> &items)
 {
-    Icon roleProbe(QString(), type, scope, entryRole);
-    qDebug().noquote() << QString("Added adaptive %1: %2").arg(roleProbe.getEntryRoleTitle(), Path::display(filename));
-    beginInsertRows(QModelIndex(), icons.count(), icons.count());
-        Icon *icon = new Icon(filename, pixmap, saveTargets, type, scope, entryRole);
+    if (items.isEmpty()) return;
+    beginInsertRows(QModelIndex(), icons.count(), icons.count() + items.count() - 1);
+    for (Icon *icon : items) {
         icons.append(icon);
-        connect(icon, &Icon::updated, [=]() {
-            QModelIndex index = this->index(icons.indexOf(icon), 0);
-            emit dataChanged(index, index);
+        connect(icon, &Icon::updated, this, [this, icon]() {
+            const QModelIndex changed = index(icons.indexOf(icon), 0);
+            emit dataChanged(changed, changed);
         });
+        const QString kind = icon->isAdaptiveIcon() ? "adaptive " : icon->isLegacyIcon() ? "legacy "
+                : icon->isXmlDrawableIcon() ? "XML drawable " : "";
+        qDebug().noquote() << QString("Added %1%2: %3").arg(kind, icon->getEntryRoleTitle(), Path::display(icon->getFilename()));
+    }
     endInsertRows();
-
     sortIcons();
-    emit dataChanged(index(0, 0), index(icons.count() - 1, 0));
-}
-
-void IconsModel::add(const QString &filename, const QPixmap &pixmap, const QStringList &saveTargets, const AdaptiveIconDescriptor &adaptiveDescriptor, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
-{
-    Icon roleProbe(QString(), type, scope, entryRole);
-    qDebug().noquote() << QString("Added adaptive %1: %2").arg(roleProbe.getEntryRoleTitle(), Path::display(filename));
-    beginInsertRows(QModelIndex(), icons.count(), icons.count());
-        Icon *icon = new Icon(filename, pixmap, saveTargets, adaptiveDescriptor, type, scope, entryRole);
-        icons.append(icon);
-        connect(icon, &Icon::updated, [=]() {
-            QModelIndex index = this->index(icons.indexOf(icon), 0);
-            emit dataChanged(index, index);
-        });
-    endInsertRows();
-
-    sortIcons();
-    emit dataChanged(index(0, 0), index(icons.count() - 1, 0));
-}
-
-void IconsModel::add(const QString &filename, const QPixmap &pixmap, const QStringList &saveTargets, const XmlDrawableIconDescriptor &xmlDrawableDescriptor, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
-{
-    Icon roleProbe(QString(), type, scope, entryRole);
-    qDebug().noquote() << QString("Added XML drawable %1: %2").arg(roleProbe.getEntryRoleTitle(), Path::display(filename));
-    beginInsertRows(QModelIndex(), icons.count(), icons.count());
-        Icon *icon = new Icon(filename, pixmap, saveTargets, xmlDrawableDescriptor, type, scope, entryRole);
-        icons.append(icon);
-        connect(icon, &Icon::updated, [=]() {
-            QModelIndex index = this->index(icons.indexOf(icon), 0);
-            emit dataChanged(index, index);
-        });
-    endInsertRows();
-
-    sortIcons();
-    emit dataChanged(index(0, 0), index(icons.count() - 1, 0));
 }
 
 void IconsModel::sortIcons()
@@ -98,6 +35,7 @@ void IconsModel::sortIcons()
     emit layoutAboutToBeChanged();
     const QModelIndexList oldIndexes = persistentIndexList();
     std::stable_sort(icons.begin(), icons.end(), [](const Icon *a, const Icon *b) -> bool {
+        if (a->isDisabledLauncher() != b->isDisabledLauncher()) return !a->isDisabledLauncher();
         if (a->getEntryPriority() != b->getEntryPriority()) {
             return a->getEntryPriority() < b->getEntryPriority();
         }
@@ -133,17 +71,22 @@ bool IconsModel::remove(Icon *icon)
 void IconsModel::clone(Icon *source)
 {
     if (source) {
-        if (source->isAdaptiveIcon()) {
-            updateAdaptiveFamily(source);
+        if (source->isAdaptiveIcon() || source->isXmlDrawableIcon()) {
+            updateXmlFamily(source);
             return;
         }
         foreach (Icon *icon, icons) {
-            if (icon->isReadOnly() || icon->isAdaptiveIcon()) continue;
+            if (icon->isReadOnly() || icon->isAdaptiveIcon() || icon->isXmlDrawableIcon()) continue;
+            if (source->isDisabledLauncher() != icon->isDisabledLauncher()) continue;
+            if (source->isDisabledLauncher() && source->getResourceRef() != icon->getResourceRef()) continue;
             if (source->isLegacyIcon() && icon->getFamilyPath() != source->getFamilyPath()) continue;
             if (!source->isLegacyIcon() && icon->isLegacyIcon()) continue;
             if (icon->getType() != Icon::Unknown) {
                 if ((source->getType() == Icon::TvBanner) == (icon->getType() == Icon::TvBanner)) {
-                    icon->replace(source->getPixmap());
+                    const QPixmap image = source->getPixmap();
+                    icon->replace(source->isDisabledLauncher()
+                            ? image.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                            : image);
                 }
             }
         }
@@ -160,16 +103,16 @@ QList<Icon *> IconsModel::legacyAlternatives(const Icon *source) const
     return result;
 }
 
-void IconsModel::updateAdaptiveFamily(Icon *source, bool updateLegacy)
+void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
 {
-    if (!source || !source->isAdaptiveIcon()) {
+    if (!source || source->isReadOnly() || (!source->isAdaptiveIcon() && !source->isXmlDrawableIcon())) {
         return;
     }
 
-    const QString xmlPath = source->getAdaptiveXmlPath();
+    const QString xmlPath = source->getFilename();
     const QPixmap sourcePixmap = source->getPixmap();
     foreach (Icon *icon, icons) {
-        if (icon == source || icon->getAdaptiveXmlPath() != xmlPath || icon->getType() == Icon::Unknown) {
+        if (icon == source || icon->getFilename() != xmlPath || icon->getType() == Icon::Unknown || icon->isReadOnly()) {
             continue;
         }
         icon->replace(sourcePixmap.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
@@ -181,7 +124,7 @@ void IconsModel::updateAdaptiveFamily(Icon *source, bool updateLegacy)
             }
         }
     }
-    qDebug() << "Adaptive family replacement: update legacy =" << updateLegacy;
+    qDebug() << "XML family replacement: update legacy =" << updateLegacy;
 }
 
 void IconsModel::save()

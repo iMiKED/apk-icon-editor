@@ -5,6 +5,7 @@
 #include "resourceref.h"
 #include <QColor>
 #include <QFileInfo>
+#include <QHash>
 #include <QMap>
 #include <QSet>
 #include <QStringList>
@@ -79,6 +80,7 @@ private:
     QMap<QString, QList<ColorCandidate> > colors;
     QMap<QString, QList<AliasCandidate> > aliases;
     QMap<QString, QList<Candidate> > tableFiles;
+    mutable QHash<QString, QList<Candidate>> fileCache;
     mutable QSet<QString> loggedUnsupportedRefs;
 };
 
