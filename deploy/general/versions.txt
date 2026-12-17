@@ -1,6 +1,12 @@
 # Version History
 
 
+## 3.0.2
+* Added replacement of standalone XML/vector launcher icons for applications, activities and activity aliases, including round icons.
+* Show standalone XML icons in separate branches and preview the new artwork before replacing it with density-specific PNGs.
+* Keep the original XML intact and redirect only the selected launcher entry, including disabled icons.
+* Stop packing and report the affected path if icon changes cannot be saved.
+
 ## 3.0.1
 * Added View > Show disabled launcher icons to reveal seasonal and alternate icons declared by disabled launcher activities and activity aliases.
 * Added export and replacement of disabled launcher icons without enabling them or changing the default launcher entry.

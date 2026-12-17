@@ -3,6 +3,7 @@
 
 #include "icon.h"
 #include <QAbstractListModel>
+#include <QSet>
 
 class IconsModel : public QAbstractListModel
 {
@@ -18,7 +19,9 @@ public:
     void clone(Icon *source);
     void updateXmlFamily(Icon *source, bool updateLegacy = false);
     QList<Icon *> legacyAlternatives(const Icon *source) const;
-    void save();
+    bool save(const QSet<QString> &modifiedDrawables, QString *failedPath);
+    QList<Icon *> xmlFamily(const Icon *source) const;
+    bool replaceDrawable(Icon *source, const QPixmap &image);
     bool hasIcon(Icon::Type type, Icon::Scope scope = Icon::ScopeApplication) const;
 
     Icon *first();

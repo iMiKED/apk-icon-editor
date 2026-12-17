@@ -5,6 +5,7 @@
 #include "icon.h"
 
 class QCheckBox;
+class QVBoxLayout;
 
 class AdaptiveReplacementDialog : public QDialog
 {
@@ -15,7 +16,8 @@ public:
     bool updateLegacy() const;
 
 private:
-    QCheckBox *legacyCheck;
+    void addLegacyControls(QVBoxLayout *layout, const QList<Icon *> &legacy);
+    QCheckBox *legacyCheck = nullptr;
 };
 
 #endif

@@ -1,9 +1,9 @@
-%global app_version 3.0.1
+%global app_version 3.0.2
 %global _missing_build_ids_terminate_build 0
 %global debug_package %{nil}
 
 Name:           apk-icon-editor-reborn
-Version:        3.0.1
+Version:        3.0.2
 Release:        1%{?dist}
 Summary:        Simple APK resource editor
 
@@ -45,6 +45,9 @@ qmake6 PREFIX=%{_prefix} "DEFINES+=CI"
 %{_datadir}/icons/hicolor/*/mimetypes/application-vnd.android.package-archive.png
 
 %changelog
+* Thu Dec 17 2026 iMiKED <M-I-B@yandex.ru> - 3.0.2-1
+- Replace standalone XML launcher icons with density-specific PNG resources.
+
 * Thu Dec 17 2026 iMiKED <M-I-B@yandex.ru> - 3.0.1-1
 - Add optional preview, export and replacement of disabled launcher icons.
 

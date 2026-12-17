@@ -43,7 +43,6 @@ struct XmlDrawableIconDescriptor {
     QString xmlPath;
     QString resourceRef;
     QString rootTag;
-    QString previewSource;
     QString replacementRef;
 
     bool isValid() const { return !xmlPath.isEmpty(); }
@@ -87,7 +86,7 @@ public:
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const XmlDrawableIconDescriptor &xmlDrawableDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const LegacyIconDescriptor &descriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     bool load(QString filename);
-    bool save(QString filename = QString());
+    bool save(QString filename = QString(), QString *failedPath = nullptr, bool saveFamily = false);
     bool replace(QPixmap pixmap);
     bool resize(QSize size);
     bool resize(int w, int h);
@@ -101,6 +100,9 @@ public:
     QString getAdaptiveXmlPath() const;
     const AdaptiveIconDescriptor &getAdaptiveDescriptor() const;
     QString getXmlDrawablePath() const;
+    QString drawableReplacement() const { return xmlDrawableDescriptor.replacementRef; }
+    bool isModified() const { return modified; }
+    bool sameXmlFamily(const Icon *other) const;
     Type getType() const;
     Scope getScope() const;
     EntryRole getEntryRole() const;
@@ -147,7 +149,6 @@ signals:
 private:
     void applyEffects();
     bool patchAdaptiveForeground() const;
-    bool saveBitmapDrawable() const;
 
     QPixmap pixmap;   ///< Stores the pixmap itself.
     QPixmap originalPixmap;

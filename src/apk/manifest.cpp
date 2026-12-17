@@ -1,6 +1,7 @@
 #include "manifest.h"
 #include <QTextStream>
 #include <QSet>
+#include <QSaveFile>
 #include <QDebug>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QStringConverter>
@@ -53,34 +54,7 @@ Manifest::Manifest(const QString &xmlPath, const QString &ymlPath)
         setUtf8Encoding(stream);
         xml.setContent(stream.readAll());
 
-        // Parse <application> node:
-
-        applicationLabel = getXmlAttribute(QStringList() << "application" << "android:label");
-        applicationIcon = getXmlAttribute(QStringList() << "application" << "android:icon");
-        applicationRoundIcon = getXmlAttribute(QStringList() << "application" << "android:roundIcon");
-        applicationBanner = getXmlAttribute(QStringList() << "application" << "android:banner");
-
-        // Parse <activity> nodes:
-
-        QDomNodeList nodes = xml.firstChildElement("manifest").firstChildElement("application").childNodes();
-        for (int i = 0; i < nodes.count(); ++i) {
-            QDomElement node = nodes.at(i).toElement();
-            const bool alias = node.tagName() == "activity-alias";
-            if ((!alias && node.tagName() != "activity") || findIntentByCategory(node, "LAUNCHER").isNull()) continue;
-
-            IconEntry entry;
-            entry.alias = alias;
-            entry.component = attributeValue(node, "android:name");
-            const QString enabled = attributeValue(node, "android:enabled").trimmed();
-            entry.disabled = enabled == "0" || enabled.compare("false", Qt::CaseInsensitive) == 0;
-            entry.value = attributeValue(node, "android:icon");
-            if (!entry.value.isEmpty()) activityIcons.append(entry);
-            entry.round = true;
-            entry.value = attributeValue(node, "android:roundIcon");
-            if (!entry.value.isEmpty()) activityIcons.append(entry);
-            const QDomAttr banner = attributeByName(node, "android:banner");
-            if (!entry.disabled && !banner.isNull()) activityBanners.append(banner);
-        }
+        parseApplication();
 
 #ifdef QT_DEBUG
         qDebug() << "Parsed app label:   " << applicationLabel.value();
@@ -121,17 +95,74 @@ Manifest::~Manifest()
 {
 }
 
-QDomAttr Manifest::getXmlAttribute(QStringList &tree) const
+void Manifest::parseApplication()
 {
-    if (!tree.isEmpty()) {
-        const QString attribute = tree.takeLast();
-        QDomElement node = xml.firstChildElement("manifest");
-        foreach (const QString &element, tree) {
-            node = node.firstChildElement(element);
-        }
-        return attributeByName(node, attribute);
+    const QDomElement app = xml.firstChildElement("manifest").firstChildElement("application");
+    applicationLabel = attributeByName(app, "android:label");
+    applicationIcon = attributeByName(app, "android:icon");
+    applicationRoundIcon = attributeByName(app, "android:roundIcon");
+    applicationBanner = attributeByName(app, "android:banner");
+    activityIcons.clear();
+    activityBanners.clear();
+    for (auto node = app.firstChildElement(); !node.isNull(); node = node.nextSiblingElement()) {
+        const bool alias = node.tagName() == "activity-alias";
+        if ((!alias && node.tagName() != "activity") || findIntentByCategory(node, "LAUNCHER").isNull()) continue;
+
+        IconEntry entry;
+        entry.alias = alias;
+        entry.component = attributeValue(node, "android:name");
+        const QString enabled = attributeValue(node, "android:enabled").trimmed();
+        entry.disabled = enabled == "0" || enabled.compare("false", Qt::CaseInsensitive) == 0;
+        entry.value = attributeValue(node, "android:icon");
+        if (!entry.value.isEmpty()) activityIcons.append(entry);
+        entry.round = true;
+        entry.value = attributeValue(node, "android:roundIcon");
+        if (!entry.value.isEmpty()) activityIcons.append(entry);
+        const QDomAttr banner = attributeByName(node, "android:banner");
+        if (!entry.disabled && !banner.isNull()) activityBanners.append(banner);
     }
-    return QDomAttr();
+}
+
+bool Manifest::saveLauncherIcons(const QList<IconChange> &changes)
+{
+    if (changes.isEmpty()) return true;
+
+    // The decoded manifest can also be edited outside the Properties tab.
+    QFile input(xmlPath);
+    QDomDocument doc;
+    if (!input.open(QFile::ReadOnly) || !doc.setContent(input.readAll())) return false;
+    input.close();
+    const QDomElement app = doc.firstChildElement("manifest").firstChildElement("application");
+    bool changed = false;
+    for (const IconChange &change : changes) {
+        QDomElement target;
+        if (change.tag == "application") {
+            target = app;
+        } else {
+            if (change.component.isEmpty()) return false;
+            for (auto node = app.firstChildElement(change.tag); !node.isNull(); node = node.nextSiblingElement(change.tag)) {
+                if (attributeValue(node, "android:name") != change.component) continue;
+                if (!target.isNull() || findIntentByCategory(node, "LAUNCHER").isNull()) return false;
+                target = node;
+            }
+        }
+        QDomAttr attr = attributeByName(target, change.attribute);
+        if (attr.isNull() || attr.value() != change.from) {
+            qWarning() << "Launcher attribute missing or changed:" << change.component << change.attribute;
+            return false;
+        }
+        if (change.from != change.to) {
+            attr.setValue(change.to);
+            changed = true;
+        }
+    }
+    if (!changed) return true;
+    QSaveFile output(xmlPath);
+    const QByteArray bytes = doc.toByteArray(4);
+    if (!output.open(QFile::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) return false;
+    xml = doc;
+    parseApplication();
+    return true;
 }
 
 QString Manifest::getApplicationIcon() const
@@ -154,7 +185,21 @@ QString Manifest::getApplicationLabel() const
     return applicationLabel.value();
 }
 
-QList<Manifest::IconEntry> Manifest::getLauncherIconEntries(bool disabled) const
+QSet<QString> Manifest::sharedLauncherRefs() const
+{
+    QSet<QString> seen { getApplicationIcon(), getApplicationRoundIcon() };
+    QSet<QString> shared;
+    if (!getApplicationIcon().isEmpty() && getApplicationIcon() == getApplicationRoundIcon()) {
+        shared.insert(getApplicationIcon());
+    }
+    for (const IconEntry &entry : activityIcons) {
+        if (seen.contains(entry.value)) shared.insert(entry.value);
+        seen.insert(entry.value);
+    }
+    return shared;
+}
+
+QList<Manifest::IconEntry> Manifest::getLauncherIconEntries(bool disabled, const QSet<QString> &separateRefs) const
 {
     QList<IconEntry> entries;
     QSet<QString> seen { getApplicationIcon(), getApplicationRoundIcon() };
@@ -165,7 +210,7 @@ QList<Manifest::IconEntry> Manifest::getLauncherIconEntries(bool disabled) const
         }
     }
     for (const IconEntry &entry : activityIcons) {
-        if (entry.disabled != disabled || seen.contains(entry.value)) continue;
+        if (entry.disabled != disabled || (seen.contains(entry.value) && !separateRefs.contains(entry.value))) continue;
         entries.append(entry);
         seen.insert(entry.value);
     }
@@ -296,7 +341,7 @@ bool Manifest::addApplicationBanner()
         intent.appendChild(tvlauncher);
         // Add application attribute:
         application.setAttribute("android:banner", "@drawable/banner_custom");
-        applicationBanner = getXmlAttribute(QStringList() << "application" << "android:banner");
+        applicationBanner = attributeByName(application, "android:banner");
         return saveXml();
     }
     return true;

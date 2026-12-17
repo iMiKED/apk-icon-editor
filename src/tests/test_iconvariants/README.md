@@ -14,6 +14,7 @@ Synthetic fixtures cover adaptive-first selection, tree model validity, branch t
 
 Optional local integration tests use these environment variables:
 
+- `LAUNCHER_XML_APK` (System Launcher 6.01.05.2408) and/or `LAUNCHER_PNG_APK` (8.01.03.1036), with `APKTOOL_JAR`: test replacement, packing and reopening for an XML launcher and a PNG launcher with a same-name XML drawable.
 - `FUTUBA_DECODED`: an isolated Apktool-decoded Futuba 0.1.15b directory, used read-only for preview checks.
 - `FUTUBA_APK` and `APKTOOL_JAR`: enable decode/replace/build/reopen checks in a temporary directory. Requires Java in `PATH`; the supplied APK is never changed. The test output APKs are unsigned and not installed.
 - `ICON_VARIANTS_SCREENSHOTS`: save offscreen widget snapshots here. `ICON_VARIANTS_RUSSIAN` may point to a Russian QM file, and `ICON_VARIANTS_FONT` to an installed font file for the offscreen renderer.

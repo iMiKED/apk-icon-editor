@@ -55,6 +55,11 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.2
+**Replace Icon** now supports standalone XML and vector icons on applications, launcher activities and aliases, including round icons. Select a size in the **Icons** tree and confirm the preview. The editor generates one PNG per density from the imported image and updates the selected manifest entry when packing. Other entries can keep using the original XML. This does not edit vector paths or change how adaptive layers work. Icons that depend on split resources remain read-only.
+
+See the [3.0.2 release notes](deploy/general/release-notes/v3.0.2.md).
+
 ## Version 3.0.1
 Use **View > Show disabled launcher icons** to reveal seasonal and alternate icons declared with `android:enabled="false"` on launcher activities and aliases. This setting is independent of **Android Activities** and is off by default. Expand a component such as `LauncherNewYear` in **Icons**, select a size, then use **Save Icon** or **Replace Icon**. Editing the artwork does not enable the component or switch the default launcher.
 

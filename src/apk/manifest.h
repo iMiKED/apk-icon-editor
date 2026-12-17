@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QDomDocument>
 #include <QRegularExpression>
+#include <QSet>
 
 class Manifest {
 
@@ -15,17 +16,23 @@ public:
         bool alias = false;
         bool disabled = false;
     };
+    struct IconChange {
+        QString tag;
+        QString component;
+        QString attribute;
+        QString from;
+        QString to;
+    };
 
     Manifest(const QString &xmlPath, const QString &ymlPath);
     ~Manifest();
-
-    QDomAttr getXmlAttribute(QStringList &tree) const;
 
     QString getApplicationIcon() const;
     QString getApplicationRoundIcon() const;
     QString getApplicationBanner() const;
     QString getApplicationLabel() const;
-    QList<IconEntry> getLauncherIconEntries(bool disabled = false) const;
+    QSet<QString> sharedLauncherRefs() const;
+    QList<IconEntry> getLauncherIconEntries(bool disabled = false, const QSet<QString> &separateRefs = {}) const;
     QStringList getActivityBanners() const;
     int getMinSdk() const;
     int getTargetSdk() const;
@@ -41,8 +48,10 @@ public:
 
     bool addApplicationIcon();
     bool addApplicationBanner();
+    bool saveLauncherIcons(const QList<IconChange> &changes);
 
 private:
+    void parseApplication();
     bool saveXml();
     bool saveYml();
 

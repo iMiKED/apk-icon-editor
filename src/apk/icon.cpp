@@ -131,7 +131,17 @@ QString Icon::getFamilyPath() const
     return isAdaptiveIcon() ? adaptiveDescriptor.xmlPath : legacyDescriptor.adaptiveXmlPath;
 }
 
-bool Icon::save(QString filename)
+bool Icon::sameXmlFamily(const Icon *other) const
+{
+    if (!other || filePath != other->filePath) return false;
+    if (isAdaptiveIcon()) return other->isAdaptiveIcon();
+    // Two manifest entries (including values aliases) can resolve to the same XML.
+    return isXmlDrawableIcon() && other->isXmlDrawableIcon()
+            && entryRole == other->entryRole && launcherComponent == other->launcherComponent
+            && getResourceRef() == other->getResourceRef();
+}
+
+bool Icon::save(QString filename, QString *failedPath, bool saveFamily)
 {
     if (pixmap.isNull()) {
         // Don't save an empty icon (but don't throw error).
@@ -153,16 +163,13 @@ bool Icon::save(QString filename)
         return getPixmap().save(filename, format, 100);
     }
 
-    if (isReadOnly() || !modified) {
+    if (isReadOnly() || (!modified && !saveFamily)) {
         return true;
     }
     if (virtualIcon && saveTargets.isEmpty()) {
         if (isAdaptiveIcon() && adaptiveDescriptor.usesReadOnlySplitResources) {
             qWarning().noquote() << "Adaptive icon write-back skipped because it uses read-only split APK resources:\n" + getToolTip();
         }
-        return true;
-    }
-    if (!saveTargets.isEmpty() && !modified) {
         return true;
     }
     QStringList targets = saveTargets;
@@ -172,12 +179,17 @@ bool Icon::save(QString filename)
     if (isAdaptiveIcon()) {
         qDebug().noquote() << "Saving adaptive icon write-back:\n" + getToolTip();
     }
-    bool result = true;
     foreach (const QString &target, targets) {
         QDir().mkpath(QFileInfo(target).absolutePath());
         const bool needsFormatHint = QFileInfo(target).suffix().isEmpty();
         const char *format = needsFormatHint ? "PNG" : NULL;
-        const bool saved = getPixmap().save(target, format, 100);
+        bool saved;
+        if (isXmlDrawableIcon()) {
+            QSaveFile png(target);
+            saved = png.open(QIODevice::WriteOnly) && getPixmap().save(&png, "PNG") && png.commit();
+        } else {
+            saved = getPixmap().save(target, format, 100);
+        }
         if (isAdaptiveIcon()) {
             qDebug().noquote() << "Adaptive icon save target:" << Path::display(target)
                                << (needsFormatHint ? "(PNG)" : "")
@@ -185,13 +197,16 @@ bool Icon::save(QString filename)
         } else if (!saved) {
             qWarning().noquote() << "Could not save icon:" << Path::display(target);
         }
-        result = saved && result;
+        if (!saved) {
+            if (failedPath) *failedPath = target;
+            return false;
+        }
     }
-    if (result && adaptiveDescriptor.needsXmlPatch()) {
-        result = patchAdaptiveForeground();
+    if (adaptiveDescriptor.needsXmlPatch() && !patchAdaptiveForeground()) {
+        if (failedPath) *failedPath = adaptiveDescriptor.xmlPath;
+        return false;
     }
-    if (result && isXmlDrawableIcon()) result = saveBitmapDrawable();
-    return result;
+    return true;
 }
 
 bool Icon::replace(QPixmap pixmap)
@@ -365,15 +380,13 @@ QString Icon::getToolTip() const
         if (!xmlDrawableDescriptor.rootTag.isEmpty()) {
             lines << tr("Root tag:") << xmlDrawableDescriptor.rootTag;
         }
-        if (!xmlDrawableDescriptor.previewSource.isEmpty()) {
-            lines << "";
-            lines << tr("Preview source:") << xmlDrawableDescriptor.previewSource;
-        }
+        lines << "";
+        lines << tr("Preview source:") << tr("Rendered XML drawable");
         lines << "";
         lines << tr("Write-back:");
         if (isReadOnly()) {
             lines << tr("Mode: preview/export only");
-            lines << tr("Replacement is not supported for XML/vector launcher icons yet.");
+            lines << tr("Read-only split APK resource");
         } else {
             lines << tr("Bitmap icon") << xmlDrawableDescriptor.replacementRef;
             for (const QString &target : saveTargets) lines << Path::display(target);
@@ -602,19 +615,6 @@ void Icon::applyEffects()
     if (isFlipX) { pixmapFx = pixmapFx.transformed(QTransform().scale(-1, 1)); }
     if (isFlipY) { pixmapFx = pixmapFx.transformed(QTransform().scale(1, -1)); }
     if (angle) { pixmapFx = pixmapFx.transformed(QTransform().rotate(angle)); }
-}
-
-bool Icon::saveBitmapDrawable() const
-{
-    QDomDocument doc;
-    QDomElement bitmap = doc.createElement("bitmap");
-    bitmap.setAttribute("xmlns:android", "http://schemas.android.com/apk/res/android");
-    bitmap.setAttribute("android:src", xmlDrawableDescriptor.replacementRef);
-    bitmap.setAttribute("android:gravity", "fill");
-    doc.appendChild(bitmap);
-    const QByteArray xml = doc.toByteArray();
-    QSaveFile file(xmlDrawableDescriptor.xmlPath);
-    return file.open(QFile::WriteOnly) && file.write(xml) == xml.size() && file.commit();
 }
 
 bool Icon::patchAdaptiveForeground() const

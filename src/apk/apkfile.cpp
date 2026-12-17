@@ -39,15 +39,17 @@ static Icon::EntryRole entryRoleFor(const Manifest::IconEntry &entry)
     return Icon::EntryActivityIcon;
 }
 
-static QString replacementName(const ResourceResolver &resolver, const QString &xmlPath)
+QString Apk::File::replacementName(const ResourceResolver &resolver, const QString &xmlPath)
 {
     const QFileInfo file(xmlPath);
     QString base = "aie_" + file.dir().dirName().section('-', 0, 0) + "_" + file.completeBaseName().toLower();
     base.replace(QRegularExpression("[^a-z0-9_]"), "_");
     QString name = base;
     for (int n = 1; ; ++n) {
-        const ResourceRef ref("@drawable/" + name);
-        if (resolver.candidates(ref).isEmpty() && !resolver.resolveAlias(ref).isValid()) return name;
+        if (!reservedDrawableNames.contains(name) && !resolver.hasDrawable(name)) {
+            reservedDrawableNames.insert(name);
+            return name;
+        }
         name = base + "_" + QString::number(n);
     }
 }
@@ -101,8 +103,6 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
     const QString appBannerAttribute = manifest->getApplicationBanner();
     const QString appBannerCategory = appBannerAttribute.split('/').value(0).mid(1);
     const QString appBannerFilename = appBannerAttribute.split('/').value(1);
-    const QList<Manifest::IconEntry> launcherIconEntries = manifest->getLauncherIconEntries();
-    disabledLaunchers = manifest->getLauncherIconEntries(true);
     QStringList activityBanners = manifest->getActivityBanners();
     const QString appLabelAttribute = manifest->getApplicationLabel();
     const QString appLabelKey = appLabelAttribute.startsWith("@string/") ? appLabelAttribute.mid(QString("@string/").length()) : QString();
@@ -110,14 +110,29 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
     // Parse resource directories:
 
     ResourceResolver resolver(this->contentsPath, this->splitContentsPaths);
+    // A standalone drawable is replaced per manifest attribute, even when the
+    // application, its round icon and launcher aliases originally share one id.
+    QSet<QString> separateRefs;
+    const auto sharedRefs = manifest->sharedLauncherRefs();
+    for (const QString &ref : sharedRefs) {
+        const auto xml = resolver.resolveXml(ResourceRef(ref));
+        if (xml.found && isRenderableStandaloneDrawableRoot(xmlRootTag(xml.filePath))) separateRefs.insert(ref);
+    }
+    const auto launcherIconEntries = manifest->getLauncherIconEntries(false, separateRefs);
+    disabledLaunchers = manifest->getLauncherIconEntries(true, separateRefs);
     foreach (const Manifest::IconEntry &entry, launcherIconEntries) {
-        iconsModel.addIcons(loadXmlIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry)));
+        const auto icons = loadXmlIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry));
+        for (Icon *icon : icons) {
+            if (icon->isXmlDrawableIcon()) icon->setLauncherDetails(entry.component, entry.value);
+        }
+        iconsModel.addIcons(icons);
         keepIconListUiResponsive();
     }
     const auto appIcons = loadXmlIcons(resolver, ResourceRef(appIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationIcon);
     iconsModel.addIcons(appIcons);
     keepIconListUiResponsive();
-    const bool distinctRoundIcon = !appRoundIconAttribute.isEmpty() && appRoundIconAttribute != appIconAttribute;
+    const bool distinctRoundIcon = !appRoundIconAttribute.isEmpty()
+            && (appRoundIconAttribute != appIconAttribute || separateRefs.contains(appRoundIconAttribute));
     bool appAdaptiveRoundIcon = false;
     if (distinctRoundIcon) {
         const auto roundIcons = loadXmlIcons(resolver, ResourceRef(appRoundIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationRoundIcon);
@@ -220,9 +235,48 @@ Apk::File::~File()
     delete manifest;
 }
 
-void Apk::File::saveIcons()
+bool Apk::File::saveIcons(QString *failedPath)
 {
-    iconsModel.save();
+    if (failedPath) failedPath->clear();
+    // Redirect only the selected launcher attribute, never the shared source XML.
+    // Keep the previous binding so a second pack after Revert restores it.
+    QMap<QString, Icon *> drawables;
+    QSet<QString> modified;
+    for (int row = 0; row < iconsModel.rowCount(); ++row) {
+        auto *icon = static_cast<Icon *>(iconsModel.index(row, 0).internalPointer());
+        const QString ref = icon->drawableReplacement();
+        if (ref.isEmpty()) continue;
+        drawables.insert(ref, icon);
+        if (icon->isModified()) modified.insert(ref);
+    }
+
+    if (!iconsModel.save(modified, failedPath)) return false;
+    QList<Manifest::IconChange> changes;
+    for (auto it = drawables.cbegin(); it != drawables.cend(); ++it) {
+        const bool replace = modified.contains(it.key());
+        const bool applied = appliedDrawableRefs.contains(it.key());
+        if (!replace && !applied) continue;
+        const Icon *icon = it.value();
+        const auto role = icon->getEntryRole();
+        const bool alias = role == Icon::EntryActivityAliasIcon || role == Icon::EntryActivityAliasRoundIcon;
+        const bool round = role == Icon::EntryApplicationRoundIcon || role == Icon::EntryActivityRoundIcon
+                || role == Icon::EntryActivityAliasRoundIcon;
+        const QString tag = icon->getScope() == Icon::ScopeApplication ? "application"
+                : alias ? "activity-alias" : "activity";
+        const QString original = icon->getResourceRef();
+        changes.append({ tag, icon->getLauncherComponent(), round ? "android:roundIcon" : "android:icon",
+                         applied ? it.key() : original, replace ? it.key() : original });
+    }
+    if (!manifest->saveLauncherIcons(changes)) {
+        if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
+        return false;
+    }
+    appliedDrawableRefs = modified;
+    for (const auto &change : changes) {
+        qDebug().noquote() << "Launcher XML replacement:" << change.tag << change.component
+                           << change.attribute << change.from << "->" << change.to;
+    }
+    return true;
 }
 
 void Apk::File::loadDisabledLaunchers()
@@ -255,7 +309,7 @@ void Apk::File::loadDisabledLaunchers()
         // A values alias can resolve to the very same file as a visible launcher.
         QSet<QString> paths;
         for (Icon *icon : variants) {
-            if (claimed.contains(icon->getFilename())) {
+            if (!icon->isXmlDrawableIcon() && claimed.contains(icon->getFilename())) {
                 delete icon;
                 continue;
             }
@@ -344,6 +398,7 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
         return {};
     }
 
+    resolver.resetSplitUsage();
     const ResourceResolver::Value xml = resolver.resolveXml(iconRef);
     if (!xml.found) {
         return {};
@@ -486,8 +541,6 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
 QList<Icon *> Apk::File::loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole)
 {
     QList<Icon *> icons;
-    const QString bitmap = scope == Icon::ScopeDisabledLauncher && isBaseResourcePath(xml.filePath)
-            ? replacementName(resolver, xml.filePath) : QString();
     const QList<Icon::Type> types = QList<Icon::Type>()
             << Icon::Ldpi
             << Icon::Mdpi
@@ -498,18 +551,23 @@ QList<Icon *> Apk::File::loadXmlDrawableIcons(const ResourceResolver &resolver, 
             << Icon::Xxxhdpi;
 
     Device device;
-    foreach (Icon::Type type, types) {
-        const QSize size = device.getIconSize(type).size;
-        const QPixmap preview = AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, size);
-        if (preview.isNull()) {
-            continue;
-        }
+    QMap<Icon::Type, QPixmap> previews;
+    for (Icon::Type type : types) {
+        const auto preview = AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, device.getIconSize(type).size);
+        if (!preview.isNull()) previews.insert(type, preview);
+        keepIconListUiResponsive();
+    }
+    if (previews.isEmpty()) return {};
 
+    const QString bitmap = isBaseResourcePath(xml.filePath) && !resolver.usedSplitResources()
+            ? replacementName(resolver, xml.filePath) : QString();
+    for (auto it = previews.cbegin(); it != previews.cend(); ++it) {
+        const auto type = it.key();
+        const QPixmap &preview = it.value();
         XmlDrawableIconDescriptor descriptor;
         descriptor.xmlPath = xml.filePath;
         descriptor.resourceRef = iconRef.original();
         descriptor.rootTag = rootTag;
-        descriptor.previewSource = "rendered XML drawable";
         QStringList targets;
         if (!bitmap.isEmpty()) {
             descriptor.replacementRef = "@drawable/" + bitmap;
@@ -520,7 +578,6 @@ QList<Icon *> Apk::File::loadXmlDrawableIcons(const ResourceResolver &resolver, 
             thumbnail.addPixmap(preview);
         }
         icons.append(new Icon(xml.filePath, preview, targets, descriptor, type, scope, entryRole));
-        keepIconListUiResponsive();
     }
 
     return icons;

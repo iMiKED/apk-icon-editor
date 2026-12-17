@@ -2114,15 +2114,22 @@ void MainWindow::setCurrentIcon(const QModelIndex &index)
     }
 
     drawArea->setIcon(icon);
+    updateIconActions(icon);
+}
+
+void MainWindow::updateIconActions(Icon *icon)
+{
     const bool editable = icon && !icon->isReadOnly();
-    actIconRemove->setEnabled(editable && !icon->isAdaptiveIcon() && !icon->isDisabledLauncher());
+    // Effects and resizing must not silently turn a vector into a bitmap.
+    const bool bitmapTools = editable && (!icon->isXmlDrawableIcon() || icon->isModified());
+    actIconRemove->setEnabled(editable && !icon->isAdaptiveIcon() && !icon->isXmlDrawableIcon() && !icon->isDisabledLauncher());
     actIconOpen->setEnabled(editable);
     actIconSave->setEnabled(icon);
-    actIconScale->setEnabled(editable);
-    actIconResize->setEnabled(editable);
-    actIconRevert->setEnabled(editable);
-    actIconEffect->setEnabled(editable);
-    actIconClone->setEnabled(editable);
+    actIconScale->setEnabled(bitmapTools);
+    actIconResize->setEnabled(bitmapTools);
+    actIconRevert->setEnabled(bitmapTools);
+    actIconEffect->setEnabled(bitmapTools);
+    actIconClone->setEnabled(bitmapTools);
 }
 
 void MainWindow::setActiveApk(QString filename)
@@ -2247,11 +2254,11 @@ bool MainWindow::icon_open(QString filename)
         QMessageBox box(this);
         box.setIcon(QMessageBox::Information);
         box.setWindowTitle(tr("XML Drawable Icon"));
-        box.setText(tr("This XML/vector launcher icon can be previewed and exported, but replacement is not supported yet."));
+        box.setText(tr("This XML icon uses split APK resources. You can preview and export it, but not replace it."));
         box.setDetailedText(icon->getToolTip());
         box.setStandardButtons(QMessageBox::Ok);
         box.exec();
-        qDebug().noquote() << "XML drawable icon replacement blocked: write-back is not supported yet.";
+        qDebug().noquote() << "XML drawable icon replacement blocked: split APK resources are read-only.";
         return false;
     }
 
@@ -2267,6 +2274,17 @@ bool MainWindow::icon_open(QString filename)
     if (imported.isNull()) {
         warning(tr("Can't Load Icon"), tr("You are trying to load invalid or unsupported icon."));
         return false;
+    }
+
+    if (icon->isXmlDrawableIcon()) {
+        const auto family = apk->iconsModel.xmlFamily(icon);
+        AdaptiveReplacementDialog box(icon, imported, family.size(), {}, this);
+        if (box.exec() != QDialog::Accepted) return false;
+        if (!apk->iconsModel.replaceDrawable(icon, imported)) return false;
+        updateIconActions(icon);
+        drawArea->repaint();
+        setWindowModified(true);
+        return true;
     }
 
     bool updateLegacy = false;
@@ -2371,7 +2389,14 @@ bool MainWindow::icon_revert()
         return false;
     }
 
-    bool result = icon->revert();
+    bool result = true;
+    if (icon->isXmlDrawableIcon()) {
+        for (Icon *variant : apk->iconsModel.xmlFamily(icon)) result = variant->revert() && result;
+        updateIconActions(icon);
+        setWindowModified(true);
+    } else {
+        result = icon->revert();
+    }
     drawArea->repaint();
     return result;
 }

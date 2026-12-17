@@ -48,6 +48,9 @@ public:
 
     QList<Candidate> candidates(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     QList<Candidate> bitmapCandidatesByName(const QString &name) const;
+    bool hasDrawable(const QString &name) const;
+    void resetSplitUsage() const { usedSplit = false; }
+    bool usedSplitResources() const { return usedSplit; }
     Value resolveBest(const ResourceRef &ref, Icon::Type preferredType) const;
     Value resolveXml(const ResourceRef &ref) const;
     Value resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const;
@@ -60,6 +63,7 @@ public:
 
 private:
     void loadValues();
+    void trackResource(const QString &path) const;
     void loadResourceTableAliases();
     void parseValuesFile(const QString &filePath);
     QList<Candidate> fileCandidates(const ResourceRef &ref) const;
@@ -80,8 +84,10 @@ private:
     QMap<QString, QList<ColorCandidate> > colors;
     QMap<QString, QList<AliasCandidate> > aliases;
     QMap<QString, QList<Candidate> > tableFiles;
+    QSet<QString> declaredDrawables;
     mutable QHash<QString, QList<Candidate>> fileCache;
     mutable QSet<QString> loggedUnsupportedRefs;
+    mutable bool usedSplit = false;
 };
 
 #endif // RESOURCERESOLVER_H

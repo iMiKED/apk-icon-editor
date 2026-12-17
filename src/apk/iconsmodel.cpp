@@ -1,6 +1,7 @@
 #include "iconsmodel.h"
 #include "globals.h"
 #include <QDebug>
+#include <QPainter>
 
 IconsModel::~IconsModel()
 {
@@ -103,16 +104,50 @@ QList<Icon *> IconsModel::legacyAlternatives(const Icon *source) const
     return result;
 }
 
+QList<Icon *> IconsModel::xmlFamily(const Icon *source) const
+{
+    QList<Icon *> result;
+    for (Icon *icon : icons) {
+        if (source->sameXmlFamily(icon)) result << icon;
+    }
+    return result;
+}
+
+bool IconsModel::replaceDrawable(Icon *source, const QPixmap &image)
+{
+    if (!source || !source->isXmlDrawableIcon() || image.isNull()) return false;
+    const auto family = xmlFamily(source);
+    if (family.isEmpty()) return false;
+    for (Icon *icon : family) {
+        if (icon->isReadOnly()) return false;
+    }
+    // Always use the import, even when the user selected the smallest preview.
+    for (Icon *icon : family) {
+        const QSize size(icon->width(), icon->height());
+        QPixmap scaled = image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        if (scaled.isNull()) return false;
+        if (scaled.size() != size) {
+            QPixmap padded(size);
+            padded.fill(Qt::transparent);
+            QPainter painter(&padded);
+            painter.drawPixmap((size.width() - scaled.width()) / 2, (size.height() - scaled.height()) / 2, scaled);
+            painter.end();
+            scaled = padded;
+        }
+        if (!icon->replace(scaled)) return false;
+    }
+    return true;
+}
+
 void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
 {
     if (!source || source->isReadOnly() || (!source->isAdaptiveIcon() && !source->isXmlDrawableIcon())) {
         return;
     }
 
-    const QString xmlPath = source->getFilename();
     const QPixmap sourcePixmap = source->getPixmap();
-    foreach (Icon *icon, icons) {
-        if (icon == source || icon->getFilename() != xmlPath || icon->getType() == Icon::Unknown || icon->isReadOnly()) {
+    for (Icon *icon : xmlFamily(source)) {
+        if (icon == source || icon->getType() == Icon::Unknown || icon->isReadOnly()) {
             continue;
         }
         icon->replace(sourcePixmap.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
@@ -127,11 +162,12 @@ void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
     qDebug() << "XML family replacement: update legacy =" << updateLegacy;
 }
 
-void IconsModel::save()
+bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath)
 {
-    foreach (Icon *icon, icons) {
-        icon->save();
+    for (Icon *icon : icons) {
+        if (!icon->save(QString(), failedPath, modifiedDrawables.contains(icon->drawableReplacement()))) return false;
     }
+    return true;
 }
 
 bool IconsModel::hasIcon(Icon::Type type, Icon::Scope scope) const

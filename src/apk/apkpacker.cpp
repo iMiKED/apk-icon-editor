@@ -30,15 +30,19 @@ void Packer::pack(Apk::File *apk, QString temp)
     const QString APKTOOL = QDir::fromNativeSeparators(apk->getApktool());
     const QString TEMPAPK = temp + "/packed/temp.zip";
     const QString CONTENTS = QDir::fromNativeSeparators(apk->getContentsPath());
-    QDir(CONTENTS + "/META-INF").removeRecursively();
-
     // Save icons:
 
     emit loading(20, tr("Saving PNG icons..."));
-    apk->saveIcons();
+    QString failedPath;
+    if (!apk->saveIcons(&failedPath)) {
+        qWarning().noquote() << "Packing stopped: could not save" << Path::display(failedPath);
+        emit error(tr("Could not save icon changes."), Path::display(failedPath));
+        return;
+    }
 
     // Clear temporary intermediate files:
 
+    QDir(CONTENTS + "/META-INF").removeRecursively();
     QFile::remove(temp + "/packed/temp.zip");
     QFile::remove(temp + "/packed/temp.zip.signed");
     QFile::remove(temp + "/packed/temp.zip.aligned");
