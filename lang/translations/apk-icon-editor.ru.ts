@@ -666,7 +666,7 @@ Check your JDK installation and PATH environment variable.</source>
     <name>MainWindow</name>
     <message>
       <source>Show disabled launcher icons</source>
-      <translation>Показывать отключённые иконки запуска</translation>
+      <translation>Показывать отключённые иконки</translation>
     </message>
     <message>
       <location filename="../src/apk/manifestmodel.cpp" line="+54"/>

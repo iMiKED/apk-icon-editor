@@ -58,6 +58,8 @@ Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android 
 ## Version 3.0.1
 Use **View > Show disabled launcher icons** to reveal seasonal and alternate icons declared with `android:enabled="false"` on launcher activities and aliases. This setting is independent of **Android Activities** and is off by default. Expand a component such as `LauncherNewYear` in **Icons**, select a size, then use **Save Icon** or **Replace Icon**. Editing the artwork does not enable the component or switch the default launcher.
 
+On Windows, **Settings > Language** and other submenus open faster on hover without changing the system settings.
+
 See the [3.0.1 release notes](deploy/general/release-notes/v3.0.1.md).
 
 ## Version 3.0.0

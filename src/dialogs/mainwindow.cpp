@@ -479,10 +479,26 @@ private:
     TitleBarButton *btnClose;
 };
 
-class DarkProxyStyle : public QProxyStyle
+class MenuProxyStyle : public QProxyStyle
 {
 public:
-    explicit DarkProxyStyle(QStyle *style) : QProxyStyle(style) {}
+    explicit MenuProxyStyle(QStyle *style) : QProxyStyle(style)
+    {
+        setObjectName(style->objectName());
+    }
+
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+                  QStyleHintReturn *returnData) const override
+    {
+        const int value = QProxyStyle::styleHint(hint, option, widget, returnData);
+        return hint == SH_Menu_SubMenuPopupDelay ? qMin(value, 120) : value;
+    }
+};
+
+class DarkProxyStyle : public MenuProxyStyle
+{
+public:
+    explicit DarkProxyStyle(QStyle *style) : MenuProxyStyle(style) {}
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
                        const QWidget *widget = nullptr) const override
@@ -956,7 +972,7 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
 static void setWindowsDarkTitleBar(QWidget *widget, bool dark, bool forceNativeFrameRefresh = false)
 {
 #ifdef Q_OS_WIN
-    if (!widget || !widget->isWindow()) {
+    if (!widget || !widget->isWindow() || qobject_cast<QMenu *>(widget)) {
         return;
     }
 
@@ -1053,6 +1069,12 @@ static void scheduleWindowsDarkTitleBars(bool dark)
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
+#ifdef Q_OS_WIN
+    // Qt 6.8 caches the hover delay when constructing each QMenu, before settings_load().
+    if (QStyle *style = QStyleFactory::create(defaultStyleName())) {
+        qApp->setStyle(new MenuProxyStyle(style));
+    }
+#endif
     init_core();
     init_gui();
     init_languages();
@@ -1945,9 +1967,9 @@ void MainWindow::applyTheme(QString theme)
         if (QStyle *style = QStyleFactory::create("Fusion")) {
             qApp->setStyle(new DarkProxyStyle(style));
         }
-    } else if (!styleName.isEmpty()) {
+    } else if (!initialThemeApply && !styleName.isEmpty()) {
         if (QStyle *style = QStyleFactory::create(styleName)) {
-            qApp->setStyle(style);
+            qApp->setStyle(new MenuProxyStyle(style));
         }
     }
     qApp->setPalette(dark ? darkPalette() : lightPalette());
@@ -2894,8 +2916,9 @@ bool MainWindow::eventFilter(QObject *object, QEvent *event)
         event->type() == QEvent::WindowActivate ||
         event->type() == QEvent::WindowDeactivate ||
         event->type() == QEvent::ActivationChange) {
-        QWidget *widget = qobject_cast<QWidget *>(object);
-        if (widget && widget->isWindow()) {
+        // A submenu has no title bar. Opening it must not schedule frame refreshes for every window.
+        QWidget *widget = eventWidget;
+        if (widget && widget->isWindow() && !qobject_cast<QMenu *>(widget)) {
             const bool dark = currentTheme == THEME_DARK || (currentTheme == THEME_SYSTEM && isSystemDark());
             const bool initialMainWindowShow = widget == this
                 && event->type() == QEvent::Show

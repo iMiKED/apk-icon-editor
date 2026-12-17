@@ -6,6 +6,7 @@
 * Added export and replacement of disabled launcher icons without enabling them or changing the default launcher entry.
 * Support disabled standalone XML/vector launcher replacement using density-specific PNG resources.
 * Kept Apply to All within the selected disabled icon's sizes and preserved inline foreground insets during adaptive icon replacement.
+* Reduced the hover delay for Language and other submenus on Windows.
 
 ## 3.0.0
 * Fixed update version comparison so stable 3.0.0 is newer than 3.0.0-beta versions.
