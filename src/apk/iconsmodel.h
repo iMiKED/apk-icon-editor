@@ -2,6 +2,7 @@
 #define ICONSMODEL_H
 
 #include "icon.h"
+#include "iconfiles.h"
 #include <QAbstractListModel>
 #include <QMap>
 #include <QSet>
@@ -16,14 +17,17 @@ public:
 
     void add(const QString &filename, Icon::Type type = Icon::Unknown, Icon::Scope scope = Icon::ScopeApplication, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
     void addIcons(const QList<Icon *> &items); ///< Takes ownership of all items in the batch.
+    void protectSharedForegrounds();
     bool remove(Icon *icon);
     void clone(Icon *source);
     void updateXmlFamily(Icon *source, bool updateLegacy = false);
     QList<Icon *> legacyAlternatives(const Icon *source) const;
-    bool save(const QSet<QString> &modifiedDrawables, QString *failedPath);
+    bool save(const QSet<QString> &modifiedDrawables, QString *failedPath, const std::function<bool()> &saveManifest);
     QList<Icon *> xmlFamily(const Icon *source) const;
     bool replaceDrawable(Icon *source, const QPixmap &image);
-    bool replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background, bool updateLegacy);
+    bool replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background,
+                         bool updateLegacy, const QSize &selectedSize = {});
+    bool revert(Icon *source);
     bool hasIcon(Icon::Type type, Icon::Scope scope = Icon::ScopeApplication) const;
 
     Icon *first();
@@ -36,11 +40,9 @@ public:
     int rowCount(const QModelIndex &parent = QModelIndex()) const Q_DECL_OVERRIDE;
 
 private:
-    struct AdaptiveXmlEdit {
-        QByteArray original;
-        QByteArray applied;
-    };
-    QMap<QString, AdaptiveXmlEdit> adaptiveEdits;
+    QMap<Icon *, Icon::EditState> legacyBeforeReplacement;
+    bool replaceLegacy(Icon *icon, const QPixmap &image);
+    IconFiles::History savedFiles;
     void sortIcons();
     QList<Icon *> icons;
 };

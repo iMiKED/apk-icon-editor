@@ -10,6 +10,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/manifest.cpp \
            $$PWD/manifestmodel.cpp \
            $$PWD/icon.cpp \
+           $$PWD/iconfiles.cpp \
            $$PWD/iconsmodel.cpp \
            $$PWD/iconsproxy.cpp \
            $$PWD/resourceref.cpp \
@@ -30,6 +31,7 @@ HEADERS += $$PWD/apk.h \
            $$PWD/manifest.h \
            $$PWD/manifestmodel.h \
            $$PWD/icon.h \
+           $$PWD/iconfiles.h \
            $$PWD/iconsmodel.h \
            $$PWD/iconsproxy.h \
            $$PWD/resourceref.h \

@@ -7,6 +7,8 @@
 #include <QString>
 #include <QStringList>
 
+class IconFiles;
+
 struct AdaptiveBackground {
     QColor color;
     QPixmap image;
@@ -95,19 +97,37 @@ public:
         EntryActivityAliasRoundIcon
     };
 
+    struct EditState {
+        QPixmap image;
+        bool modified;
+        bool linkedLegacy;
+        bool colorize;
+        bool flipX;
+        bool flipY;
+        short angle;
+        QColor color;
+        qreal depth;
+        qreal blur;
+        qreal corners;
+    };
+
     explicit Icon(QString filename, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const AdaptiveIconDescriptor &adaptiveDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const XmlDrawableIconDescriptor &xmlDrawableDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const LegacyIconDescriptor &descriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     bool load(QString filename);
-    bool save(QString filename = QString(), QString *failedPath = nullptr, bool saveFamily = false);
-    bool replace(QPixmap pixmap);
+    bool save(const QString &filename) const;
+    bool stageFiles(IconFiles &files, bool saveFamily) const;
+    bool replace(QPixmap pixmap, bool linkLegacy = false);
+    bool isLinkedLegacy() const { return linkedLegacy; }
+    EditState editState() const;
+    void restoreEditState(const EditState &state);
     bool replaceAdaptive(const QPixmap &image, const AdaptiveBackground &background);
     bool hasReplacementBackground() const { return replacementBackground.isValid(); }
     const AdaptiveBackground &getReplacementBackground() const { return replacementBackground; }
     QPixmap getForeground() const { return pixmapFx; }
-    QByteArray fullAdaptiveXml(const QByteArray &original) const;
+    QByteArray patchedAdaptiveXml(const QByteArray &original) const;
     bool resize(QSize size);
     bool resize(int w, int h);
 
@@ -119,6 +139,7 @@ public:
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;
     const AdaptiveIconDescriptor &getAdaptiveDescriptor() const;
+    void detachForeground();
     QString getXmlDrawablePath() const;
     QString drawableReplacement() const { return xmlDrawableDescriptor.replacementRef; }
     bool isModified() const { return modified; }
@@ -138,7 +159,7 @@ public:
     QString getResourceRef() const;
     QString getFamilyPath() const;
 
-    bool revert();                                  ///< Reverts the original icon (loaded from the original filename).
+    bool revert();                                  ///< Reverts to the image loaded when the APK was opened.
     int width() const { return hasReplacementBackground() ? previewSize.width() : pixmap.width(); }
     int height() const { return hasReplacementBackground() ? previewSize.height() : pixmap.height(); }
     const QStringList &getQualifiers() const;
@@ -169,12 +190,11 @@ signals:
 private:
     void resetEffects();
     void applyEffects();
-    bool patchAdaptiveForeground() const;
 
     QPixmap pixmap;   ///< Stores the pixmap itself.
     QPixmap originalPixmap;
     QPixmap pixmapFx; ///< Stores the pixmap with effects applied.
-    QString filePath; ///< Stores the pixmap original filename. Used to revert the original pixmap.
+    QString filePath;
     QStringList saveTargets;
     AdaptiveIconDescriptor adaptiveDescriptor;
     AdaptiveBackground replacementBackground;
@@ -189,6 +209,7 @@ private:
     QString launcherComponent;
     QString launcherResource;
     bool modified;
+    bool linkedLegacy = false;
     bool virtualIcon;
 
     bool isColorize;  ///< Stores the "Colorize" effect state.

@@ -8,7 +8,12 @@
 * Added Entire icon mode for adaptive XML icons with a background color or image and a live preview. Foreground only remains the default.
 * Save the new foreground and background as separate per-density PNG layers without changing shared layer files, the monochrome layer or the preview mask.
 * Update legacy bitmap alternatives with the composed icon only when explicitly selected.
-* Stop packing and report the affected path if icon changes cannot be saved.
+* Use a red clear button aligned with the background color and image buttons in both light and dark themes.
+* Generate each foreground and optional legacy size directly from the imported image, even when replacing the smallest preview.
+* Use separate foreground files when different loaded adaptive XML icons share a bitmap layer.
+* Revert all sizes of an adaptive icon together with linked legacy updates while preserving independent legacy edits.
+* Roll back partial icon writes and report the affected path if saving resources or updating launcher references fails.
+* Restore original files and remove unused PNGs created by the editor when packing again after Revert Original.
 
 ## 3.0.1
 * Added View > Show disabled launcher icons to reveal seasonal and alternate icons declared by disabled launcher activities and activity aliases.

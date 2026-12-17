@@ -60,6 +60,8 @@ Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android 
 
 For **Adaptive XML**, choose **Foreground only** (default) to keep the current background, or **Entire icon** to replace both layers. Pick a background color or load an image and check the combined preview. A transparent foreground lets the background show through. **Pack APK** writes separate foreground and background PNGs for each density and updates the adaptive XML. Other icons that use the same XML follow the change. Separate XML icons that share only the original layer files are unaffected. The monochrome layer and preview mask are not applied to the new artwork.
 
+Both adaptive modes generate each size directly from the import. **Revert Original** on any adaptive size or linked Legacy bitmap restores the whole branch and its linked Legacy updates. Independent Legacy edits are preserved. Pack again in the same session to apply the restoration to a new APK. If writing the icon resources or launcher references fails, the editor rolls back that save attempt and reports the affected file.
+
 See the [3.0.2 release notes](deploy/general/release-notes/v3.0.2.md).
 
 ## Version 3.0.1
@@ -76,7 +78,7 @@ The Icons tab separates **Adaptive XML** and **Bitmap - Legacy** alternatives un
 
 Adaptive/vector previews are intended for display, replacement, export, and safe APK repacking. The editor shows adaptive icon metadata in tooltips and logs, including the launcher entry, XML descriptor, foreground, background, monochrome layer when present, preview source, and write-back target.
 
-`Write-back` means the real resource that will be changed before Apktool rebuilds the APK. Classic bitmap icons are written back to the selected PNG/WebP file. In the default **Foreground only** mode, existing bitmap foregrounds can be replaced in place, while vector/XML foregrounds get a generated bitmap resource and the adaptive XML is updated to reference it. The background is preserved.
+`Write-back` means the real resource that will be changed before Apktool rebuilds the APK. Classic bitmap icons are written back to the selected PNG/WebP file. In the default **Foreground only** mode, existing bitmap foregrounds can be replaced in place. Vector/XML foregrounds and bitmaps shared by different loaded adaptive XML icons get a generated bitmap resource. The adaptive XML is updated to reference it and the background is preserved.
 
 **Also update legacy bitmap alternatives** is unchecked by default. Enabling it copies the replacement to the legacy files at their existing sizes. In **Entire icon** mode these files receive the combined picture, not a transparent foreground. Selecting, previewing, exporting, or packing unchanged icons does not modify the original bitmap files. Split-resource alternatives remain read-only. Preview masks and themed monochrome mode remain independent of the Adaptive/Legacy resource selection.
 

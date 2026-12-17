@@ -14,6 +14,8 @@ Synthetic fixtures cover adaptive-first selection, tree model validity, branch t
 
 Full adaptive replacement tests cover separate PNG layers, background colors and images, opt-in composed legacy output, shared layer files, monochrome preservation, inline insets, storage failures and restoring the original XML. Run with `QT_QPA_PLATFORM=offscreen` for the modal color and file picker test.
 
+Editing tests compare LDPI and larger outputs with the original import, exercise linked and independent Legacy edits, and inject storage and manifest failures on initial and repeated saves. Offscreen tests also check the clear button in the default style and with dark button styling.
+
 Optional local integration tests use these environment variables:
 
 - `LAUNCHER_XML_APK` (System Launcher 6.01.05.2408) and/or `LAUNCHER_PNG_APK` (8.01.03.1036), with `APKTOOL_JAR`: test replacement, packing and reopening for an XML launcher and a PNG launcher with a same-name XML drawable.

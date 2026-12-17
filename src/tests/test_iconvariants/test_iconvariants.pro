@@ -3,10 +3,11 @@ CONFIG += testcase console c++17
 CONFIG -= app_bundle
 TEMPLATE = app
 TARGET = test_iconvariants
+RESOURCES += ../../../res/resources.qrc
 INCLUDEPATH += ../../apk ../../core ../../dialogs ../../widgets
 SOURCES += test_iconvariants.cpp \
     ../../apk/apkfile.cpp ../../apk/adaptiveicon.cpp ../../apk/androidvectorrenderer.cpp \
-    ../../apk/icon.cpp ../../apk/iconsmodel.cpp ../../apk/iconsproxy.cpp ../../apk/device.cpp \
+    ../../apk/icon.cpp ../../apk/iconfiles.cpp ../../apk/iconsmodel.cpp ../../apk/iconsproxy.cpp ../../apk/device.cpp \
     ../../apk/resourceref.cpp ../../apk/resourcearsc.cpp ../../apk/resourceresolver.cpp \
     ../../apk/manifest.cpp ../../apk/manifestmodel.cpp ../../apk/titlesmodel.cpp ../../apk/titlenode.cpp \
     ../../core/globals.cpp ../../dialogs/adaptivereplacementdialog.cpp ../../widgets/decorationdelegate.cpp

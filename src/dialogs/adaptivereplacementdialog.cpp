@@ -13,8 +13,6 @@
 #include <QRadioButton>
 #include <QSet>
 #include <QStackedWidget>
-#include <QStyle>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 AdaptiveReplacementDialog::AdaptiveReplacementDialog(Icon *icon, const QPixmap &replacement,
@@ -101,10 +99,21 @@ void AdaptiveReplacementDialog::addAdaptiveControls(QFormLayout *details, const 
     auto *image = new QPushButton(tr("Image..."), controls);
     image->setObjectName("backgroundImage");
     image->setAutoDefault(false);
-    auto *clear = new QToolButton(controls);
+    auto *clear = new QPushButton(controls);
     clear->setObjectName("clearBackgroundImage");
-    clear->setIcon(style()->standardIcon(QStyle::SP_DialogCloseButton));
+    clear->setAutoDefault(false);
+    const QPixmap cross(":/gfx/actions/close.png");
+    QPixmap muted(cross.size());
+    muted.fill(Qt::transparent);
+    QPainter painter(&muted);
+    painter.setOpacity(0.55);
+    painter.drawPixmap(0, 0, cross);
+    painter.end();
+    QIcon clearIcon(cross);
+    clearIcon.addPixmap(muted, QIcon::Disabled);
+    clear->setIcon(clearIcon);
     clear->setToolTip(tr("Remove background image"));
+    clear->setAccessibleName(clear->toolTip());
     row->addWidget(color);
     row->addWidget(image);
     row->addWidget(clear);
@@ -125,6 +134,10 @@ void AdaptiveReplacementDialog::addAdaptiveControls(QFormLayout *details, const 
         color->setText(background.color.name().toUpper());
         image->setIcon(background.image.isNull() ? QIcon() : QIcon(background.image.scaled(20, 20, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
         clear->setEnabled(!background.image.isNull());
+        const int height = qMax(color->sizeHint().height(), image->sizeHint().height());
+        color->setFixedHeight(height);
+        image->setFixedHeight(height);
+        clear->setFixedSize(height, height);
         caption->setText(full ? tr("New icon") : tr("New foreground"));
         preview->setPixmap(full ? AdaptiveIcon::composeReplacement(replacement, background, QSize(112, 112)).preview
                                 : replacement.scaled(112, 112, Qt::KeepAspectRatio, Qt::SmoothTransformation));
@@ -148,7 +161,7 @@ void AdaptiveReplacementDialog::addAdaptiveControls(QFormLayout *details, const 
         background.image = selected;
         refresh();
     });
-    connect(clear, &QToolButton::clicked, this, [this, refresh]() {
+    connect(clear, &QPushButton::clicked, this, [this, refresh]() {
         background.image = {};
         refresh();
     });

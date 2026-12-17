@@ -2288,6 +2288,7 @@ bool MainWindow::icon_open(QString filename)
     }
 
     bool updateLegacy = false;
+    AdaptiveBackground background;
     if (icon->isAdaptiveIcon()) {
         QSet<Icon::Type> densities;
         for (const Icon *member : apk->iconsModel.xmlFamily(icon)) densities.insert(member->getType());
@@ -2297,35 +2298,35 @@ bool MainWindow::icon_open(QString filename)
             return false;
         }
         updateLegacy = box.updateLegacy();
-        const auto background = box.replacementBackground();
-        if (background.isValid() || icon->hasReplacementBackground()) {
-            const auto &selected = background.isValid() ? background : icon->getReplacementBackground();
-            if (!apk->iconsModel.replaceAdaptive(icon, imported, selected, updateLegacy)) {
-                warning(tr("Can't Load Icon"), tr("Could not replace all adaptive icon layers. Check for read-only split resources."));
-                return false;
-            }
-            drawArea->repaint();
-            setWindowModified(true);
-            return true;
-        }
-        qDebug().noquote() << "Adaptive icon replacement confirmed: foreground-only; background layer is preserved.";
+        background = box.replacementBackground();
     }
 
     const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
     const QSize size = device->getIconSize(*icon).size;
-    if (size.isValid() && imported.size() != size) {
+    QSize selectedSize = imported.size();
+    if (!background.isValid() && !icon->hasReplacementBackground() && !size.isEmpty() && imported.size() != size) {
         const int result = QMessageBox::warning(this, tr("Resize?"),
                                                tr("Icon you are trying to load is off-size.\nResize automatically?"),
                                                QMessageBox::Yes, QMessageBox::No, QMessageBox::Cancel);
         if (result == QMessageBox::Cancel) return false;
         if (result == QMessageBox::Yes) {
-            imported = imported.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+            selectedSize = size;
         }
     }
 
-    if (icon->replace(imported)) {
+    if (icon->isAdaptiveIcon()) {
+        if (!apk->iconsModel.replaceAdaptive(icon, imported, background, updateLegacy, selectedSize)) {
+            warning(tr("Can't Load Icon"), tr("Could not replace all adaptive icon layers. Check for read-only split resources."));
+            return false;
+        }
+        updateIconActions(icon);
+        drawArea->repaint();
+        setWindowModified(true);
+        return true;
+    }
+
+    if (icon->replace(imported.scaled(selectedSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))) {
         repaint();
-        apk->iconsModel.updateXmlFamily(icon, updateLegacy);
         setWindowModified(true);
         return true;
     }
@@ -2397,14 +2398,9 @@ bool MainWindow::icon_revert()
         return false;
     }
 
-    bool result = true;
-    if (icon->isXmlDrawableIcon() || icon->hasReplacementBackground()) {
-        for (Icon *variant : apk->iconsModel.xmlFamily(icon)) result = variant->revert() && result;
-        updateIconActions(icon);
-        setWindowModified(true);
-    } else {
-        result = icon->revert();
-    }
+    const bool result = apk->iconsModel.revert(icon);
+    updateIconActions(icon);
+    if (result) setWindowModified(true);
     drawArea->repaint();
     return result;
 }
@@ -2429,34 +2425,21 @@ void MainWindow::showEffectsDialog()
 {
     Icon *icon = drawArea->getIcon();
     if (icon) {
-        const int TEMP_ANGLE = icon->getAngle();
-        const bool TEMP_FLIP_X = icon->getFlipX();
-        const bool TEMP_FLIP_Y = icon->getFlipY();
-        const bool TEMP_IS_COLOR = icon->getColorEnabled();
-        const QColor TEMP_COLOR = icon->getColor();
-        const qreal TEMP_DEPTH = icon->getDepth();
-        const qreal TEMP_BLUR = icon->getBlur();
-        const qreal TEMP_ROUND = icon->getCorners();
-        effects->setRotation(TEMP_ANGLE);
-        effects->setFlipX(TEMP_FLIP_X);
-        effects->setFlipY(TEMP_FLIP_Y);
-        effects->setColorize(TEMP_IS_COLOR);
-        effects->setColor(TEMP_COLOR);
-        effects->setColorDepth(TEMP_DEPTH * 100);
-        effects->setBlur(TEMP_BLUR * 10);
-        effects->setCorners(TEMP_ROUND);
+        const auto previous = icon->editState();
+        effects->setRotation(previous.angle);
+        effects->setFlipX(previous.flipX);
+        effects->setFlipY(previous.flipY);
+        effects->setColorize(previous.colorize);
+        effects->setColor(previous.color);
+        effects->setColorDepth(previous.depth * 100);
+        effects->setBlur(previous.blur * 10);
+        effects->setCorners(previous.corners);
         if (effects->exec() == QDialog::Accepted) {
             setWindowModified(true);
         }
         else {
-            icon->setAngle(TEMP_ANGLE);
-            icon->setFlipX(TEMP_FLIP_X);
-            icon->setFlipY(TEMP_FLIP_Y);
-            icon->setColorize(TEMP_IS_COLOR);
-            icon->setColor(TEMP_COLOR);
-            icon->setDepth(TEMP_DEPTH);
-            icon->setBlur(TEMP_BLUR);
-            icon->setCorners(TEMP_ROUND);
+            icon->restoreEditState(previous);
+            drawArea->repaint();
         }
     }
 }

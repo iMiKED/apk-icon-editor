@@ -228,6 +228,7 @@ Apk::File::File(const QString &contentsPath, const QStringList &splitContentsPat
             keepIconListUiResponsive();
         }
     }
+    iconsModel.protectSharedForegrounds();
 }
 
 Apk::File::~File()
@@ -250,7 +251,6 @@ bool Apk::File::saveIcons(QString *failedPath)
         if (icon->isModified()) modified.insert(ref);
     }
 
-    if (!iconsModel.save(modified, failedPath)) return false;
     QList<Manifest::IconChange> changes;
     for (auto it = drawables.cbegin(); it != drawables.cend(); ++it) {
         const bool replace = modified.contains(it.key());
@@ -267,10 +267,12 @@ bool Apk::File::saveIcons(QString *failedPath)
         changes.append({ tag, icon->getLauncherComponent(), round ? "android:roundIcon" : "android:icon",
                          applied ? it.key() : original, replace ? it.key() : original });
     }
-    if (!manifest->saveLauncherIcons(changes)) {
+    const auto saveManifest = [&]() {
+        if (manifest->saveLauncherIcons(changes)) return true;
         if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
         return false;
-    }
+    };
+    if (!iconsModel.save(modified, failedPath, saveManifest)) return false;
     appliedDrawableRefs = modified;
     for (const auto &change : changes) {
         qDebug().noquote() << "Launcher XML replacement:" << change.tag << change.component
@@ -322,6 +324,7 @@ void Apk::File::loadDisabledLaunchers()
     }
     disabledLaunchers.clear();
     iconsModel.addIcons(additions);
+    iconsModel.protectSharedForegrounds();
 }
 
 void Apk::File::saveTitles()
@@ -412,8 +415,6 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
 
     QList<Icon *> icons;
     if (rootTag == "adaptive-icon") {
-        const QString disabledForeground = scope == Icon::ScopeDisabledLauncher
-                ? replacementName(resolver, xml.filePath) : QString();
         // Different values aliases may still share a single adaptive XML.
         auto &names = adaptiveLayerNames[xml.filePath];
         if (names.first.isEmpty()) {
@@ -469,18 +470,10 @@ QList<Icon *> Apk::File::loadXmlIcons(const ResourceResolver &resolver, const Re
                 } else if (isSplitResourcePath(descriptor.foregroundPath)) {
                     qDebug().noquote() << "Adaptive icon foreground is from a read-only split resource:" << Path::display(descriptor.foregroundPath);
                 }
-            } else {
-                const QString qualifier = ResourceResolver::qualifierForType(type);
-                const int resIndex = result.xmlPath.indexOf("/res/");
-                if (!qualifier.isEmpty() && resIndex >= 0 && isBaseResourcePath(result.xmlPath)) {
-                    const QString contentsRoot = result.xmlPath.left(resIndex);
-                    const QString customName = disabledForeground.isEmpty() ? iconRef.name() + "_foreground_custom" : disabledForeground;
-                    const QString resourceType = disabledForeground.isEmpty() ? iconRef.type() : "drawable";
-                    saveTargets.append(QDir::cleanPath(QString("%1/res/%2-%3/%4.png").arg(contentsRoot, resourceType, qualifier, customName)));
-                    descriptor.customForegroundRef = QString("@%1/%2").arg(resourceType, customName);
-                } else if (isSplitResourcePath(result.xmlPath)) {
-                    qDebug().noquote() << "Adaptive icon XML is from a read-only split resource:" << Path::display(result.xmlPath);
-                }
+            } else if (!descriptor.fullForegroundPath.isEmpty()) {
+                // Both modes use the same collision-free name reserved for this XML.
+                saveTargets.append(descriptor.fullForegroundPath);
+                descriptor.customForegroundRef = "@drawable/" + names.first;
             }
             applySplitResourcePolicy(&descriptor);
             const QString foregroundKey = resourceKey(ResourceRef(descriptor.foregroundRef));
