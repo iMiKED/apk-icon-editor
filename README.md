@@ -170,6 +170,8 @@ GitHub Actions are prepared to build the following packages:
 - macOS Intel x86_64 app ZIP and DMG.
 - macOS Apple Silicon arm64 app ZIP and DMG.
 
+Download `SHA256SUMS` alongside your package to verify it. Compare the matching line with `Get-FileHash .\<package> -Algorithm SHA256` in PowerShell, `sha256sum <package>` on Linux or `shasum -a 256 <package>` on macOS.
+
 ## Requirements
 #### Recommended:
 - [JDK 64-bit 17](https://adoptium.net/temurin/releases/) (or later) or another current JDK available in `PATH`.
@@ -179,7 +181,9 @@ GitHub Actions are prepared to build the following packages:
 - Install a full JDK instead of a JRE so `java` and `javac` are available in `PATH`.
 
 ## Build
-GitHub Actions can build release artifacts for Windows, Linux, Fedora/RHEL RPM, macOS Intel, and macOS Apple Silicon from `.github/workflows/build.yml`. Pushes and pull requests publish workflow artifacts; tag pushes matching `v*` also upload those artifacts to the matching GitHub Release.
+The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.3`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
+
+Run `python3 setup/verify_release.py 3.0.3 --tag v3.0.3` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
 
 #### Windows
 - Install Qt 6.8.3 with the `msvc2022_64` component.

@@ -15,6 +15,7 @@
 * Export Preview saves the displayed icon as a PNG with the selected colors and mask. Save Icon and Pack APK still use the unmasked, untinted artwork.
 * Updated all 12 translations, including XML and adaptive icon replacement, APK verification, monochrome palettes, masks and preview export.
 * Switching languages now updates the Icons tree and preview tooltips without reopening the APK or losing the selected icon and expanded branches.
+* Verify the release tag, version, architecture, About commit and version history before publishing all eight packages with SHA256SUMS.
 
 
 ## 3.0.2
