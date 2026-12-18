@@ -128,12 +128,23 @@ QString Icon::getResourceRef() const
 
 QString Icon::getFamilyPath() const
 {
+    if (isCalendarDay()) return adaptiveDescriptor.writePath();
     return isAdaptiveIcon() ? adaptiveDescriptor.xmlPath : legacyDescriptor.adaptiveXmlPath;
+}
+
+QString Icon::drawableReplacement() const
+{
+    if (!adaptiveDescriptor.detachedXmlPath.isEmpty() && !isReadOnly())
+        return drawableRef(adaptiveDescriptor.detachedXmlPath);
+    return xmlDrawableDescriptor.replacementRef;
 }
 
 bool Icon::sameXmlFamily(const Icon *other) const
 {
-    if (!other || filePath != other->filePath) return false;
+    if (!other) return false;
+    if (isCalendarDay() || other->isCalendarDay())
+        return isCalendarDay() && other->isCalendarDay() && day.number == other->day.number && day.arrays == other->day.arrays;
+    if (filePath != other->filePath) return false;
     if (isAdaptiveIcon()) return other->isAdaptiveIcon();
     // Two manifest entries (including values aliases) can resolve to the same XML.
     return isXmlDrawableIcon() && other->isXmlDrawableIcon()
@@ -155,6 +166,7 @@ bool Icon::save(const QString &filename) const
 bool Icon::stageFiles(IconFiles &files, bool saveFamily) const
 {
     if (isReadOnly() || (!modified && !saveFamily)) return true;
+    if (isCalendarDay() && !files.stageDay(*this)) return false;
     if (hasReplacementBackground()) {
         qDebug().noquote() << "Saving adaptive icon layers:\n" + getToolTip();
         return files.stageImage(adaptiveDescriptor.fullForegroundPath, replacementLayers.foreground, true)
@@ -332,6 +344,7 @@ void Icon::setLauncherDetails(const QString &component, const QString &resource)
 
 QString Icon::getEntryRoleTitle() const
 {
+    if (isCalendarDay()) return tr("Day %1").arg(day.label());
     if (isDisabledLauncher()) {
         QString name = launcherComponent.section('.', -1);
         if (name.isEmpty()) name = getResourceRef().section('/', -1);
@@ -382,25 +395,52 @@ QString Icon::getTitle() const
     return getQualifiers().join(" - ").toUpper();
 }
 
+QString Icon::oemToolTip() const
+{
+    switch (oem) {
+    case OemIcon::LiveIcon: {
+        const QString label = "Samsung LiveIconSupport";
+        if (adaptiveDescriptor.clock && !adaptiveDescriptor.clock->bitmapHands) return {};
+        if (adaptiveDescriptor.clock || adaptiveDescriptor.calendar) {
+            const auto mode = adaptiveDescriptor.clock ? tr("Hour and minute hands") : tr("Date and weekday");
+            return label + ": " + mode + "\n" + tr("Edits affect only the static icon.");
+        }
+        return "LiveIconSupport: " + tr("No compatible live layers found.");
+    }
+    case OemIcon::FancyIcon:
+    case OemIcon::MiuiTheme:
+        return (oem == OemIcon::FancyIcon ? QString("support_fancy_icon") : QString("MIUI"))
+               + ": " + tr("The launcher or system theme may change this icon.");
+    case OemIcon::None:
+        return {};
+    }
+    return {};
+}
+
 QString Icon::getToolTip() const
 {
     QString entry = getEntryRoleTitle();
+    if (isCalendarDay()) entry += "\n@array/" + day.arrays.keys().join("\n@array/");
     if (!launcherComponent.isEmpty()) entry += "\n" + launcherComponent;
+    const auto oemInfo = oemToolTip();
+    if (!oemInfo.isEmpty()) entry += "\n\n" + oemInfo;
     if (isXmlDrawableIcon()) {
         QStringList lines;
-        lines << tr("XML drawable launcher icon");
+        const bool bitmap = isCalendarDay() && xmlDrawableDescriptor.rootTag == "bitmap";
+        lines << (bitmap ? tr("Bitmap icon") : tr("XML drawable launcher icon"));
         lines << "";
         lines << tr("Launcher entry:") << entry;
         lines << "";
-        lines << tr("XML:") << Path::display(xmlDrawableDescriptor.xmlPath);
+        if (!bitmap) lines << tr("XML:");
+        lines << Path::display(xmlDrawableDescriptor.xmlPath);
         if (!xmlDrawableDescriptor.resourceRef.isEmpty()) {
             lines << tr("Resource:") << xmlDrawableDescriptor.resourceRef;
         }
-        if (!xmlDrawableDescriptor.rootTag.isEmpty()) {
+        if (!bitmap && !xmlDrawableDescriptor.rootTag.isEmpty()) {
             lines << tr("Root tag:") << xmlDrawableDescriptor.rootTag;
         }
         lines << "";
-        lines << tr("Preview source:") << tr("Rendered XML drawable");
+        lines << tr("Preview source:") << (bitmap ? tr("Bitmap icon") : tr("Rendered XML drawable"));
         lines << "";
         lines << tr("Write-back:");
         if (isReadOnly()) {
@@ -516,11 +556,12 @@ QPixmap Icon::getPixmap() const
     return hasReplacementBackground() ? replacementLayers.preview : pixmapFx;
 }
 
-QPixmap Icon::getThemedPixmap(const MonochromeColors &colors) const
+QPixmap Icon::getThemedPixmap(const MonochromeColors &colors, const QImage &mask) const
 {
     if (!hasThemedPixmap()) return getPixmap();
 
-    QImage image = adaptiveDescriptor.monochromeMask.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    QImage image = (mask.isNull() ? adaptiveDescriptor.monochromeMask : mask)
+            .convertToFormat(QImage::Format_ARGB32_Premultiplied);
     QPainter painter(&image);
     painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
     painter.fillRect(image.rect(), colors.foreground);

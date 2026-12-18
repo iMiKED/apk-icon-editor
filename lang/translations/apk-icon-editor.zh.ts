@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>时针和分针</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>日期和星期</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>编辑仅影响静态图标。</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>未找到兼容的动态图层。</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>启动器或系统主题可能会更改此图标。</translation>
+    </message>
+    <message>
+      <source>Day %1</source>
+      <translation>%1 日</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1（已停用）</translation>
     </message>
@@ -712,6 +736,14 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>当前日期</translation>
+    </message>
+    <message>
+      <source>Current time</source>
+      <translation>当前时间</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>显示已停用的启动图标</translation>
@@ -1491,6 +1523,10 @@ Download?</source>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>动态</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>自适应 XML</translation>

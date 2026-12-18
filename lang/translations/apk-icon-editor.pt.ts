@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Ponteiros das horas e dos minutos</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Data e dia da semana</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>As alterações afetam apenas o ícone estático.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Não foram encontradas camadas dinâmicas compatíveis.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>O iniciador ou o tema do sistema pode alterar este ícone.</translation>
+    </message>
+    <message>
+      <source>Day %1</source>
+      <translation>Dia %1</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (desativado)</translation>
     </message>
@@ -712,6 +736,14 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Data atual</translation>
+    </message>
+    <message>
+      <source>Current time</source>
+      <translation>Hora atual</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Mostrar ícones de arranque desativados</translation>
@@ -1491,6 +1523,10 @@ Baixar?</translation>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinâmicos</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>XML adaptativo</translation>

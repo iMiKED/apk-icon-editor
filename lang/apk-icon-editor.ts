@@ -380,6 +380,30 @@
 <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Day %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Mode: replace foreground and background</source>
       <translation type="unfinished"></translation>
     </message>
@@ -711,6 +735,14 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Current time</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Replace the existing APK?
 %1</source>
@@ -1382,6 +1414,10 @@ Download?</source>
 </context>
 <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation type="unfinished"></translation>

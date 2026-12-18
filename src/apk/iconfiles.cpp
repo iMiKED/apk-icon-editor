@@ -4,6 +4,7 @@
 #include <QBuffer>
 #include <QDebug>
 #include <QDir>
+#include <QDomDocument>
 #include <QFileInfo>
 #include <QSaveFile>
 
@@ -39,7 +40,7 @@ bool IconFiles::prepare(const QString &path, bool generated)
     if (pending.contains(path)) return pending.value(path).generated == generated || fail(path);
     if (history.contains(path)) {
         if (history.value(path).generated != generated) return fail(path);
-        pending.insert(path, history.value(path));
+        pending.insert(path, { history.value(path).original, {}, generated });
         return true;
     }
     QByteArray original;
@@ -68,12 +69,42 @@ bool IconFiles::stageImage(const QString &path, const QPixmap &image, bool gener
 
 bool IconFiles::stageXml(const Icon &icon)
 {
-    const QString path = icon.getAdaptiveXmlPath();
+    const QString path = icon.getAdaptiveDescriptor().writePath();
     if (pending.contains(path)) return true;
-    if (!prepare(path, false)) return false;
+    const bool copy = path != icon.getAdaptiveXmlPath();
+    if (!prepare(path, copy)) return false;
     Edit &edit = pending[path];
-    edit.applied = icon.patchedAdaptiveXml(edit.original);
+    QByteArray source = edit.original;
+    if (copy && !readFile(icon.getAdaptiveXmlPath(), source)) return fail(icon.getAdaptiveXmlPath());
+    edit.applied = icon.patchedAdaptiveXml(source);
     return !edit.applied.isEmpty() || fail(path);
+}
+
+bool IconFiles::stageDay(const Icon &icon)
+{
+    const auto &day = icon.calendarDay();
+    const QString ref = icon.drawableReplacement();
+    if (ref.isEmpty() || day.arrays.isEmpty()) return fail(icon.getFilename());
+    if (stagedDays.contains(ref)) return true;
+
+    // Rebuild each values file from the original plus this save's edits only.
+    for (auto it = day.arrays.cbegin(); it != day.arrays.cend(); ++it) {
+        const QString path = it.value();
+        if (!prepare(path, false)) return false;
+        auto &edit = pending[path];
+        QDomDocument doc;
+        if (!doc.setContent(edit.applied.isEmpty() ? edit.original : edit.applied)) return fail(path);
+        auto array = doc.documentElement().firstChildElement("array");
+        while (!array.isNull() && array.attribute("name") != it.key()) array = array.nextSiblingElement("array");
+        auto item = array.firstChildElement("item");
+        for (int i = 1; i < day.number; ++i) item = item.nextSiblingElement("item");
+        if (!item.firstChild().isText() || !item.firstChild().nextSibling().isNull()
+                || item.text().trimmed() != icon.getResourceRef()) return fail(path);
+        item.firstChild().setNodeValue(ref);
+        edit.applied = doc.toByteArray(4);
+    }
+    stagedDays.insert(ref);
+    return true;
 }
 
 bool IconFiles::commit(const std::function<bool()> &saveManifest)

@@ -107,6 +107,439 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void samsungClock()
+    {
+        QTemporaryDir dir;
+        const QString app = dir.filePath("AndroidManifest.xml");
+        const QByteArray manifest =
+            "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='sample.clock'>"
+            "<application android:icon='@mipmap/clock'><meta-data android:name='LiveIconSupport' android:value='true'/>"
+            "</application></manifest>";
+        write(app, manifest);
+        const auto path = dir.filePath("res/mipmap-mdpi/");
+        write(dir.filePath("res/mipmap-anydpi/clock.xml"),
+              "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>"
+              "<background android:drawable='@mipmap/clock_adaptive_bg'/>"
+              "<foreground android:drawable='@mipmap/clock_adaptive_fg'/></adaptive-icon>");
+        QVERIFY(QDir().mkpath(path));
+        QVERIFY(solid(Qt::blue, 108).save(path + "clock_adaptive_fg.png"));
+        QVERIFY(solid(Qt::white, 108).save(path + "clock_adaptive_bg.png"));
+        QVERIFY(solid(Qt::white, 108).save(path + "clock_adaptive_bg_default.png"));
+        QVERIFY(solid(Qt::gray, 108).save(path + "clock_adaptive_dial_default.png"));
+        const auto hand = [](const QColor &color, int length) {
+            auto layer = solid(Qt::transparent, 108);
+            QPainter painter(&layer);
+            painter.fillRect(52, 54 - length, 4, length, color);
+            painter.end();
+            return layer;
+        };
+        QVERIFY(hand(Qt::red, 17).save(path + "clock_adaptive_hour_default.png"));
+        {
+            Apk::File partial(dir.path());
+            auto *icon = partial.iconsModel.getLargestIcon();
+            QVERIFY(icon && !icon->hasClockPreview());
+            QVERIFY(icon->getToolTip().contains("No compatible live layers"));
+            QCOMPARE(icon->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::blue));
+        }
+        QVERIFY(hand(Qt::black, 26).save(path + "clock_adaptive_min_default.png"));
+        Apk::File apk(dir.path());
+        auto *icon = apk.iconsModel.getLargestIcon();
+        QVERIFY(icon && icon->hasClockPreview());
+        QVERIFY(icon->getToolTip().contains("Samsung LiveIconSupport"));
+        QVERIFY(!icon->hasCalendarPreview());
+        DrawArea area;
+        area.setIcon(icon);
+        area.setClockTime(QTime(3, 0));
+        const auto three = area.previewPixmap().toImage();
+        QCOMPARE(three.pixelColor(130, 96), QColor(Qt::red));
+        QCOMPARE(three.pixelColor(96, 40), QColor(Qt::black));
+        area.setClockTime(QTime(15, 0, 52));
+        QCOMPARE(area.previewPixmap().toImage(), three);
+        area.setClockTime(QTime(3, 30));
+        const auto half = area.previewPixmap().toImage();
+        QCOMPARE(half.pixelColor(130, 105), QColor(Qt::red));
+        QCOMPARE(half.pixelColor(96, 150), QColor(Qt::black));
+        QVERIFY(!icon->isModified());
+        QCOMPARE(icon->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::blue));
+        QVERIFY(apk.iconsModel.replaceAdaptive(icon, solid(Qt::green), {}, false));
+        QVERIFY(!icon->hasClockPreview());
+        QVERIFY(apk.iconsModel.revert(icon));
+        QCOMPARE(area.previewPixmap().toImage(), half);
+        write(app, QByteArray(manifest).replace("true", "false"));
+        Apk::File disabled(dir.path());
+        auto *fallback = disabled.iconsModel.getLargestIcon();
+        QVERIFY(fallback && !fallback->hasClockPreview() && fallback->oemToolTip().isEmpty());
+    }
+
+    void samsungCalendar()
+    {
+        // The Windows offscreen plugin has no system font database.
+        const auto previousFont = qApp->font();
+        const int fontId = QFontDatabase::addApplicationFont(":/fonts/OpenSans-Light.ttf");
+        QVERIFY(fontId >= 0);
+        qApp->setFont(QFont(QFontDatabase::applicationFontFamilies(fontId).first(), 10));
+        const auto restoreFont = qScopeGuard([&] {
+            qApp->setFont(previousFont);
+            QFontDatabase::removeApplicationFont(fontId);
+        });
+        QTemporaryDir dir;
+        const QString app = dir.filePath("AndroidManifest.xml");
+        write(app, "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test.calendar'>"
+              "<application android:icon='@mipmap/calendar'><meta-data android:name='LiveIconSupport' android:value='1'/>"
+              "</application></manifest>");
+        write(dir.filePath("res/mipmap-anydpi/calendar.xml"),
+              "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>"
+              "<background android:drawable='@mipmap/ic_calendar_background'/>"
+              "<foreground android:drawable='@mipmap/ic_calendar_foreground'/>"
+              "<monochrome android:drawable='@mipmap/ic_calendar_monochrome'/></adaptive-icon>");
+        const auto path = dir.filePath("res/mipmap-xhdpi/");
+        QVERIFY(QDir().mkpath(path));
+        QVERIFY(solid(Qt::yellow).save(path + "ic_calendar_background.png"));
+        QVERIFY(solid(Qt::red).save(path + "ic_calendar_foreground.png"));
+        QVERIFY(solid(Qt::black).save(path + "ic_calendar_monochrome.png"));
+        auto face = solid(Qt::white);
+        QPainter painter(&face);
+        painter.fillRect(0, 0, 192, 75, Qt::darkCyan);
+        painter.end();
+        const auto live = path + "ic_calendar_foreground_live.png";
+        QVERIFY(face.save(live));
+        const auto original = read(live);
+        auto mask = solid(Qt::transparent);
+        painter.begin(&mask);
+        painter.fillRect(0, 0, 192, 75, Qt::black);
+        painter.end();
+        QVERIFY(mask.save(path + "ic_calendar_monochrome_live.png"));
+        Apk::File apk(dir.path());
+        auto *icon = apk.iconsModel.getLargestIcon();
+        QVERIFY(icon && icon->hasCalendarPreview() && !icon->isCalendarDay());
+        QVERIFY(icon->getToolTip().contains("Date and weekday"));
+        IconsProxy tree;
+        tree.setSourceModel(&apk.iconsModel);
+        QCOMPARE(tree.rowCount(), 1);
+        QVERIFY(tree.index(0, 0).data(Qt::ToolTipRole).toString().contains("LiveIconSupport"));
+        QVERIFY(!tree.index(0, 0).data().toString().contains("Dynamic"));
+        DrawArea area;
+        area.setLocale(QLocale("en"));
+        area.setIcon(icon);
+        area.setCalendarDate(QDate(2024, 2, 29));
+        const QImage leap = area.previewPixmap().toImage();
+        QCOMPARE(leap.size(), QSize(192, 192));
+        QCOMPARE(leap.pixelColor(3, 3), QColor(Qt::darkCyan));
+        area.setCalendarDate(QDate(2024, 3, 29));
+        const QImage friday = area.previewPixmap().toImage();
+        QVERIFY(leap.copy(0, 0, 192, 60) != friday.copy(0, 0, 192, 60));
+        QCOMPARE(leap.copy(0, 60, 192, 132), friday.copy(0, 60, 192, 132));
+        area.setCalendarDate(QDate(2024, 3, 22));
+        QVERIFY(area.previewPixmap().toImage() != friday);
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewThemed);
+        const auto themed = area.previewPixmap().toImage();
+        area.setCalendarDate(QDate(2024, 3, 23));
+        QVERIFY(themed != area.previewPixmap().toImage());
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        QCOMPARE(area.previewPixmap().toImage().pixelColor(0, 0).alpha(), 0);
+        QVERIFY(!icon->isModified());
+        QCOMPARE(icon->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::red));
+        QVERIFY(apk.iconsModel.replaceAdaptive(icon, solid(Qt::green), {}, false));
+        QVERIFY(!icon->hasCalendarPreview());
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(live), original);
+        QVERIFY(apk.iconsModel.revert(icon));
+        QVERIFY(icon->hasCalendarPreview());
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(live), original);
+
+        QVERIFY(QFile::remove(path + "ic_calendar_background.png"));
+        Apk::File incomplete(dir.path());
+        const auto *fallback = incomplete.iconsModel.getLargestIcon();
+        QVERIFY(fallback && !fallback->hasCalendarPreview());
+        QVERIFY(fallback->getToolTip().contains("No compatible live layers"));
+        QCOMPARE(fallback->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::red));
+    }
+
+    void oemDiagnostics()
+    {
+        QTemporaryDir dir;
+        const auto file = dir.filePath("AndroidManifest.xml");
+        const auto manifest = [](const QByteArray &package, const QByteArray &name) {
+            return "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='" + package
+                    + "'><application android:icon='@drawable/static_icon'><meta-data android:name='" + name
+                    + "' android:value='true'/></application></manifest>";
+        };
+        const auto path = dir.filePath("res/drawable-xxhdpi/");
+        QVERIFY(QDir().mkpath(path));
+        QVERIFY(solid(Qt::red).save(path + "static_icon.png"));
+        write(file, manifest("test", "support_fancy_icon"));
+        Apk::File fancy(dir.path());
+        auto *icon = fancy.iconsModel.getLargestIcon();
+        QVERIFY(icon && icon->getToolTip().contains("support_fancy_icon"));
+        QVERIFY(!icon->hasCalendarPreview() && !icon->hasClockPreview());
+        write(file, manifest("com.android.calendar", "com.miui.maml.sdk"));
+        Apk::File miui(dir.path());
+        QVERIFY(miui.iconsModel.getLargestIcon()->getToolTip().contains("MIUI"));
+        write(file, manifest("com.android.calendar", "miui.dynamic_dpi_relaunch"));
+        Apk::File ordinary(dir.path());
+        QVERIFY(ordinary.iconsModel.getLargestIcon()->oemToolTip().isEmpty());
+    }
+
+    void clockPreview()
+    {
+        QTemporaryDir dir;
+        const auto manifest = dir.filePath("AndroidManifest.xml");
+        QByteArray xml =
+            "<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application android:icon='@drawable/face'>"
+            "<meta-data android:name='com.android.launcher3.LEVEL_PER_TICK_ICON_ROUND' android:resource='@drawable/face'/>"
+            "<meta-data android:name='com.android.launcher3.HOUR_LAYER_INDEX' android:value='0'/>"
+            "<meta-data android:name='com.android.launcher3.MINUTE_LAYER_INDEX' android:value='1'/>"
+            "<meta-data android:name='com.android.launcher3.DEFAULT_HOUR' android:value='10'/>"
+            "<meta-data android:name='com.android.launcher3.DEFAULT_MINUTE' android:value='10'/>"
+            "</application></manifest>";
+        write(manifest, xml);
+        const QByteArray face =
+            "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>"
+            "<background android:drawable='@android:color/white'/><foreground><layer-list>"
+            "<item><rotate android:fromDegrees='300' android:toDegrees='5300'><vector android:viewportWidth='108' android:viewportHeight='108'>"
+            "<path android:pathData='M52,33h4v21h-4z' android:fillColor='#ff0000'/></vector></rotate></item>"
+            "<item><rotate android:fromDegrees='60' android:toDegrees='60060'><vector android:viewportWidth='108' android:viewportHeight='108'>"
+            "<path android:pathData='M52,24h4v30h-4z' android:fillColor='#0000ff'/></vector></rotate></item>"
+            "</layer-list></foreground></adaptive-icon>";
+        write(dir.filePath("res/drawable/face.xml"), face);
+        Apk::File apk(dir.path());
+        auto *icon = apk.iconsModel.getLargestIcon();
+        QVERIFY(icon && icon->hasClockPreview());
+        DrawArea area;
+        area.setIcon(icon);
+        area.setClockTime(QTime(3, 0));
+        const QImage preview = area.previewPixmap().toImage();
+        QCOMPARE(preview.pixelColor(130, 96), QColor(Qt::red));
+        QCOMPARE(preview.pixelColor(96, 40), QColor(Qt::blue));
+        area.setClockTime(QTime(15, 0));
+        QCOMPARE(area.previewPixmap().toImage(), preview);
+        area.setClockTime(QTime(6, 15));
+        QCOMPARE(area.previewPixmap().toImage().pixelColor(145, 96), QColor(Qt::blue));
+        QVERIFY(!icon->isModified());
+        QVERIFY(apk.iconsModel.replaceAdaptive(icon, solid(Qt::green), {}, false));
+        QVERIFY(!icon->hasClockPreview());
+        QCOMPARE(area.previewPixmap().toImage(), icon->getPixmap().toImage());
+        QVERIFY(apk.iconsModel.revert(icon));
+        QVERIFY(icon->hasClockPreview());
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(dir.filePath("res/drawable/face.xml")), face);
+        write(manifest, xml.replace("android:value='1'", "android:value='99'"));
+        Apk::File fallback(dir.path());
+        QVERIFY(!fallback.iconsModel.getLargestIcon()->hasClockPreview());
+    }
+
+    void realClockPreview()
+    {
+        const auto path = qEnvironmentVariable("CLOCK_ROOT");
+        if (path.isEmpty()) QSKIP("Set CLOCK_ROOT to a decoded Google Clock APK");
+        Apk::File apk(path);
+        auto *icon = apk.iconsModel.getLargestIcon();
+        QVERIFY(icon && icon->hasClockPreview());
+        const auto original = icon->getPixmap().toImage();
+        DrawArea area;
+        area.setIcon(icon);
+        area.setClockTime(QTime(0, 0));
+        const auto midnight = area.previewPixmap().toImage();
+        area.setClockTime(QTime(12, 0));
+        QCOMPARE(area.previewPixmap().toImage(), midnight);
+        area.setClockTime(QTime(9, 15, 30));
+        const auto morning = area.previewPixmap().toImage();
+        QVERIFY(morning != midnight);
+        area.setClockTime(QTime(9, 15, 45));
+        QVERIFY(morning != area.previewPixmap().toImage());
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        QCOMPARE(area.previewPixmap().toImage().pixelColor(0, 0).alpha(), 0);
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewThemed);
+        const auto themed = area.previewPixmap().toImage();
+        area.setClockTime(QTime(0, 0));
+        QVERIFY(themed != area.previewPixmap().toImage());
+        QTemporaryDir dir;
+        const auto title = dir.filePath("clock.png");
+        QVERIFY(themed.save(title));
+        QCOMPARE(QImage(title).convertToFormat(themed.format()), themed);
+        QCOMPARE(original, icon->getPixmap().toImage());
+        QVERIFY(!icon->isModified());
+        area.setIcon(nullptr);
+        QVERIFY(area.previewPixmap().isNull());
+    }
+
+    void calendarDayBindings()
+    {
+        QTemporaryDir dir;
+        const auto root = dir.path();
+        fixture(root);
+        QByteArray manifest =
+            "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test.icons'>"
+            "<application android:icon='@mipmap/launcher' android:roundIcon='@mipmap/launcher'>"
+            "<activity-alias android:name='.Calendar'>"
+            "<intent-filter><action android:name='android.intent.action.MAIN'/><category android:name='android.intent.category.LAUNCHER'/></intent-filter>"
+            "<meta-data android:name='test.icons.dynamic_icons' android:resource='@array/days'/>"
+            "<meta-data android:name='test.icons.dynamic_icons_nexus_round' android:resource='@array/round'/>"
+            "</activity-alias>"
+            "</application></manifest>";
+        const QString path = dir.filePath("res/values/calendar.xml");
+        const QByteArray dates = "<item>@mipmap/launcher</item><item>@null</item><item>@mipmap/launcher</item>";
+        const QByteArray arrays = "<resources><array name='days'>" + dates + "</array><array name='round'>" + dates + "</array></resources>";
+        write(path, arrays);
+        write(dir.filePath("AndroidManifest.xml"), manifest);
+        Apk::File apk(root);
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        QAbstractItemModelTester tester(&proxy);
+        const auto group = proxy.index(0, 0);
+        QCOMPARE(proxy.rowCount(group), 2);
+        auto *first = static_cast<Icon *>(proxy.mapToSource(proxy.index(6, 0, proxy.index(0, 0, group))).internalPointer());
+        auto *third = static_cast<Icon *>(proxy.mapToSource(proxy.index(6, 0, proxy.index(1, 0, group))).internalPointer());
+        QVERIFY(first && third);
+        QCOMPARE(first->calendarDay().number, 1);
+        QCOMPARE(third->calendarDay().number, 3);
+        QCOMPARE(first->calendarDay().arrays.size(), 2);
+        QCOMPARE(apk.iconsModel.xmlFamily(first).size(), 7);
+        const auto xml = first->getAdaptiveXmlPath();
+        const auto original = read(xml);
+        const auto base = apk.iconsModel.getLargestIcon();
+        QVERIFY(base && !base->isCalendarDay());
+        QCOMPARE(apk.iconsModel.legacyAlternatives(base).size(), 2);
+        QVERIFY(apk.iconsModel.legacyAlternatives(first).isEmpty());
+        QVERIFY(apk.iconsModel.replaceAdaptive(first, solid(Qt::blue), {}, false));
+        QVERIFY(apk.iconsModel.replaceAdaptive(third, solid(Qt::red), {Qt::yellow, {}}, false));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(path).count(first->drawableReplacement().toUtf8()), 2);
+        QCOMPARE(read(path).count(third->drawableReplacement().toUtf8()), 2);
+        QCOMPARE(read(xml), original);
+        QCOMPARE(read(dir.filePath("AndroidManifest.xml")), manifest);
+        QVERIFY(apk.iconsModel.revert(first));
+        QVERIFY(apk.saveIcons());
+        QVERIFY(!QFileInfo::exists(first->getFamilyPath()));
+        QCOMPARE(read(path).count(first->drawableReplacement().toUtf8()), 0);
+        QCOMPARE(read(path).count(third->drawableReplacement().toUtf8()), 2);
+        QVERIFY(apk.iconsModel.revert(third));
+        QVERIFY(apk.iconsModel.replaceAdaptive(base, solid(Qt::green), {}, false));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(path), arrays);
+        QCOMPARE(read(xml), original);
+        QCOMPARE(read(dir.filePath("AndroidManifest.xml")).count(base->drawableReplacement().toUtf8()), 2);
+        QVERIFY(apk.iconsModel.revert(base));
+        QVERIFY(apk.saveIcons());
+        QVERIFY(!QFileInfo::exists(base->getAdaptiveDescriptor().writePath()));
+        QCOMPARE(read(xml), original);
+        write(path, "<resources/>");
+        QVERIFY(apk.iconsModel.replaceAdaptive(first, solid(Qt::blue), {}, false));
+        QVERIFY(!apk.saveIcons());
+        QVERIFY(!QFileInfo::exists(first->getFamilyPath()));
+        write(path, arrays);
+        write(dir.filePath("AndroidManifest.xml"), manifest.replace("test.icons.dynamic_icons", "other.dynamic_icons"));
+        Apk::File unrelated(root);
+        QVERIFY(!unrelated.iconsModel.first()->isCalendarDay());
+    }
+
+    void calendarBitmapAndSplit()
+    {
+        QTemporaryDir base, split;
+        const auto root = base.path();
+        fixture(root, false);
+        write(base.filePath("AndroidManifest.xml"),
+            "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='sample.calendar'>"
+            "<application android:icon='@mipmap/launcher'><activity android:name='.Main'>"
+            "<intent-filter><action android:name='android.intent.action.MAIN'/><category android:name='android.intent.category.LAUNCHER'/></intent-filter>"
+            "<meta-data android:name='sample.calendar.dynamic_icons' android:resource='@array/days'/>"
+            "<meta-data android:name='sample.calendar.dynamic_icons_nexus_round' android:resource='@array/round'/>"
+            "</activity></application></manifest>");
+        const QByteArray arrays = "<resources><array name='days'><item>@drawable/day</item><item>@drawable/partial</item></array>"
+                                  "<array name='round'><item>@drawable/day</item></array></resources>";
+        const auto file = base.filePath("res/values/arrays.xml");
+        write(file, arrays);
+        QVERIFY(QDir().mkpath(base.filePath("res/drawable-mdpi")));
+        QVERIFY(QDir().mkpath(split.filePath("res/drawable-xxxhdpi")));
+        QVERIFY(solid(Qt::blue, 48).save(base.filePath("res/drawable-mdpi/day.png")));
+        QVERIFY(solid(Qt::green, 48).save(base.filePath("res/drawable-mdpi/partial.png")));
+        QVERIFY(solid(Qt::white).save(split.filePath("res/drawable-xxxhdpi/partial.png")));
+        Apk::File apk(root, {split.path()});
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        auto date = [&](int group, int item) {
+            auto parent = proxy.index(item, 0, proxy.index(group, 0));
+            return static_cast<Icon *>(proxy.mapToSource(proxy.index(0, 0, parent)).internalPointer());
+        };
+        auto first = date(0, 0);
+        auto other = date(1, 0);
+        auto partial = date(0, 1);
+        QVERIFY(first && other && partial);
+        QVERIFY(first->isCalendarDay() && other->isCalendarDay());
+        QCOMPARE(first->calendarDay().arrays.firstKey(), QString("days"));
+        QCOMPARE(other->calendarDay().arrays.firstKey(), QString("round"));
+        QCOMPARE(apk.iconsModel.xmlFamily(first).size(), 7);
+        for (auto *icon : apk.iconsModel.xmlFamily(partial)) QVERIFY(icon->isReadOnly());
+        QVERIFY(partial->save(base.filePath("split.png")));
+        QVERIFY(!apk.iconsModel.replaceDrawable(partial, solid(Qt::red)));
+        QVERIFY(apk.iconsModel.replaceDrawable(first, solid(Qt::red)));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(file).count(first->drawableReplacement().toUtf8()), 1);
+        QVERIFY(!other->isModified());
+        Apk::File reopened(root, {split.path()});
+        proxy.setSourceModel(&reopened.iconsModel);
+        QCOMPARE(date(0, 0)->getPixmap().toImage().pixelColor(16, 16), QColor(Qt::red));
+        QCOMPARE(date(1, 0)->getPixmap().toImage().pixelColor(16, 16), QColor(Qt::blue));
+        QVERIFY(apk.iconsModel.revert(first));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(file), arrays);
+    }
+
+    void realCalendarRoundTrip()
+    {
+        const QString input = qEnvironmentVariable("CALENDAR_APK");
+        if (input.isEmpty() || qEnvironmentVariableIsEmpty("APKTOOL_JAR")) QSKIP("Set CALENDAR_APK and APKTOOL_JAR");
+        QTemporaryDir dir;
+        const auto root = dir.filePath("calendar");
+        const auto frameworks = dir.filePath("framework");
+        const auto packed = dir.filePath("out.apk");
+        const auto second = dir.filePath("reopened");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", frameworks }));
+        Apk::File apk(root);
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        const auto group = proxy.index(0, 0);
+        QCOMPARE(proxy.rowCount(group), 31);
+        const auto selected = static_cast<Icon *>(proxy.mapToSource(proxy.defaultIcon()).internalPointer());
+        QVERIFY(selected);
+        QCOMPARE(selected->calendarDay().number, QDate::currentDate().day());
+        QCOMPARE(selected->getType(), Icon::Xxxhdpi);
+        const auto dates = [](IconsModel &model) {
+            QMap<int, Icon *> result;
+            for (auto *icon : adaptiveIcons(model)) {
+                if (icon->isCalendarDay() && icon->getType() == Icon::Xxxhdpi)
+                    result.insert(icon->calendarDay().number, icon);
+            }
+            return result;
+        };
+        const auto days = dates(apk.iconsModel);
+        QCOMPARE(days.size(), 31);
+        QSet<QByteArray> unique;
+        for (auto *icon : days) {
+            const QString png = dir.filePath(icon->calendarDay().label() + ".png");
+            QVERIFY(icon->save(png));
+            unique.insert(read(png));
+        }
+        QCOMPARE(unique.size(), 31);
+        const auto app = apk.iconsModel.getLargestIcon();
+        QVERIFY(app);
+        const QImage original = app->getPixmap().toImage();
+        QCOMPARE(days[31]->getPixmap().toImage(), original);
+        QVERIFY(apk.iconsModel.replaceAdaptive(days[31], solid(Qt::blue), {Qt::white, {}}, false));
+        QVERIFY(apk.saveIcons());
+        QVERIFY(apktool({ "b", root, "-o", packed, "-p", frameworks }));
+        QVERIFY(apktool({ "d", packed, "-s", "--res-resolve-mode", "greedy", "-o", second, "-p", frameworks }));
+        Apk::File reopened(second);
+        const auto actual = dates(reopened.iconsModel);
+        QCOMPARE(actual.size(), 31);
+        QCOMPARE(actual[31]->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::blue));
+        QCOMPARE(actual[31]->calendarDay().arrays.size(), 2);
+        QCOMPARE(reopened.iconsModel.getLargestIcon()->getPixmap().toImage(), original);
+        for (int day = 1; day < 31; ++day)
+            QCOMPARE(actual[day]->getPixmap().toImage(), days[day]->getPixmap().toImage());
+    }
+
     void vectorFillAndStrokeAlpha()
     {
         QTemporaryDir dir;

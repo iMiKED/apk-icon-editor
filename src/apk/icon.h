@@ -1,8 +1,13 @@
 #ifndef ICON_H
 #define ICON_H
 
+#include "clockicon.h"
+#include "oemicon.h"
+#include <memory>
+
 #include <QColor>
 #include <QGraphicsEffect>
+#include <QMap>
 #include <QPixmap>
 #include <QString>
 #include <QStringList>
@@ -30,6 +35,7 @@ struct MonochromeColors {
 struct AdaptiveIconDescriptor {
     QString resourceRef;
     QString xmlPath;
+    QString detachedXmlPath;
     QString foregroundRef;
     QString foregroundPath;
     QString backgroundRef;
@@ -39,6 +45,8 @@ struct AdaptiveIconDescriptor {
     QString monochromePath;
     QColor monochromeColor;
     QImage monochromeMask;
+    std::shared_ptr<const ClockIcon> clock;
+    std::shared_ptr<const SamsungCalendar> calendar;
     QString previewPath;
     QString customForegroundRef;
     QString fullForegroundPath;
@@ -48,8 +56,15 @@ struct AdaptiveIconDescriptor {
     QStringList splitResourcePaths;
 
     bool isValid() const { return !xmlPath.isEmpty(); }
+    QString writePath() const { return detachedXmlPath.isEmpty() ? xmlPath : detachedXmlPath; }
     bool needsXmlPatch() const { return !xmlPath.isEmpty() && !customForegroundRef.isEmpty(); }
     bool usesCustomForeground() const { return !customForegroundRef.isEmpty(); }
+};
+
+struct CalendarDay {
+    int number = 0;
+    QMap<QString, QString> arrays; // Array name to decoded values file.
+    QString label() const { return QString("%1").arg(number, 2, 10, QChar('0')); }
 };
 
 struct LegacyIconDescriptor {
@@ -88,7 +103,8 @@ public:
     enum Scope {
         ScopeApplication,
         ScopeActivity,
-        ScopeDisabledLauncher
+        ScopeDisabledLauncher,
+        ScopeCalendar
     };
 
     enum EntryRole {
@@ -138,14 +154,21 @@ public:
     QString getTitle() const;                       ///< Returns the user-friendly icon title.
     QString getToolTip() const;
     QPixmap getPixmap() const;                      ///< Returns the icon with the applied visual effects.
-    QPixmap getThemedPixmap(const MonochromeColors &colors = {}) const;
+    QPixmap getThemedPixmap(const MonochromeColors &colors = {}, const QImage &mask = {}) const;
+    bool hasClockPreview() const { return !modified && adaptiveDescriptor.clock != nullptr; }
+    bool hasCalendarPreview() const { return !modified && adaptiveDescriptor.calendar != nullptr; }
+    void setOemIcon(OemIcon value) { oem = value; }
+    QString oemToolTip() const;
     bool hasThemedPixmap() const;                   ///< Returns whether themed monochrome preview is available.
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;
     const AdaptiveIconDescriptor &getAdaptiveDescriptor() const;
     void detachForeground();
     QString getXmlDrawablePath() const;
-    QString drawableReplacement() const { return xmlDrawableDescriptor.replacementRef; }
+    QString drawableReplacement() const;
+    void setCalendarDay(const CalendarDay &value) { day = value; }
+    const CalendarDay &calendarDay() const { return day; }
+    bool isCalendarDay() const { return day.number > 0 && !day.arrays.isEmpty(); }
     bool isModified() const { return modified; }
     bool sameXmlFamily(const Icon *other) const;
     Type getType() const;
@@ -212,6 +235,8 @@ private:
     EntryRole entryRole;
     QString launcherComponent;
     QString launcherResource;
+    CalendarDay day;
+    OemIcon oem = OemIcon::None;
     bool modified;
     bool linkedLegacy = false;
     bool virtualIcon;

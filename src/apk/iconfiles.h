@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <QMap>
 #include <QPixmap>
+#include <QSet>
 #include <functional>
 
 class Icon;
@@ -22,6 +23,7 @@ public:
     IconFiles(History &history, QString *failedPath) : history(history), failedPath(failedPath) {}
     bool stageImage(const QString &path, const QPixmap &image, bool generated);
     bool stageXml(const Icon &icon);
+    bool stageDay(const Icon &icon);
     bool commit(const std::function<bool()> &saveManifest);
     bool fail(const QString &path);
 
@@ -30,6 +32,7 @@ private:
     History &history;
     History pending;
     QMap<QString, int> widths;
+    QSet<QString> stagedDays;
     QString *failedPath;
 };
 

@@ -32,6 +32,9 @@
 #include "updater.h"
 
 class QMenuBar;
+class QDateEdit;
+class QTimeEdit;
+class QTimer;
 class QResizeEvent;
 class AccentBorderOverlay;
 
@@ -258,6 +261,13 @@ private:
     QWidget *customTitleBar;
     QMenuBar *mainMenuBar;
     DrawArea *drawArea;
+    QWidget *liveControls;
+    QCheckBox *clockLive;
+    QTimeEdit *clockTime;
+    QCheckBox *calendarLive;
+    QDateEdit *calendarDate;
+    QTimer *liveTimer;
+    void updateLivePreview();
     QTabWidget *tabs;
     QWidget *tabIcons;
     QWidget *tabTranslations;

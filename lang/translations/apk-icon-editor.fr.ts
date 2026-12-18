@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Aiguilles des heures et des minutes</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Date et jour de la semaine</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Les modifications ne concernent que l’icône statique.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Aucun calque dynamique compatible trouvé.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Le lanceur ou le thème du système peut modifier cette icône.</translation>
+    </message>
+    <message>
+      <source>Day %1</source>
+      <translation>Jour %1</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (désactivée)</translation>
     </message>
@@ -712,6 +736,14 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Date du jour</translation>
+    </message>
+    <message>
+      <source>Current time</source>
+      <translation>Heure actuelle</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Afficher les icônes de lancement désactivées</translation>
@@ -1491,6 +1523,10 @@ Télécharger ?</translation>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dynamiques</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>XML adaptatif</translation>

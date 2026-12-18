@@ -1,6 +1,9 @@
 #ifndef MANIFEST_H
 #define MANIFEST_H
 
+#include "clockicon.h"
+#include "oemicon.h"
+
 #include <QFile>
 #include <QDomDocument>
 #include <QRegularExpression>
@@ -31,6 +34,9 @@ public:
     QString getApplicationRoundIcon() const;
     QString getApplicationBanner() const;
     QString getApplicationLabel() const;
+    QStringList calendarIconArrays() const { return calendarArrays; }
+    const ClockMetadata &clockIcon() const { return clock; }
+    OemIcon oemIcon() const { return oem; }
     QSet<QString> sharedLauncherRefs() const;
     QList<IconEntry> getLauncherIconEntries(bool disabled = false, const QSet<QString> &separateRefs = {}) const;
     QStringList getActivityBanners() const;
@@ -68,6 +74,9 @@ private:
     QDomAttr applicationBanner;
     QDomAttr applicationLabel;
     QList<IconEntry> activityIcons;
+    QStringList calendarArrays;
+    ClockMetadata clock;
+    OemIcon oem = OemIcon::None;
     QList<QDomAttr> activityBanners;
 
     int minSdk;

@@ -95,6 +95,35 @@ Manifest::~Manifest()
 {
 }
 
+static ClockMetadata clockMetadata(const QDomElement &app)
+{
+    QHash<QString, QString> values;
+    for (auto node = app.firstChildElement("meta-data"); !node.isNull(); node = node.nextSiblingElement("meta-data")) {
+        const auto key = attributeValue(node, "android:name");
+        if (key.startsWith("com.android.launcher3.") || key.startsWith("com.google.android.apps.nexuslauncher."))
+            values.insert(key, attributeValue(node, "android:resource", attributeValue(node, "android:value")));
+    }
+    for (const QString &prefix : { QString("com.android.launcher3."), QString("com.google.android.apps.nexuslauncher.") }) {
+        const auto ref = values.value(prefix + "LEVEL_PER_TICK_ICON_ROUND");
+        if (ref.isEmpty()) continue;
+        const auto number = [&](const QString &name, int fallback = -1) {
+            if (!values.contains(prefix + name)) return fallback;
+            bool ok;
+            const int n = values.value(prefix + name).toInt(&ok);
+            return ok ? n : -1;
+        };
+        ClockMetadata result;
+        result.resource = ref;
+        result.hour = number("HOUR_LAYER_INDEX");
+        result.minute = number("MINUTE_LAYER_INDEX");
+        result.second = number("SECOND_LAYER_INDEX");
+        result.defaults = QTime(number("DEFAULT_HOUR", 0), number("DEFAULT_MINUTE", 0), number("DEFAULT_SECOND", 0));
+        if (result.defaults.isValid() && result.hour >= 0 && result.minute >= 0 && result.hour != result.minute
+                && result.second != result.hour && result.second != result.minute) return result;
+    }
+    return {};
+}
+
 void Manifest::parseApplication()
 {
     const QDomElement app = xml.firstChildElement("manifest").firstChildElement("application");
@@ -102,8 +131,28 @@ void Manifest::parseApplication()
     applicationIcon = attributeByName(app, "android:icon");
     applicationRoundIcon = attributeByName(app, "android:roundIcon");
     applicationBanner = attributeByName(app, "android:banner");
+    clock = clockMetadata(app);
     activityIcons.clear();
     activityBanners.clear();
+    const QString package = xml.documentElement().attribute("package");
+    const bool miuiCandidate = package == "com.android.calendar" || package == "com.android.deskclock";
+    oem = OemIcon::None;
+    for (auto meta = app.firstChildElement("meta-data"); !meta.isNull(); meta = meta.nextSiblingElement("meta-data")) {
+        const auto value = attributeValue(meta, "android:value");
+        if (value != "1" && value.compare("true", Qt::CaseInsensitive) != 0) continue;
+        const auto key = attributeValue(meta, "android:name");
+        if (key == "LiveIconSupport") {
+            oem = OemIcon::LiveIcon;
+            break;
+        }
+        if (key == "support_fancy_icon") oem = OemIcon::FancyIcon;
+        // These MIUI hints identify a possible external theme, not a live resource.
+        if (miuiCandidate && oem == OemIcon::None
+                && (key == "com.miui.maml.sdk" || key == "com.android.thememanager.PRIV_PATH_RES"))
+            oem = OemIcon::MiuiTheme;
+    }
+    const QStringList calendarKeys { package + ".dynamic_icons", package + ".dynamic_icons_nexus_round" };
+    calendarArrays = { QString(), QString() };
     for (auto node = app.firstChildElement(); !node.isNull(); node = node.nextSiblingElement()) {
         const bool alias = node.tagName() == "activity-alias";
         if ((!alias && node.tagName() != "activity") || findIntentByCategory(node, "LAUNCHER").isNull()) continue;
@@ -113,6 +162,14 @@ void Manifest::parseApplication()
         entry.component = attributeValue(node, "android:name");
         const QString enabled = attributeValue(node, "android:enabled").trimmed();
         entry.disabled = enabled == "0" || enabled.compare("false", Qt::CaseInsensitive) == 0;
+        if (!entry.disabled && !package.isEmpty()) {
+            for (auto meta = node.firstChildElement("meta-data"); !meta.isNull(); meta = meta.nextSiblingElement("meta-data")) {
+                const auto index = calendarKeys.indexOf(attributeValue(meta, "android:name"));
+                const auto ref = attributeValue(meta, "android:resource");
+                if (index >= 0 && ref.startsWith("@array/") && calendarArrays[index].isEmpty())
+                    calendarArrays[index] = ref.mid(7);
+            }
+        }
         entry.value = attributeValue(node, "android:icon");
         if (!entry.value.isEmpty()) activityIcons.append(entry);
         entry.round = true;
@@ -121,6 +178,8 @@ void Manifest::parseApplication()
         const QDomAttr banner = attributeByName(node, "android:banner");
         if (!entry.disabled && !banner.isNull()) activityBanners.append(banner);
     }
+    calendarArrays.removeAll(QString());
+    calendarArrays.removeDuplicates();
 }
 
 bool Manifest::saveLauncherIcons(const QList<IconChange> &changes)

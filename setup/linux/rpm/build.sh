@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-APP_VERSION="3.0.3"
+APP_VERSION="3.0.4"
 
 cd "$(dirname "$0")/../../.."
 

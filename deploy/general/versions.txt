@@ -1,6 +1,15 @@
 # Version History
 
 
+## 3.0.4
+* Show dynamic calendar icons by day (01-31) in the Icons tree. Select today's icon on opening the APK and include the day in exported filenames.
+* Replace or revert a calendar day without changing other days or the static launcher icon. Update matching regular and round calendar arrays together.
+* Preview supported clock icons at the current time or set a specific time. Export Preview saves the hands, colors and mask to PNG without changing the APK.
+* Preview Samsung Clock with separate hour and minute hands and Samsung Calendar with a selectable date and localized weekday. Export the preview as PNG without modifying the live layers.
+* Show Samsung LiveIcon, ColorOS fancy icon and possible MIUI theme hints in tooltips and logs. Keep the original icon when compatible live layers are unavailable.
+* Updated all 12 translations for dynamic icons.
+
+
 ## 3.0.3
 * Keep the existing APK until Pack APK has finished all requested steps and can replace the file atomically.
 * Verify the final signature with apksigner and check alignment with zipalign when the corresponding options are enabled.

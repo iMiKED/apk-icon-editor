@@ -92,13 +92,24 @@ static QPainterPath maskPath(DrawArea::PreviewShape shape)
     return path;
 }
 
+bool DrawArea::usesThemedPreview() const
+{
+    return icon && adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap();
+}
+
 QPixmap DrawArea::previewPixmap() const
 {
     if (!icon) return {};
     if (!icon->isAdaptiveIcon()) return icon->getPixmap();
 
+    const bool themed = usesThemedPreview();
+    QImage live;
+    if (icon->hasClockPreview())
+        live = icon->getAdaptiveDescriptor().clock->render(clockTime, themed);
+    else if (icon->hasCalendarPreview())
+        live = icon->getAdaptiveDescriptor().calendar->render(calendarDate, locale(), themed);
     QPixmap preview = icon->getPixmap();
-    if (adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap()) {
+    if (themed) {
         MonochromeColors colors;
         if (monochromePalette == PaletteCustom) {
             colors = customColors;
@@ -106,7 +117,9 @@ QPixmap DrawArea::previewPixmap() const
                    || (monochromePalette == PaletteAutomatic && palette().window().color().lightness() < 128)) {
             qSwap(colors.foreground, colors.background);
         }
-        preview = icon->getThemedPixmap(colors);
+        preview = icon->getThemedPixmap(colors, live);
+    } else if (!live.isNull()) {
+        preview = QPixmap::fromImage(live);
     }
     if (preview.isNull() || previewShape == PreviewShapeNone) return preview;
 
