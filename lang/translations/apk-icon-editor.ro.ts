@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>Ziua %1</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (dezactivată)</translation>
     </message>
@@ -712,6 +716,10 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Ora curentă</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Afișează pictogramele de lansare dezactivate</translation>
@@ -1491,6 +1499,10 @@ Descarcati?</translation>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamice</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>XML adaptiv</translation>

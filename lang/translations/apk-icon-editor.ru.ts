@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>День %1</translation>
+    </message>
+    <message>
       <source>Mode: replace foreground and background</source>
       <translation>Режим: замена переднего плана и фона</translation>
     </message>
@@ -712,6 +716,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Текущее время</translation>
+    </message>
     <message>
       <source>Replace the existing APK?
 %1</source>
@@ -1392,6 +1400,10 @@ Download?</source>
   </context>
 <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Динамические</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>Адаптивная XML</translation>

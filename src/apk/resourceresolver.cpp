@@ -334,6 +334,10 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
         const bool item = tag == QLatin1String("item");
         const auto attributes = xml.attributes();
         const auto type = item ? attributes.value("type") : tag;
+        if (tag == QLatin1String("array") && qualifiers.isEmpty() && filePath.startsWith(contentsPath + "/res/")) {
+            const auto name = attributes.value("name").toString();
+            arrayFiles.insert(name, arrayFiles.contains(name) ? QString() : filePath);
+        }
         if (tag == QLatin1String("drawable") || attributes.value("type") == QLatin1String("drawable")) {
             const QString name = attributes.value("name").toString();
             if (!name.isEmpty()) declaredDrawables.insert(name);

@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>Ημέρα %1</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (απενεργοποιημένο)</translation>
     </message>
@@ -712,6 +716,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Τρέχουσα ώρα</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Εμφάνιση απενεργοποιημένων εικονιδίων εκκίνησης</translation>
@@ -1491,6 +1499,10 @@ Download?</source>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Δυναμικά</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>Προσαρμοστικό XML</translation>

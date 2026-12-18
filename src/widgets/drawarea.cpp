@@ -97,8 +97,11 @@ QPixmap DrawArea::previewPixmap() const
     if (!icon) return {};
     if (!icon->isAdaptiveIcon()) return icon->getPixmap();
 
-    QPixmap preview = icon->getPixmap();
-    if (adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap()) {
+    const bool themed = adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap();
+    const QImage clock = icon->hasClockPreview() && clockTime.isValid()
+            ? icon->getAdaptiveDescriptor().clock->render(clockTime, themed) : QImage();
+    QPixmap preview = clock.isNull() ? icon->getPixmap() : QPixmap::fromImage(clock);
+    if (themed) {
         MonochromeColors colors;
         if (monochromePalette == PaletteCustom) {
             colors = customColors;
@@ -106,7 +109,7 @@ QPixmap DrawArea::previewPixmap() const
                    || (monochromePalette == PaletteAutomatic && palette().window().color().lightness() < 128)) {
             qSwap(colors.foreground, colors.background);
         }
-        preview = icon->getThemedPixmap(colors);
+        preview = icon->getThemedPixmap(colors, clock);
     }
     if (preview.isNull() || previewShape == PreviewShapeNone) return preview;
 

@@ -67,10 +67,13 @@ void IconsModel::sortIcons()
     emit layoutAboutToBeChanged();
     const QModelIndexList oldIndexes = persistentIndexList();
     std::stable_sort(icons.begin(), icons.end(), [](const Icon *a, const Icon *b) -> bool {
+        if (a->isCalendarDay() != b->isCalendarDay()) return a->isCalendarDay();
         if (a->isDisabledLauncher() != b->isDisabledLauncher()) return !a->isDisabledLauncher();
         if (a->getEntryPriority() != b->getEntryPriority()) {
             return a->getEntryPriority() < b->getEntryPriority();
         }
+        if (a->calendarDay().number != b->calendarDay().number)
+            return a->calendarDay().number < b->calendarDay().number;
         if (a->isLegacyIcon() != b->isLegacyIcon()) return !a->isLegacyIcon();
         return a->getType() < b->getType();
     });
@@ -273,10 +276,10 @@ bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPat
     // One adaptive XML controls all densities. Never switch it to an incomplete set.
     QSet<QString> replacements;
     for (Icon *icon : icons) {
-        if (icon->hasReplacementBackground()) replacements.insert(icon->getAdaptiveXmlPath());
+        if (icon->hasReplacementBackground()) replacements.insert(icon->getFamilyPath());
     }
     for (Icon *icon : icons) {
-        if (icon->isAdaptiveIcon() && replacements.contains(icon->getAdaptiveXmlPath()) && !icon->hasReplacementBackground()) {
+        if (icon->isAdaptiveIcon() && replacements.contains(icon->getFamilyPath()) && !icon->hasReplacementBackground()) {
             return files.fail(icon->getAdaptiveXmlPath());
         }
     }
@@ -311,7 +314,7 @@ Icon *IconsModel::last()
 Icon *IconsModel::getLargestIcon()
 {
     for (auto it = icons.crbegin(); it != icons.crend(); ++it) {
-        if ((*it)->getEntryRole() == Icon::EntryApplicationIcon && (*it)->isAdaptiveIcon()) return *it;
+        if ((*it)->getScope() == Icon::ScopeApplication && (*it)->getEntryRole() == Icon::EntryApplicationIcon && (*it)->isAdaptiveIcon()) return *it;
     }
     for (int i = icons.size() - 1; i >= 0; --i) {
         Icon *icon = icons.at(i);

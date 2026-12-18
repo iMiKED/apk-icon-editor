@@ -32,6 +32,8 @@
 #include "updater.h"
 
 class QMenuBar;
+class QTimeEdit;
+class QTimer;
 class QResizeEvent;
 class AccentBorderOverlay;
 
@@ -258,6 +260,11 @@ private:
     QWidget *customTitleBar;
     QMenuBar *mainMenuBar;
     DrawArea *drawArea;
+    QWidget *clockControls;
+    QCheckBox *clockLive;
+    QTimeEdit *clockTime;
+    QTimer *clockTimer;
+    void updateClockPreview();
     QTabWidget *tabs;
     QWidget *tabIcons;
     QWidget *tabTranslations;

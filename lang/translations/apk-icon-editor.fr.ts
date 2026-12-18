@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>Jour %1</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (désactivée)</translation>
     </message>
@@ -712,6 +716,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Heure actuelle</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Afficher les icônes de lancement désactivées</translation>
@@ -1491,6 +1499,10 @@ Télécharger ?</translation>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dynamiques</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>XML adaptatif</translation>

@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>Dia %1</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (desativado)</translation>
     </message>
@@ -712,6 +716,10 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Hora atual</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Mostrar ícones de arranque desativados</translation>
@@ -1491,6 +1499,10 @@ Baixar?</translation>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinâmicos</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>XML adaptativo</translation>

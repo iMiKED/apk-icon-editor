@@ -60,7 +60,46 @@ static qreal dimensionAttrForSize(const QString &value, qreal reference, qreal f
     return text.endsWith('%') ? reference * result / 100.0 : result;
 }
 
-AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Type type, const QSize &size)
+QList<ClockIcon::Layer> AdaptiveIcon::clockLayers(const ResourceResolver &resolver, const QDomElement &node, Icon::Type type,
+                                                const QRectF &bounds, const ClockMetadata &clock)
+{
+    auto list = node.firstChildElement("layer-list");
+    const ResourceRef resource(drawableAttr(node));
+    if (list.isNull() && resource.isValid()) list = resolver.xmlRoot(resolver.resolveXml(resource).filePath);
+    if (list.tagName() != "layer-list") return {};
+    const QSize size = bounds.size().toSize();
+    QList<ClockIcon::Layer> layers;
+    for (auto item = list.firstChildElement("item"); !item.isNull(); item = item.nextSiblingElement("item")) {
+        const auto index = layers.size();
+        if (index >= 32) return {};
+        ClockIcon::Layer layer;
+        if (index == clock.hour || index == clock.minute || index == clock.second) {
+            auto rotation = item.firstChildElement("rotate");
+            const ResourceRef ref(drawableAttr(item));
+            if (rotation.isNull() && ref.isValid()) rotation = resolver.xmlRoot(resolver.resolveXml(ref).filePath);
+            if (rotation.tagName() != "rotate") return {};
+            bool fromOk, toOk;
+            layer.from = rotation.attribute("android:fromDegrees", "0").toDouble(&fromOk);
+            layer.to = rotation.attribute("android:toDegrees", "360").toDouble(&toOk);
+            if (!fromOk || !toOk || !qIsFinite(layer.from) || !qIsFinite(layer.to)) return {};
+            layer.pivot = bounds.topLeft() + QPointF(percentAttr(rotation.attribute("android:pivotX")) * size.width(),
+                                                     percentAttr(rotation.attribute("android:pivotY")) * size.height());
+            // Render the unrotated source without mutating the resolver's cached DOM.
+            auto source = rotation.cloneNode(true).toElement();
+            source.setAttribute("android:fromDegrees", "0");
+            layer.image = renderDrawableElement(resolver, source, type, size);
+            if (layer.image.isNull()) return {};
+        } else {
+            layer.image = renderDrawableElement(resolver, item, type, size);
+        }
+        layers.append(layer);
+    }
+    if (clock.hour >= layers.size() || clock.minute >= layers.size() || clock.second >= layers.size()) return {};
+    return layers;
+}
+
+AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Type type,
+                                           const QSize &size, const ClockMetadata &clock)
 {
     Result result;
     ResourceResolver::Value xml = resolver.resolveXml(iconRef);
@@ -139,6 +178,19 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     result.descriptor.monochromeColor = monochrome.color;
     result.descriptor.monochromeMask = monochromeMask(monochromePixmap, monochrome.color,
                                                       adaptiveLayerRect(renderSize), renderSize, size);
+    if (!clock.resource.isEmpty() && (clock.resource == iconRef.original()
+            || resolver.resolveXml(ResourceRef(clock.resource)).filePath == xml.filePath)) {
+        auto preview = std::make_shared<ClockIcon>();
+        preview->metadata = clock;
+        preview->size = size;
+        preview->bounds = adaptiveLayerRect(renderSize);
+        preview->layers = clockLayers(resolver, foregroundNode, type, preview->bounds, clock);
+        if (!preview->layers.isEmpty()) {
+            preview->background = render(background, foreground, renderSize, {}, backgroundPixmap);
+            preview->monochrome = clockLayers(resolver, monochromeNode, type, preview->bounds, clock);
+            result.descriptor.clock = preview;
+        }
+    }
     result.type = type;
     return result;
 }

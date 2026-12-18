@@ -8,6 +8,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/apkmanager.cpp \
            $$PWD/androidvectorrenderer.cpp \
            $$PWD/adaptiveicon.cpp \
+           $$PWD/clockicon.cpp \
            $$PWD/manifest.cpp \
            $$PWD/manifestmodel.cpp \
            $$PWD/icon.cpp \
@@ -30,6 +31,7 @@ HEADERS += $$PWD/apk.h \
            $$PWD/apkmanager.h \
            $$PWD/androidvectorrenderer.h \
            $$PWD/adaptiveicon.h \
+           $$PWD/clockicon.h \
            $$PWD/manifest.h \
            $$PWD/manifestmodel.h \
            $$PWD/icon.h \

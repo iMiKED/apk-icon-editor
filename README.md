@@ -55,6 +55,13 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.4
+For apps such as Google Calendar, **Icons > Dynamic** lists days 01 to 31. Today's icon is selected when available. Expand a day and select a density to export, replace or revert that day's artwork. The static launcher icon is listed separately. Matching standard and round calendars share a single branch.
+
+For supported clock icons, clear **Current time** in **Icons** to set the hands manually. **Export Preview** saves the displayed time, palette and mask to PNG. **Save Icon** and **Pack APK** do not apply the preview time.
+
+See the [3.0.4 release notes](docs/release-notes/v3.0.4.md).
+
 ## Version 3.0.3
 All 12 translations now cover icon replacement, APK verification and preview export. Switch languages in **Settings > Language** without reopening the APK. The **Icons** tree keeps its selection and expanded branches.
 
@@ -181,9 +188,9 @@ Download `SHA256SUMS` alongside your package to verify it. Compare the matching 
 - Install a full JDK instead of a JRE so `java` and `javac` are available in `PATH`.
 
 ## Build
-The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.3`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
+The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.4`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
 
-Run `python3 setup/verify_release.py 3.0.3 --tag v3.0.3` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
+Run `python3 setup/verify_release.py 3.0.4 --tag v3.0.4` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
 
 #### Windows
 - Install Qt 6.8.3 with the `msvc2022_64` component.

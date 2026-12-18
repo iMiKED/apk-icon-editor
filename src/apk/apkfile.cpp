@@ -6,6 +6,7 @@
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QThread>
+#include <algorithm>
 
 // A preparation contains no widgets, models or platform pixmaps. The worker
 // owns it until the GUI thread consumes the completed batch.
@@ -20,6 +21,7 @@ struct Apk::File::Preparation
         LegacyIconDescriptor legacy;
         AdaptiveIconDescriptor adaptive;
         XmlDrawableIconDescriptor drawable;
+        CalendarDay day;
         QStringList targets;
         QString component;
         QString resource;
@@ -46,6 +48,7 @@ struct Apk::File::Preparation
 
     void read(bool includeDisabled);
     void readDisabled();
+    void readCalendar();
     QString replacementName(const ResourceResolver &resolver, const QString &xmlPath, const QString &suffix = {});
     QList<Preview> loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
     QList<Preview> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole);
@@ -156,6 +159,7 @@ void Apk::File::addPreparedIcons(const Prepared &data)
             icon = new Icon(item.path, item.image, item.legacy, item.type, item.scope, item.role);
         }
         if (item.thumbnail) thumbnail.addPixmap(icon->getPixmap());
+        if (item.day.number) icon->setCalendarDay(item.day);
         if (!item.resource.isEmpty()) icon->setLauncherDetails(item.component, item.resource);
         additions.append(icon);
     }
@@ -189,6 +193,7 @@ void Apk::File::Preparation::read(bool includeDisabled)
     // A standalone drawable is replaced per manifest attribute, even when the
     // application, its round icon and launcher aliases originally share one id.
     QSet<QString> separateRefs;
+    const bool calendar = !manifest->calendarIconArrays().isEmpty();
     const auto sharedRefs = manifest->sharedLauncherRefs();
     for (const QString &ref : sharedRefs) {
         const auto xml = resolver.resolveXml(ResourceRef(ref));
@@ -200,7 +205,7 @@ void Apk::File::Preparation::read(bool includeDisabled)
         if (interrupted()) return;
         auto icons = loadXmlIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry));
         for (auto &item : icons) {
-            if (item.drawable.isValid()) {
+            if (item.drawable.isValid() || (item.adaptive.isValid() && calendar)) {
                 item.component = entry.component;
                 item.resource = entry.value;
             }
@@ -247,10 +252,106 @@ void Apk::File::Preparation::read(bool includeDisabled)
         if (activityBanners.contains("@" + key))
             previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeActivity));
     }
+    if (calendar) readCalendar();
     qDebug() << "APK icon rendering (ms):" << timer.elapsed();
     if (includeDisabled && !disabledLaunchers.isEmpty()) {
         for (const auto &item : std::as_const(previews)) claimed.insert(item.path);
         readDisabled();
+    }
+}
+
+void Apk::File::Preparation::readCalendar()
+{
+    struct Series {
+        QStringList items;
+        QMap<QString, QString> arrays;
+    };
+    QList<Series> series;
+    const auto &resolver = *resources;
+    for (const QString &name : manifest->calendarIconArrays()) {
+        const QString path = resolver.arrayFile(name);
+        auto array = resolver.xmlRoot(path).firstChildElement("array");
+        while (!array.isNull() && array.attribute("name") != name) array = array.nextSiblingElement("array");
+        QStringList items;
+        for (auto item = array.firstChildElement("item"); !item.isNull() && items.size() < 31; item = item.nextSiblingElement("item"))
+            items << item.text().trimmed();
+        if (items.isEmpty()) continue;
+        // Standard and round calendars can have identical mappings.
+        if (series.isEmpty() || series.last().items != items) series.append({ items, {} });
+        series.last().arrays.insert(name, path);
+    }
+
+    if (series.isEmpty()) return;
+    QSet<QString> shared;
+    for (qsizetype group = 0; group < series.size(); ++group) {
+        const auto &set = series.at(group);
+        const auto role = group == 0 ? Icon::EntryApplicationIcon : Icon::EntryApplicationRoundIcon;
+        for (qsizetype i = 0; i < set.items.size(); ++i) {
+            if (interrupted()) return;
+            const ResourceRef ref(set.items[i]);
+            if (!ref.isValid() || (ref.type() != "drawable" && ref.type() != "mipmap")) continue;
+            const CalendarDay day { int(i + 1), set.arrays };
+            const auto xml = resolver.resolveXml(ref);
+            QList<Preview> variants;
+            if (xml.found) {
+                shared.insert(xml.filePath);
+                variants = loadXmlIcons(resolver, ref, Icon::ScopeCalendar, role);
+            } else {
+                const auto bitmap = resolver.resolveBitmap(ref, Icon::Xxxhdpi);
+                if (!bitmap.found || !bitmap.isBitmap) continue;
+                const auto name = replacementName(resolver, bitmap.filePath, "_day" + day.label());
+                Device device;
+                for (auto type : { Icon::Ldpi, Icon::Mdpi, Icon::Hdpi, Icon::Tvdpi, Icon::Xhdpi, Icon::Xxhdpi, Icon::Xxxhdpi }) {
+                    if (interrupted()) return;
+                    resolver.resetSplitUsage();
+                    const auto source = resolver.resolveBitmap(ref, type);
+                    const auto image = resolver.image(source.filePath);
+                    if (image.isNull()) continue;
+                    Preview item(source.filePath, image.scaled(device.getIconSize(type).size, Qt::KeepAspectRatio,
+                                                               Qt::SmoothTransformation), type, Icon::ScopeCalendar, role);
+                    item.drawable.xmlPath = source.filePath;
+                    item.drawable.resourceRef = ref.original();
+                    item.drawable.rootTag = "bitmap";
+                    if (isBaseResourcePath(source.filePath) && !resolver.usedSplitResources()) {
+                        item.drawable.replacementRef = "@drawable/" + name;
+                        item.targets << contentsPath + "/res/drawable-" + ResourceResolver::qualifierForType(type) + "/" + name + ".png";
+                    }
+                    variants.append(item);
+                }
+            }
+            if (variants.isEmpty()) continue;
+            QString clone;
+            if (variants.first().adaptive.isValid()) {
+                clone = contentsPath + "/res/drawable/" + replacementName(resolver, xml.filePath, "_day" + day.label()) + ".xml";
+            }
+            // A single array entry covers the entire day, including densities resolved in splits.
+            const bool readOnly = std::any_of(variants.cbegin(), variants.cend(), [](const Preview &item) {
+                return item.adaptive.usesReadOnlySplitResources || (item.drawable.isValid() && item.drawable.replacementRef.isEmpty());
+            });
+            for (auto &item : variants) {
+                item.day = day;
+                if (item.adaptive.isValid()) item.adaptive.detachedXmlPath = clone;
+                if (readOnly) {
+                    item.targets.clear();
+                    item.drawable.replacementRef.clear();
+                    if (item.adaptive.isValid()) item.adaptive.usesReadOnlySplitResources = true;
+                }
+                previews.append(item);
+            }
+        }
+    }
+    // The static launcher often points to day 31. Redirect it via its manifest
+    // attribute instead of overwriting a drawable used by the calendar.
+    QMap<QString, QString> copies;
+    for (auto &item : previews) {
+        if (item.day.number || !item.adaptive.isValid() || !shared.contains(item.path)) continue;
+        auto &copy = copies[item.path];
+        if (copy.isEmpty()) copy = contentsPath + "/res/drawable/" + replacementName(resolver, item.path, "_static") + ".xml";
+        item.adaptive.detachedXmlPath = copy;
+        item.resource = item.adaptive.resourceRef;
+        if (item.adaptive.fullForegroundPath.isEmpty()) continue;
+        item.targets = { item.adaptive.fullForegroundPath };
+        item.adaptive.customForegroundRef = "@drawable/" + QFileInfo(item.adaptive.fullForegroundPath).completeBaseName();
     }
 }
 
@@ -265,14 +366,16 @@ bool Apk::File::saveIcons(QString *failedPath)
         auto *icon = static_cast<Icon *>(iconsModel.index(row, 0).internalPointer());
         const QString ref = icon->drawableReplacement();
         if (ref.isEmpty()) continue;
-        drawables.insert(ref, icon);
+        if (!icon->isCalendarDay())
+            drawables.insert(ref + ':' + QString::number(icon->getEntryRole()) + ':' + icon->getLauncherComponent(), icon);
         if (icon->isModified()) modified.insert(ref);
     }
 
     QList<Manifest::IconChange> changes;
     for (auto it = drawables.cbegin(); it != drawables.cend(); ++it) {
-        const bool replace = modified.contains(it.key());
-        const bool applied = appliedDrawableRefs.contains(it.key());
+        const QString ref = it.value()->drawableReplacement();
+        const bool replace = modified.contains(ref);
+        const bool applied = appliedDrawableRefs.contains(ref);
         if (!replace && !applied) continue;
         const Icon *icon = it.value();
         const auto role = icon->getEntryRole();
@@ -283,7 +386,12 @@ bool Apk::File::saveIcons(QString *failedPath)
                 : alias ? "activity-alias" : "activity";
         const QString original = icon->getResourceRef();
         changes.append({ tag, icon->getLauncherComponent(), round ? "android:roundIcon" : "android:icon",
-                         applied ? it.key() : original, replace ? it.key() : original });
+                         applied ? ref : original, replace ? ref : original });
+        // Identical icon and roundIcon bindings share a single visible branch.
+        if (icon->isAdaptiveIcon() && role == Icon::EntryApplicationIcon && tag == "application"
+                && manifest->getApplicationRoundIcon() == manifest->getApplicationIcon()) {
+            changes.append({ tag, {}, "android:roundIcon", applied ? ref : original, replace ? ref : original });
+        }
     }
     const auto saveManifest = [&]() {
         if (manifest->saveLauncherIcons(changes)) return true;
@@ -472,7 +580,9 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
     QList<Preview> icons;
     if (rootTag == "adaptive-icon") {
         // Different values aliases may still share a single adaptive XML.
-        auto &names = adaptiveLayerNames[xml.filePath];
+        const bool calendar = scope == Icon::ScopeCalendar;
+        QPair<QString, QString> dayNames;
+        auto &names = calendar ? dayNames : adaptiveLayerNames[xml.filePath];
         if (names.first.isEmpty()) {
             names.first = replacementName(resolver, xml.filePath, "_fg");
             names.second = replacementName(resolver, xml.filePath, "_bg");
@@ -480,7 +590,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
         QList<ResourceResolver::Candidate> legacyCandidates;
         QStringList legacyPaths;
         for (const ResourceResolver::Candidate &candidate : resolver.candidates(iconRef)) {
-            if (candidate.isBitmap && !legacyPaths.contains(candidate.filePath)
+            if (!calendar && candidate.isBitmap && !legacyPaths.contains(candidate.filePath)
                     && !resolver.image(candidate.filePath).isNull()) {
                 legacyCandidates << candidate;
                 legacyPaths << candidate.filePath;
@@ -500,7 +610,8 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             if (interrupted()) return {};
             const QSize size = device.getIconSize(type).size;
             resolver.resetSplitUsage();
-            const AdaptiveIcon::Result result = AdaptiveIcon::resolve(resolver, iconRef, type, size);
+            const AdaptiveIcon::Result result = AdaptiveIcon::resolve(resolver, iconRef, type, size,
+                    manifest ? manifest->clockIcon() : ClockMetadata());
             if (!result.valid) {
                 continue;
             }
@@ -518,7 +629,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
                 descriptor.fullBackgroundPath = dir + names.second + ".png";
             }
             // Disabled launchers may share their foreground with another launcher.
-            if (scope != Icon::ScopeDisabledLauncher && !descriptor.foregroundPath.isEmpty()
+            if (!calendar && scope != Icon::ScopeDisabledLauncher && !descriptor.foregroundPath.isEmpty()
                     && !legacyPaths.contains(descriptor.foregroundPath)) {
                 if (isBaseResourcePath(descriptor.foregroundPath)) {
                     saveTargets.append(descriptor.foregroundPath);
@@ -571,7 +682,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
         }
     }
 
-    if (icons.isEmpty() && scope != Icon::ScopeDisabledLauncher) {
+    if (icons.isEmpty() && scope != Icon::ScopeDisabledLauncher && scope != Icon::ScopeCalendar) {
         QStringList addedFiles;
         const QList<ResourceResolver::Candidate> bitmapFallbacks = resolver.bitmapCandidatesByName(iconRef.name());
         foreach (const ResourceResolver::Candidate &fallback, bitmapFallbacks) {

@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>%1. nap</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (letiltva)</translation>
     </message>
@@ -712,6 +716,10 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Pontos idő</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Letiltott indítóikonok megjelenítése</translation>
@@ -1491,6 +1499,10 @@ Frissíted?</translation>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamikus</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>Adaptív XML</translation>

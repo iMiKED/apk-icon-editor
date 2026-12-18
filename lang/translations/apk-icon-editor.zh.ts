@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>%1 日</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1（已停用）</translation>
     </message>
@@ -712,6 +716,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>当前时间</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>显示已停用的启动图标</translation>
@@ -1491,6 +1499,10 @@ Download?</source>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>动态</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>自适应 XML</translation>

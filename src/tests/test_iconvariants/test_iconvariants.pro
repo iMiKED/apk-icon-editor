@@ -7,6 +7,7 @@ RESOURCES += ../../../res/resources.qrc
 INCLUDEPATH += ../../apk ../../core ../../dialogs ../../widgets
 SOURCES += test_iconvariants.cpp \
     ../../apk/apkfile.cpp ../../apk/adaptiveicon.cpp ../../apk/androidvectorrenderer.cpp \
+    ../../apk/clockicon.cpp \
     ../../apk/icon.cpp ../../apk/iconfiles.cpp ../../apk/iconsmodel.cpp ../../apk/iconsproxy.cpp ../../apk/device.cpp \
     ../../apk/resourceref.cpp ../../apk/resourcearsc.cpp ../../apk/resourceresolver.cpp \
     ../../apk/manifest.cpp ../../apk/manifestmodel.cpp ../../apk/titlesmodel.cpp ../../apk/titlenode.cpp \

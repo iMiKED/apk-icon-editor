@@ -1,4 +1,5 @@
 #include "iconsproxy.h"
+#include <QDate>
 #include <QFont>
 
 IconsProxy::IconsProxy(QObject *parent) : QAbstractProxyModel(parent) {}
@@ -40,6 +41,9 @@ void IconsProxy::rebuild()
     QHash<QString, Node *> families;
     QHash<Node *, Node *> adaptiveGroups;
     QHash<Node *, Node *> legacyGroups;
+    QHash<QString, Node *> calendars;
+    QHash<QString, Node *> days;
+    const int today = QDate::currentDate().day();
     if (sourceModel()) {
         for (int row = 0; row < sourceModel()->rowCount(); ++row) {
             const QModelIndex source = sourceModel()->index(row, 0);
@@ -47,7 +51,25 @@ void IconsProxy::rebuild()
             if (!icon || (!showActivities && icon->getScope() == Icon::ScopeActivity)) continue;
             if (icon->isDisabledLauncher() && !showDisabledLaunchers) continue;
             Node *parent = &root;
-            if (icon->isAdaptiveIcon() || icon->isLegacyIcon() || icon->isXmlDrawableIcon() || icon->isDisabledLauncher()) {
+            if (icon->isCalendarDay()) {
+                const auto &day = icon->calendarDay();
+                const QString key = day.arrays.firstKey();
+                auto &calendar = calendars[key];
+                if (!calendar) {
+                    calendar = new Node;
+                    calendar->parent = &root;
+                    calendar->expanded = root.children.isEmpty();
+                    root.children << calendar;
+                }
+                auto &date = days[key + ':' + day.label()];
+                if (!date) {
+                    date = new Node;
+                    date->parent = calendar;
+                    calendar->children << date;
+                }
+                parent = date;
+                if (day.number == today || date == calendar->children.first()) calendar->previewSource = source;
+            } else if (icon->isAdaptiveIcon() || icon->isLegacyIcon() || icon->isXmlDrawableIcon() || icon->isDisabledLauncher()) {
                 const QString key = QString::number(icon->getEntryRole()) + ':' + icon->getResourceRef()
                         + ':' + icon->getFamilyPath() + ':' + icon->getLauncherComponent();
                 Node *family = families.value(key);
@@ -79,6 +101,10 @@ void IconsProxy::rebuild()
             if (parent != &root) parent->previewSource = source;
             leaves.insert(icon, leaf);
         }
+    }
+    for (Node *calendar : calendars) {
+        for (auto *date : calendar->children)
+            date->expanded = calendar->expanded && date->previewSource == calendar->previewSource;
     }
     for (Node *family : families) {
         Node *previewGroup = adaptiveGroups.value(family, legacyGroups.value(family));
@@ -135,6 +161,10 @@ QString IconsProxy::headerTitle(const Node *item) const
     // Translate on demand so changing language does not reset selection or expanded branches.
     if (!item->previewSource.isValid()) return {};
     const auto *icon = static_cast<const Icon *>(item->previewSource.internalPointer());
+    if (icon->isCalendarDay()) {
+        if (item->parent != &root) return icon->getEntryRoleTitle();
+        return tr("Dynamic") + QString(" (%1)\n@array/").arg(item->children.size()) + icon->calendarDay().arrays.firstKey();
+    }
     if (item->parent == &root) {
         QString title = icon->getEntryRoleTitle();
         if (icon->isXmlDrawableIcon() && icon->getScope() == Icon::ScopeActivity) {
@@ -180,6 +210,11 @@ Qt::ItemFlags IconsProxy::flags(const QModelIndex &index) const
 QModelIndex IconsProxy::defaultIcon() const
 {
     Node *item = const_cast<Node *>(&root);
+    if (!item->children.isEmpty()) {
+        const auto &preview = item->children.first()->previewSource;
+        if (preview.isValid() && static_cast<Icon *>(preview.internalPointer())->isCalendarDay())
+            return mapFromSource(preview);
+    }
     while (!item->children.isEmpty()) {
         if (item->children.first()->source.isValid() && item != &root) {
             item = item->children.last();

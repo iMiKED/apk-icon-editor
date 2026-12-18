@@ -380,6 +380,10 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Day %1</source>
+      <translation>%1. gün</translation>
+    </message>
+    <message>
       <source>%1 (disabled)</source>
       <translation>%1 (devre dışı)</translation>
     </message>
@@ -712,6 +716,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current time</source>
+      <translation>Geçerli saat</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Devre dışı başlatıcı simgelerini göster</translation>
@@ -1491,6 +1499,10 @@ Download?</source>
   </context>
   <context>
     <name>IconsProxy</name>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamik</translation>
+    </message>
     <message>
       <source>Adaptive XML</source>
       <translation>Uyarlanabilir XML</translation>

@@ -54,6 +54,7 @@ public:
     Qt::LayoutDirection layoutDirection() const;
     const QList<QPair<QString, QString>> &titles() const { return appTitles; }
     const QStringList &baseBitmaps() const { return bitmaps; }
+    QString arrayFile(const QString &name) const { return arrayFiles.value(name); }
 
     QList<Candidate> candidates(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     QList<Candidate> bitmapCandidatesByName(const QString &name) const;
@@ -100,6 +101,7 @@ private:
     QMap<QString, QList<AliasCandidate> > aliases;
     QMap<QString, QList<Candidate> > tableFiles;
     QSet<QString> declaredDrawables;
+    QHash<QString, QString> arrayFiles;
     mutable QHash<QString, QList<Candidate>> fileCache;
     mutable QSet<QString> loggedUnsupportedRefs;
     mutable bool usedSplit = false;

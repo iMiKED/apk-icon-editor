@@ -34,6 +34,7 @@
 #include <QStyleHints>
 #include <QStyleOption>
 #include <QTimer>
+#include <QTimeEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -1435,6 +1436,23 @@ void MainWindow::init_gui()
     tabIcons = new QWidget(this);
     QHBoxLayout *layoutDevices = new QHBoxLayout;
     QVBoxLayout *layoutIcons = new QVBoxLayout(tabIcons);
+    clockControls = new QWidget(tabIcons);
+    auto *clockLayout = new QHBoxLayout(clockControls);
+    clockLayout->setContentsMargins(0, 0, 0, 0);
+    clockLive = new QCheckBox(clockControls);
+    clockLive->setChecked(true);
+    clockTime = new QTimeEdit(QTime::currentTime(), clockControls);
+    clockTime->setDisplayFormat("HH:mm:ss");
+    clockTime->setWrapping(true);
+    clockLayout->addWidget(clockLive, 1);
+    clockLayout->addWidget(clockTime);
+    clockControls->hide();
+    clockTimer = new QTimer(this);
+    clockTimer->setInterval(1000);
+    clockTimer->setTimerType(Qt::PreciseTimer);
+    connect(clockTimer, &QTimer::timeout, this, &MainWindow::updateClockPreview);
+    connect(clockLive, &QCheckBox::toggled, this, &MainWindow::updateClockPreview);
+    connect(clockTime, &QTimeEdit::timeChanged, drawArea, &DrawArea::setClockTime);
     devicesLabel = new QLabel(this);
     devices = new IconSizePresetComboBox(this);
     devices->setObjectName("iconSizePresetCombo");
@@ -1557,6 +1575,7 @@ void MainWindow::init_gui()
     layoutIconsButtons->setSpacing(2);
 
     layoutIcons->addLayout(layoutDevices);
+    layoutIcons->addWidget(clockControls);
     layoutIcons->addWidget(iconsStack);
     layoutIcons->addLayout(layoutIconsButtons);
     layoutIcons->setContentsMargins(4, 4, 4, 4);
@@ -1948,6 +1967,7 @@ void MainWindow::setLanguage(QString lang)
     actIconOpen->setText(tr("Replace &Icon"));
     actIconSave->setText(tr("&Save Icon"));
     actExportPreview->setText(tr("Export Preview..."));
+    clockLive->setText(tr("Current time"));
     actIconRemove->setText(tr("Remove Icon"));
     actIconScale->setText(tr("Scale to &Fit"));
     actIconResize->setText(tr("&Resize Icon"));
@@ -2191,8 +2211,24 @@ void MainWindow::setCurrentIcon(const QModelIndex &index)
     updateIconActions(icon);
 }
 
+void MainWindow::updateClockPreview()
+{
+    const Icon *icon = drawArea->getIcon();
+    const bool active = icon && icon->hasClockPreview();
+    clockControls->setVisible(active);
+    clockTime->setEnabled(!clockLive->isChecked());
+    if (active && clockLive->isChecked()) {
+        clockTime->setTime(QTime::currentTime());
+        if (!clockTimer->isActive()) clockTimer->start();
+    } else {
+        clockTimer->stop();
+    }
+    drawArea->setClockTime(active ? clockTime->time() : QTime());
+}
+
 void MainWindow::updateIconActions(Icon *icon)
 {
+    updateClockPreview();
     const bool editable = icon && !icon->isReadOnly();
     // Effects and resizing must not silently turn a vector into a bitmap.
     const bool bitmapTools = editable && (!icon->isXmlDrawableIcon() || icon->isModified());
@@ -2420,6 +2456,8 @@ bool MainWindow::icon_open(QString filename)
 static QString iconExportName(const QString &apkPath, const Icon &icon, const QSize &size)
 {
     QString base = QFileInfo(apkPath).completeBaseName();
+    if (icon.isCalendarDay()) base += "-" + icon.calendarDay().label();
+    if (icon.isCalendarDay() && icon.getEntryRole() == Icon::EntryApplicationRoundIcon) base += "-round";
     if (icon.isDisabledLauncher()) base += "-" + icon.getResourceRef().section('/', -1);
     return QString("%1-%2x%3").arg(base).arg(size.width()).arg(size.height());
 }
@@ -2577,6 +2615,7 @@ void MainWindow::showEffectsDialog()
             icon->restoreEditState(previous);
             drawArea->repaint();
         }
+        updateClockPreview();
     }
 }
 

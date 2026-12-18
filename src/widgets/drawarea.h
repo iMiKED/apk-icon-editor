@@ -75,6 +75,7 @@ public:
 
     /// The displayed icon at its own resolution, without the workspace grid or guides.
     QPixmap previewPixmap() const;
+    void setClockTime(const QTime &time) { clockTime = time; update(); }
 
     /// Returns the current icon.
     Icon *getIcon() const { return icon; }
@@ -97,6 +98,7 @@ private:
     AdaptivePreviewMode adaptivePreviewMode; ///< Normal or themed adaptive icon preview mode.
     MonochromePalette monochromePalette = PaletteAutomatic;
     MonochromeColors customColors;
+    QTime clockTime;
 
     /// Enables or disables the mouse hover widget styling.
     void setAllowHover(bool allow);
