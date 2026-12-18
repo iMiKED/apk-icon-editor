@@ -12,7 +12,7 @@ permissions:
 
 env:
   QT_VERSION: 6.8.3
-  APP_VERSION: 3.0.2
+  APP_VERSION: 3.0.3
 
 jobs:
   desktop:
@@ -86,12 +86,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential debhelper devscripts dh-make qt6-base-dev qt6-tools-dev-tools qt6-image-formats-plugins zlib1g-dev default-jdk-headless zipalign
 
-      - name: Test icon variants and version comparison
+      - name: Test icon variants, APK output and version comparison
         if: matrix.target == 'linux'
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          for project in test_iconvariants test_version; do
+          for project in test_iconvariants test_apkoutput test_version; do
             mkdir -p "$RUNNER_TEMP/$project"
             cd "$RUNNER_TEMP/$project"
             qmake6 "$GITHUB_WORKSPACE/src/tests/$project/$project.pro"

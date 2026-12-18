@@ -116,6 +116,42 @@
 <context>
     <name>Apk::Packer</name>
     <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Another packing operation is still running.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not remove old signature files.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Could not save icon changes.</source>
       <translation type="unfinished"></translation>
     </message>
@@ -691,6 +727,11 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
       <translation type="unfinished"></translation>

@@ -19,7 +19,7 @@ public:
 
     void add(const QString &filepath, const QString &key);
     void applyToAll(const QString &value);
-    bool save() const;
+    bool save(QString *failedPath = nullptr) const;
 
     bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) Q_DECL_OVERRIDE;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const Q_DECL_OVERRIDE;

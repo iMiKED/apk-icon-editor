@@ -55,6 +55,11 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.3
+**Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save. Cancelling or encountering an error leaves the previous file intact and does not start a cloud upload. Correct the problem and pack again without reopening the original APK.
+
+See the [3.0.3 release notes](docs/release-notes/v3.0.3.md).
+
 ## Version 3.0.2
 Previews and PNG exports now show outlined details in standalone vector icons and adaptive layers, even on paths with no visible fill. The renderer respects stroke width, caps, joins, fill rules, opacity, vector tints and path trimming. Fills and strokes can use inline or referenced linear, radial and sweep gradients. Vectors marked `autoMirrored` flip horizontally when opened in a right-to-left layout.
 

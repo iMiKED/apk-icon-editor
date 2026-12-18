@@ -327,9 +327,9 @@ void Apk::File::loadDisabledLaunchers()
     iconsModel.protectSharedForegrounds();
 }
 
-void Apk::File::saveTitles()
+bool Apk::File::saveTitles(QString *failedPath)
 {
-    titlesModel.save();
+    return titlesModel.save(failedPath);
 }
 
 void Apk::File::removeFiles()

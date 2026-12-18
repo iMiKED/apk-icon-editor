@@ -114,7 +114,7 @@ private slots:
     /// \param isSuccess Contains \c false if the APK is packed with warnings.
     /// \param text      Message text.
     /// \param details   Descriptive message text.
-    void apk_packed(Apk::File *apk, bool isSuccess, QString text, QString details);
+    void apk_packed(Apk::File *apk, QString text);
 
     /// Handles the unpacked APK.
     /// \param apk Object representing the unpacked APK.

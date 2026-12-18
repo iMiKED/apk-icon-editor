@@ -12,7 +12,7 @@ public:
     QString getValue() const;
     QString getFilePath() const;
     bool wasModified() const;
-    void save() const;
+    bool save() const;
 
 private:
     QString filename;

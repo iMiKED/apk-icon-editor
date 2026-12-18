@@ -17,7 +17,7 @@ ApkManager::ApkManager(QObject *parent) : QObject(parent)
     packer = new Apk::Packer(this);
     connect(packer, SIGNAL(error(QString, QString)), this, SLOT(catchError(QString, QString)));
     connect(packer, SIGNAL(loading(short, QString)), this, SIGNAL(loading(short, QString)));
-    connect(packer, SIGNAL(packed(Apk::File*, bool, QString, QString)), this, SIGNAL(packed(Apk::File*, bool, QString, QString)));
+    connect(packer, &Apk::Packer::packed, this, &ApkManager::packed);
 }
 
 void ApkManager::unpack(QString filename, QString temp, QString apktool, bool smali)
@@ -33,10 +33,10 @@ void ApkManager::unpack(QString filename, QString temp, QString apktool, bool sm
                      smali);
 }
 
-void ApkManager::pack(Apk::File *apk, QString temp)
+void ApkManager::pack(Apk::File *apk, const QString &temp, const QString &output)
 {
     qDebug() << "\n--- Packing APK ---";
-    qDebug().noquote() << "Output file:" << Path::display(apk->getFilePath());
+    qDebug().noquote() << "Output file:" << Path::display(output);
     qDebug().noquote() << "Contents directory:" << Path::display(apk->getContentsPath());
 
     qDebug() << "Sign:" << apk->getSign();
@@ -54,7 +54,7 @@ void ApkManager::pack(Apk::File *apk, QString temp)
         qDebug() << "Alias Password:" << (!apk->getPassAlias().isEmpty() ? "present;" : "NOT present;");
     }
 
-    packer->pack(apk, temp);
+    packer->pack(apk, temp, output);
 }
 
 void ApkManager::cancel()
@@ -65,6 +65,7 @@ void ApkManager::cancel()
 
 void ApkManager::close()
 {
+    packer->cancel();
     if (apk) {
         delete apk;
         apk = NULL;

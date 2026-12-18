@@ -116,6 +116,42 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>Ошибка на этапе «%1». APK не сохранён. Выберите apksigner в окне «Переупаковка» и повторите попытку.</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>Ошибка на этапе «%1». APK не сохранён.</translation>
+    </message>
+    <message>
+      <source>Another packing operation is still running.</source>
+      <translation>Предыдущая упаковка APK ещё не завершена.</translation>
+    </message>
+    <message>
+      <source>Could not remove old signature files.</source>
+      <translation>Не удалось удалить файлы старой подписи.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Не удалось сохранить строковые ресурсы.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>Сохранение APK...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>Проверка выравнивания APK...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>Проверка подписи APK...</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>На этапе «%1» не удалось получить корректный APK.</translation>
+    </message>
+    <message>
       <source>Could not save icon changes.</source>
       <translation>Не удалось сохранить изменения иконок.</translation>
     </message>
@@ -692,6 +728,12 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Заменить существующий APK?
+%1</translation>
+    </message>
     <message>
       <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
       <translation>Не удалось заменить все слои адаптивной иконки. Проверьте, не используются ли ресурсы сплитов только для чтения.</translation>

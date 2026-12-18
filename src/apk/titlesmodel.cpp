@@ -59,11 +59,12 @@ void TitlesModel::applyToAll(const QString &value)
     emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
 }
 
-bool TitlesModel::save() const
+bool TitlesModel::save(QString *failedPath) const
 {
     foreach (String *title, titles) {
-        if (title->wasModified()) {
-            title->save();
+        if (title->wasModified() && !title->save()) {
+            if (failedPath) *failedPath = title->getFilePath();
+            return false;
         }
     }
     return true;

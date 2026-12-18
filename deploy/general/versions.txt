@@ -1,6 +1,13 @@
 # Version History
 
 
+## 3.0.3
+* Keep the existing APK until Pack APK has finished all requested steps and can replace the file atomically.
+* Verify the final signature with apksigner and check alignment with zipalign when the corresponding options are enabled.
+* Stop on packing, signing, alignment or write errors instead of saving or uploading an incomplete APK. Keep the current file open for retry after failure or cancellation.
+* Confirm overwriting an existing APK when the editor adds the .apk extension.
+
+
 ## 3.0.2
 * Added replacement of standalone XML/vector launcher icons for applications, activities and activity aliases, including round icons.
 * Show standalone XML icons in separate branches and preview the new artwork before replacing it with density-specific PNGs.

@@ -20,7 +20,7 @@ namespace Apk {
         ~File();
 
         bool saveIcons(QString *failedPath = nullptr);
-        void saveTitles();
+        bool saveTitles(QString *failedPath = nullptr);
         void removeFiles();
 
         bool addIcon(Icon::Type type);

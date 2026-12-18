@@ -1741,7 +1741,7 @@ void MainWindow::init_slots()
     connect(apkManager, SIGNAL(loading(short, QString)), loadingDialog, SLOT(setProgress(short, QString)));
     connect(apkManager, SIGNAL(error(QString, QString, QString)), this, SLOT(error(QString, QString, QString)));
     connect(apkManager, SIGNAL(error(QString, QString, QString)), loadingDialog, SLOT(accept()));
-    connect(apkManager, SIGNAL(packed(Apk::File*, bool, QString, QString)), this, SLOT(apk_packed(Apk::File*, bool, QString, QString)));
+    connect(apkManager, &ApkManager::packed, this, &MainWindow::apk_packed);
     connect(apkManager, SIGNAL(unpacked(Apk::File*)), this, SLOT(apk_unpacked(Apk::File*)));
     connect(loadingDialog, SIGNAL(rejected()), apkManager, SLOT(cancel()));
     connect(toolDialog, &ToolDialog::accepted, [=]() { checkReqs(); });
@@ -2167,34 +2167,20 @@ void MainWindow::upload(Cloud *uploader, QString filename)
     loop.exec(); // Block execution until cloud upload is finished.
 }
 
-void MainWindow::apk_packed(Apk::File *apk, bool isSuccess, QString text, QString details)
+void MainWindow::apk_packed(Apk::File *apk, QString text)
 {
     loadingDialog->accept();
     const QString FILENAME = apk->getFilePath();
+    currentPath = QFileInfo(FILENAME).absolutePath();
     setActiveApk(FILENAME);
 
-    const bool UPLOAD_TO_DROPBOX  = checkDropbox->isChecked();
-    const bool UPLOAD_TO_GDRIVE   = checkGDrive->isChecked();
-    const bool UPLOAD_TO_ONEDRIVE = checkOneDrive->isChecked();
-
-    if (isSuccess) {
-        if (checkUpload->isChecked()) {
-            if (UPLOAD_TO_DROPBOX)  upload(dropbox, FILENAME);
-            if (UPLOAD_TO_GDRIVE)   upload(gdrive, FILENAME);
-            if (UPLOAD_TO_ONEDRIVE) upload(onedrive, FILENAME);
-        }
-        uploadDialog->accept();
-        success(NULL, text, details);
+    if (checkUpload->isChecked()) {
+        if (checkDropbox->isChecked()) upload(dropbox, FILENAME);
+        if (checkGDrive->isChecked()) upload(gdrive, FILENAME);
+        if (checkOneDrive->isChecked()) upload(onedrive, FILENAME);
     }
-    else {
-        warning(NULL, text, details);
-        if (checkUpload->isChecked()) {
-            if (UPLOAD_TO_DROPBOX)  upload(dropbox, FILENAME);
-            if (UPLOAD_TO_GDRIVE)   upload(gdrive, FILENAME);
-            if (UPLOAD_TO_ONEDRIVE) upload(onedrive, FILENAME);
-        }
-        uploadDialog->accept();
-    }
+    uploadDialog->accept();
+    success(QString(), text, QString());
 }
 
 void MainWindow::apk_unpacked(Apk::File *apk)
@@ -2497,6 +2483,16 @@ bool MainWindow::apk_save(QString filename)
         }
     }
 
+    // The native dialog only confirms overwriting the name it returned.
+    if (!filename.endsWith(".apk", Qt::CaseInsensitive)) {
+        filename += ".apk";
+        if (QFileInfo::exists(filename) && QMessageBox::question(this, tr("Pack APK"),
+                tr("Replace the existing APK?\n%1").arg(Path::display(filename)),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+            return false;
+        }
+    }
+
     // Fetch KeyStore properties:
 
     QString alias = Settings::get_alias();
@@ -2504,25 +2500,26 @@ bool MainWindow::apk_save(QString filename)
     QString pass_alias = Settings::get_alias_pass();
 
     const bool USING_KEYSTORE = Settings::get_use_keystore();
-    if (USING_KEYSTORE) {
+    if (Settings::get_sign() && USING_KEYSTORE) {
         const QPixmap PIXMAP_KEY(":/gfx/actions/key.png");
         if (pass_store.isEmpty()) {
             pass_store = Dialogs::getPassword(tr("Enter the KeyStore password:"), "", PIXMAP_KEY, this);
+            if (pass_store.isEmpty()) return false;
         }
         if (alias.isEmpty()) {
             alias = Dialogs::getString(tr("Enter the alias:"), "", PIXMAP_KEY, this);
+            if (alias.isEmpty()) return false;
         }
         if (pass_alias.isEmpty()) {
             pass_alias = Dialogs::getPassword(tr("Enter the alias password:"), "", PIXMAP_KEY, this);
+            if (pass_alias.isEmpty()) return false;
         }
     }
 
     // Saving APK:
 
-    currentPath = QFileInfo(filename).absolutePath();
     loadingDialog->setProgress(0);
 
-    apk->setFilePath(filename);
     apk->setApktool(Settings::get_apktool());
     apk->setSmali(Settings::get_smali());
     apk->setSign(Settings::get_sign());
@@ -2532,7 +2529,7 @@ bool MainWindow::apk_save(QString filename)
     apk->setFileKeystore(Settings::get_keystore(), alias, pass_store, pass_alias);
     apk->setKeystore(USING_KEYSTORE);
 
-    apkManager->pack(apk, Settings::get_temp() + "/apk-icon-editor-reborn/");
+    apkManager->pack(apk, Settings::get_temp() + "/apk-icon-editor-reborn/", filename);
     return true;
 }
 
