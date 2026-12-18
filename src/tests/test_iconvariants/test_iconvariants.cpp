@@ -102,7 +102,7 @@ class TestIconVariants : public QObject
         const QByteArray xml = "<vector xmlns:android='http://schemas.android.com/apk/res/android' xmlns:aapt='http://schemas.android.com/aapt' "
                                "android:viewportWidth='48' android:viewportHeight='48' " + attrs + ">" + paths + "</vector>";
         if (!doc.setContent(xml)) return {};
-        return AndroidVectorRenderer::render(resolver, doc.documentElement(), QSize(48, 48)).toImage();
+        return AndroidVectorRenderer::render(resolver, doc.documentElement(), QSize(48, 48));
     }
 
 private slots:
@@ -1658,7 +1658,7 @@ private slots:
             if (icon->getEntryRole() == Icon::EntryApplicationIcon && icon->getType() == Icon::Xxxhdpi) app = icon;
         }
         QVERIFY(app);
-        QCOMPARE(app->getPixmap().toImage(), rendered.pixmap.toImage());
+        QCOMPARE(app->getPixmap().toImage(), QPixmap::fromImage(rendered.image).toImage());
         const auto legacy = apk.iconsModel.legacyAlternatives(app);
         QCOMPARE(legacy.size(), 5);
         QVERIFY(app->getPixmap().toImage() != legacy.last()->getPixmap().toImage());

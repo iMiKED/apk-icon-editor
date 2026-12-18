@@ -2,7 +2,8 @@
 #define APKUNPACKER_H
 
 #include "apkfile.h"
-#include <QProcess>
+#include <QThread>
+#include <functional>
 
 namespace Apk {
 
@@ -12,14 +13,22 @@ namespace Apk {
 
     public:
         explicit Unpacker(QObject *parent = 0);
-        void unpack(QString filepath, QString destination, QString apktoolPath, QString frameworks, bool smali);
+        ~Unpacker() override;
+        void unpack(QString filepath, QString destination, QString apktoolPath, QString frameworks, bool smali,
+                    bool disabled = false);
+        void loadDisabled(Apk::File *file);
         void cancel();
 
     private:
-        QProcess *apktool;
+        void schedule(std::function<void()> work, std::function<void()> complete);
+        void report(quint64 id, short progress, const QString &message);
+        QThread *active = nullptr;
+        std::function<void()> pending;
+        quint64 generation = 0;
 
     signals:
         void unpacked(Apk::File *apk) const;
+        void disabledLoaded() const;
         void loading(short percentage, QString text = QString()) const;
         void error(QString message, QString details = QString()) const;
     };

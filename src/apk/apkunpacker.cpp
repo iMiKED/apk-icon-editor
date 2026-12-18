@@ -1,7 +1,11 @@
 #include "apkunpacker.h"
 #include "manifest.h"
 #include "globals.h"
-#include <QApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QGuiApplication>
+#include <QProcess>
+#include <QTimer>
 #include <QDir>
 #include <QDomDocument>
 #include <QDirIterator>
@@ -37,24 +41,12 @@ static QString attributeValue(const QDomElement &element, const QString &name)
     return attr.isNull() ? QString() : attr.value();
 }
 
-static QString manifestAttribute(const QString &manifestPath, const QString &name)
+static QDomElement readManifest(const QString &root)
 {
-    QFile file(manifestPath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return QString();
-    }
-
+    QFile file(root + "/AndroidManifest.xml");
     QDomDocument doc;
-    if (!doc.setContent(file.readAll())) {
-        return QString();
-    }
-
-    const QDomElement manifest = doc.firstChildElement("manifest");
-    if (manifest.isNull()) {
-        return QString();
-    }
-
-    return attributeValue(manifest, name);
+    if (!file.open(QIODevice::ReadOnly) || !doc.setContent(&file)) return {};
+    return doc.firstChildElement("manifest");
 }
 
 static bool isTruthyManifestValue(const QString &value)
@@ -77,15 +69,11 @@ static QStringList xmlResourcePaths(const QString &baseContentsPath, const QStri
 
     QStringList result;
     const QString resPath = QDir::cleanPath(baseContentsPath + "/res");
-    QDirIterator it(resPath, QStringList() << (name + ".xml"), QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        it.next();
-        const QString dirName = QFileInfo(it.fileInfo().dir().path()).fileName();
-        if (dirName == "xml" || dirName.startsWith("xml-")) {
-            result << QDir::cleanPath(it.filePath());
-        }
+    QDirIterator dirs(resPath, {"xml", "xml-*"}, QDir::Dirs | QDir::NoDotAndDotDot);
+    while (dirs.hasNext()) {
+        const QString path = dirs.next() + "/" + name + ".xml";
+        if (QFileInfo::exists(path)) result << path;
     }
-    result.removeDuplicates();
     return result;
 }
 
@@ -128,23 +116,8 @@ static bool splitsMetadataDeclaresNamedSplits(const QString &baseContentsPath, c
     return false;
 }
 
-static bool manifestRequestsSplitResources(const QString &manifestPath, const QString &baseContentsPath)
+static bool manifestRequestsSplitResources(const QDomElement &manifest, const QString &baseContentsPath)
 {
-    QFile file(manifestPath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return false;
-    }
-
-    QDomDocument doc;
-    if (!doc.setContent(file.readAll())) {
-        return false;
-    }
-
-    const QDomElement manifest = doc.firstChildElement("manifest");
-    if (manifest.isNull()) {
-        return false;
-    }
-
     if (!attributeValue(manifest, "requiredSplitTypes").isEmpty()
         || !attributeValue(manifest, "splitTypes").isEmpty()
         || isTruthyManifestValue(attributeValue(manifest, "isSplitRequired"))
@@ -189,39 +162,75 @@ static QString safeDirectoryName(const QString &fileName)
     return result.isEmpty() ? "split" : result;
 }
 
-static bool unpackSplitApk(const QString &filepath, const QString &destination, const QString &apktoolPath, const QString &frameworks)
+static bool interrupted()
 {
-    QDir(destination).removeRecursively();
+    return QThread::currentThread()->isInterruptionRequested();
+}
 
-    QStringList args;
-    args << "-jar";
-    args << apktoolPath;
-    args << "d" << filepath;
-    args << "-f";
-    args << "--res-resolve-mode" << "greedy";
-    args << "-s";
-    args << "-o" << destination;
-    args << "-p" << frameworks;
+struct DecodeJob {
+    QString input;
+    QString destination;
+    bool success = false;
+    bool failedToStart = false;
+    QString error;
+};
 
-    QProcess process;
-    process.start("java", args);
-    if (!process.waitForStarted(30000)) {
-        qDebug().noquote() << "Split APK decode failed to start:" << QDir::toNativeSeparators(filepath);
-        return false;
-    }
-    if (!process.waitForFinished(-1)) {
-        qDebug().noquote() << "Split APK decode did not finish:" << QDir::toNativeSeparators(filepath);
-        return false;
-    }
-    if (process.exitCode() != 0) {
-        const QString errorText = QString::fromUtf8(process.readAllStandardError()).replace("\r\n", "\n").trimmed();
-        qDebug().noquote() << "Split APK decode skipped:" << QDir::toNativeSeparators(filepath);
-        if (!errorText.isEmpty()) {
-            qDebug().noquote() << errorText;
+// Runs entirely in the loader thread. Keep process ownership here so a new
+// decode cannot reuse the same directory while a cancelled Java process exits.
+static void decode(QList<DecodeJob> &jobs, const QString &java, const QString &apktool, const QString &frameworks,
+                   bool smali, const std::function<void(int)> &progress = {})
+{
+    QEventLoop loop;
+    QTimer cancellation;
+    qsizetype next = 0;
+    int completed = 0;
+    QList<QProcess *> running;
+    std::function<void()> launch;
+    launch = [&]() {
+        while (!interrupted() && next < jobs.size() && running.size() < 2) {
+            const auto index = next++;
+            auto *process = new QProcess(&loop);
+            running.append(process);
+            auto done = [&, process, index](bool success) {
+                if (!running.removeOne(process)) return;
+                auto &job = jobs[index];
+                job.success = success;
+                if (!success) {
+                    job.error = QString::fromUtf8(process->readAllStandardError()).trimmed();
+                    if (job.error.isEmpty()) job.error = process->errorString();
+                }
+                process->deleteLater();
+                ++completed;
+                if (!interrupted() && progress) progress(completed);
+                if (running.isEmpty() && (interrupted() || next == jobs.size())) loop.quit();
+                else QTimer::singleShot(0, &loop, launch);
+            };
+            QObject::connect(process, &QProcess::finished, &loop, [done](int code, QProcess::ExitStatus status) {
+                done(status == QProcess::NormalExit && code == 0);
+            });
+            QObject::connect(process, &QProcess::errorOccurred, &loop, [&, index, done](QProcess::ProcessError reason) {
+                if (reason == QProcess::FailedToStart) {
+                    jobs[index].failedToStart = true;
+                    done(false);
+                }
+            });
+            process->setStandardOutputFile(QProcess::nullDevice());
+            QStringList args{"-jar", apktool, "d", jobs[index].input, "-f", "--res-resolve-mode", "greedy"};
+            if (!smali) args << "-s";
+            args << "-o" << jobs[index].destination << "-p" << frameworks;
+            process->start(java, args);
         }
-        return false;
-    }
-    return true;
+        if (running.isEmpty()) loop.quit();
+    };
+    QObject::connect(&cancellation, &QTimer::timeout, &loop, [&]() {
+        if (!interrupted()) return;
+        const auto processes = running;
+        for (auto *process : processes) process->kill();
+        if (running.isEmpty()) loop.quit();
+    });
+    cancellation.start(40);
+    QTimer::singleShot(0, &loop, launch);
+    loop.exec();
 }
 
 static bool isLikelySplitApkName(const QString &fileName)
@@ -236,77 +245,57 @@ static bool isLikelySplitApkName(const QString &fileName)
            || baseName.endsWith("_split");
 }
 
-static QStringList unpackCompatibleSplits(const QString &baseApkPath, const QString &baseContentsPath, const QString &apktoolPath, const QString &frameworks)
+static QStringList unpackCompatibleSplits(const QString &baseApkPath, const QString &baseContentsPath,
+                                           const QString &java, const QString &apktoolPath, const QString &frameworks,
+                                           const std::function<void(int, int)> &progress)
 {
-    QStringList result;
-    const QString basePackage = manifestAttribute(QDir::cleanPath(baseContentsPath + "/AndroidManifest.xml"), "package");
-    if (basePackage.isEmpty()) {
-        return result;
-    }
-
-    if (!manifestRequestsSplitResources(QDir::cleanPath(baseContentsPath + "/AndroidManifest.xml"), baseContentsPath)) {
-        qDebug().noquote() << "Split APK check skipped: base manifest does not declare split resource metadata.";
-        return result;
+    const auto manifest = readManifest(baseContentsPath);
+    const QString basePackage = attributeValue(manifest, "package");
+    if (basePackage.isEmpty() || !manifestRequestsSplitResources(manifest, baseContentsPath)) {
+        qDebug() << "Split APK check skipped: base manifest does not declare split resource metadata.";
+        return {};
     }
 
     const QFileInfo baseInfo(baseApkPath);
-    QDir dir(baseInfo.dir());
-    const QFileInfoList candidates = dir.entryInfoList(QStringList() << "*.apk", QDir::Files, QDir::Name);
-    if (candidates.count() <= 1) {
-        return result;
+    const QString base = baseInfo.canonicalFilePath();
+    const auto siblings = baseInfo.dir().entryInfoList({"*.apk"}, QDir::Files, QDir::Name);
+    const QString splitsRoot = baseContentsPath + "/_splits";
+    QSet<QString> names;
+    QList<DecodeJob> jobs;
+    for (const auto &candidate : siblings) {
+        if (interrupted()) return {};
+        if (!isLikelySplitApkName(candidate.fileName()) || candidate.canonicalFilePath() == base) continue;
+        const auto baseName = safeDirectoryName(candidate.fileName());
+        QString name = baseName;
+        for (int n = 1; names.contains(name.toCaseFolded()); ++n) name = baseName + "_" + QString::number(n);
+        names.insert(name.toCaseFolded());
+        const QString path = splitsRoot + "/" + name;
+        jobs.append(DecodeJob{candidate.filePath(), path});
     }
-
-    QFileInfoList splitCandidates;
-    foreach (const QFileInfo &candidate, candidates) {
-        if (candidate.canonicalFilePath() == baseInfo.canonicalFilePath()) {
-            continue;
-        }
-        if (isLikelySplitApkName(candidate.fileName())) {
-            splitCandidates << candidate;
-        }
+    if (jobs.isEmpty()) {
+        qDebug() << "Split APK check skipped: no split-like sibling APK filenames found.";
+        return {};
     }
-    if (splitCandidates.isEmpty()) {
-        qDebug().noquote() << "Split APK check skipped: no split-like sibling APK filenames found.";
-        return result;
-    }
-
-    const QString splitsRoot = QDir::cleanPath(baseContentsPath + "/_splits");
     QDir().mkpath(splitsRoot);
-    int checked = 0;
-    int skipped = 0;
-    foreach (const QFileInfo &candidate, splitCandidates) {
-        ++checked;
-        const QString splitDir = QDir::cleanPath(splitsRoot + "/" + safeDirectoryName(candidate.fileName()));
-        qDebug().noquote() << "Checking sibling APK as possible split:" << QDir::toNativeSeparators(candidate.filePath());
-        if (!unpackSplitApk(candidate.filePath(), splitDir, apktoolPath, frameworks)) {
-            QDir(splitDir).removeRecursively();
-            ++skipped;
+    progress(0, jobs.size());
+    decode(jobs, java, apktoolPath, frameworks, false, [&](int count) { progress(count, jobs.size()); });
+
+    // Keep deterministic resource precedence regardless of completion order.
+    QStringList result;
+    for (const auto &job : std::as_const(jobs)) {
+        if (interrupted()) return {};
+        const auto split = job.success ? readManifest(job.destination) : QDomElement();
+        const QString name = attributeValue(split, "split");
+        if (name.isEmpty() || attributeValue(split, "package") != basePackage) {
+            qDebug().noquote() << "Skipping incompatible split APK:" << Path::display(job.input) << job.error;
+            QDir(job.destination).removeRecursively();
             continue;
         }
-
-        const QString manifestPath = QDir::cleanPath(splitDir + "/AndroidManifest.xml");
-        const QString splitPackage = manifestAttribute(manifestPath, "package");
-        const QString splitName = manifestAttribute(manifestPath, "split");
-        if (splitPackage != basePackage || splitName.isEmpty()) {
-            qDebug().noquote() << "Skipping sibling APK because it is not a compatible split:" << QDir::toNativeSeparators(candidate.filePath());
-            QDir(splitDir).removeRecursively();
-            ++skipped;
-            continue;
-        }
-
-        qDebug().noquote() << QString("Detected split APK: %1 (%2)")
-                              .arg(splitName, QDir::toNativeSeparators(candidate.filePath()));
-        result << splitDir;
+        qDebug().noquote() << "Detected split APK:" << name << Path::display(job.input);
+        result << job.destination;
     }
-    if (checked > 0) {
-        qDebug().noquote() << QString("Split APK summary: %1 checked, %2 compatible, %3 skipped")
-                              .arg(checked)
-                              .arg(result.count())
-                              .arg(skipped);
-    }
-    if (!result.isEmpty()) {
-        qDebug().noquote() << QString("Loaded %1 read-only split APK resource roots").arg(result.count());
-    }
+    qDebug().noquote() << QString("Split APK summary: %1 checked, %2 compatible, %3 skipped")
+                          .arg(jobs.size()).arg(result.size()).arg(jobs.size() - result.size());
     return result;
 }
 
@@ -314,81 +303,117 @@ static QStringList unpackCompatibleSplits(const QString &baseApkPath, const QStr
 
 Unpacker::Unpacker(QObject *parent) : QObject(parent)
 {
-    apktool = new QProcess(this);
-    apktool->kill();
 }
 
-void Unpacker::unpack(QString filepath, QString destination, QString apktoolPath, QString frameworks, bool smali)
+Unpacker::~Unpacker()
 {
-    destination = QDir::fromNativeSeparators(destination);
-    apktool->disconnect();
-
-    // Clear temporary directory;
-
-//    emit loading(20, tr("Unpacking APK..."));
-//    QDir(destination).removeRecursively();
-
-    // Unpack APK:
-
-    emit loading(50, tr("Unpacking APK..."));
-    QStringList args;
-    args << "-jar";
-    args << apktoolPath;
-    args << "d" << filepath;
-    args << "-f";
-    args << "--res-resolve-mode" << "greedy";
-    if (!smali) { args << "-s"; }
-    args << "-o" << destination;
-    args << "-p" << frameworks;
-
-    connect(apktool, static_cast<void(QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), [=](int code, QProcess::ExitStatus) {
-        const int QPROCESS_KILL_CODE = 62097;
-        switch (code) {
-            case 0: {
-                emit loading(70, tr("Reading AndroidManifest.xml..."));
-                emit loading(72, tr("Checking split APK resources..."));
-                const QStringList splitContentsPaths = unpackCompatibleSplits(filepath, destination, apktoolPath, frameworks);
-                emit loading(84, tr("Building icon list..."));
-                QApplication::processEvents();
-                Apk::File *apk = new Apk::File(destination, splitContentsPaths);
-                apk->setFilePath(filepath);
-                qDebug() << "Done.\n";
-                emit loading(100, tr("APK successfully loaded"));
-                emit unpacked(apk);
-                break;
-            }
-#ifdef Q_OS_OSX
-            case 9:
-#endif
-            case QPROCESS_KILL_CODE:
-                qDebug() << "Unpacking cancelled by user.";
-                break;
-            default: {
-                const QString errorText = apktool->readAllStandardError().replace("\r\n", "\n");
-                qDebug() << errorText;
-                emit error(Apk::ERROR.arg("Apktool"), errorText);
-                break;
-            }
-        }
-    });
-
-    connect(apktool, static_cast<void(QProcess::*)(QProcess::ProcessError)>(&QProcess::errorOccurred), [=](QProcess::ProcessError processError) {
-        if (processError == QProcess::FailedToStart) {
-            if (isJavaInstalled()) {
-                const QString errorText = apktool->errorString();
-                qDebug() << "Error starting Apktool";
-                qDebug() << "Error:" << errorText;
-                emit error(Apk::ERRORSTART.arg("Apktool"), errorText);
-            } else {
-                emit error(Apk::NOJAVA + "<br>" + Apk::GETJAVA);
-            }
-        }
-    });
-
-    apktool->start("java", args);
+    cancel();
+    if (active) {
+        active->wait();
+        delete active;
+    }
 }
 
 void Unpacker::cancel()
 {
-    apktool->kill();
+    ++generation;
+    pending = {};
+    if (active) active->requestInterruption();
+}
+
+void Unpacker::schedule(std::function<void()> work, std::function<void()> complete)
+{
+    const quint64 id = generation;
+    auto start = [this, id, work, complete]() {
+        active = QThread::create(work);
+        active->setParent(this);
+        connect(active, &QThread::finished, this, [this, id, complete]() {
+            active->deleteLater();
+            active = nullptr;
+            if (id == generation) complete();
+            else if (pending) {
+                auto next = std::move(pending);
+                pending = {};
+                next();
+            }
+        });
+        active->start();
+    };
+    if (active) pending = start;
+    else start();
+}
+
+void Unpacker::report(quint64 id, short progress, const QString &message)
+{
+    QMetaObject::invokeMethod(this, [this, id, progress, message]() {
+        if (id == generation) emit loading(progress, message);
+    }, Qt::QueuedConnection);
+}
+
+void Unpacker::unpack(QString filepath, QString destination, QString apktoolPath, QString frameworks,
+                      bool smali, bool disabled)
+{
+    cancel();
+    const quint64 id = generation;
+    destination = QDir::cleanPath(QDir::fromNativeSeparators(destination));
+    const auto direction = QGuiApplication::layoutDirection();
+    struct Result {
+        File::Prepared data;
+        QString message;
+        QString error;
+    };
+    const auto result = std::make_shared<Result>();
+    emit loading(50, tr("Unpacking APK..."));
+    if (id != generation) return;
+    schedule([=]() {
+        QElapsedTimer timer;
+        timer.start();
+        const auto java = getJavaPath(JRE);
+        if (java.isEmpty()) {
+            result->message = Apk::NOJAVA + "<br>" + Apk::GETJAVA;
+            return;
+        }
+        QList<DecodeJob> jobs{{filepath, destination}};
+        decode(jobs, java, apktoolPath, frameworks, smali);
+        if (interrupted()) return;
+        if (!jobs.first().success) {
+            result->message = (jobs.first().failedToStart ? Apk::ERRORSTART : Apk::ERROR).arg("Apktool");
+            result->error = jobs.first().error;
+            return;
+        }
+        qDebug() << "APK load: base decode (ms):" << timer.restart();
+        report(id, 70, tr("Reading AndroidManifest.xml..."));
+        const auto splits = unpackCompatibleSplits(filepath, destination, java, apktoolPath, frameworks,
+            [this, id](int n, int total) {
+                report(id, 72 + 11 * n / total, tr("Checking split APK resources...") + QString(" (%1/%2)").arg(n).arg(total));
+            });
+        if (interrupted()) return;
+        qDebug() << "APK load: split check (ms):" << timer.restart();
+        report(id, 84, tr("Building icon list..."));
+        result->data = File::prepare(destination, splits, direction, disabled);
+    }, [=]() {
+        if (!result->data) {
+            qWarning().noquote() << "Apktool:" << result->error;
+            emit error(result->message, result->error);
+            return;
+        }
+        QElapsedTimer timer;
+        timer.start();
+        auto file = std::make_unique<File>(result->data);
+        file->setFilePath(filepath);
+        qDebug() << "APK load: GUI models (ms):" << timer.elapsed();
+        emit loading(100, tr("APK successfully loaded"));
+        if (id == generation) emit unpacked(file.release());
+    });
+}
+
+void Unpacker::loadDisabled(Apk::File *file)
+{
+    const auto request = file->disabledRequest();
+    if (!request) return;
+    cancel();
+    schedule([request]() { File::prepareDisabled(request); }, [this, file, request]() {
+        file->applyDisabled(request);
+        emit disabledLoaded();
+    });
 }

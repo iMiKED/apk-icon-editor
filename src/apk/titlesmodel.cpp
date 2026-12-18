@@ -1,54 +1,19 @@
 #include "titlesmodel.h"
-#include <QFile>
-#include <QTextStream>
-#include <QDirIterator>
-#include <QRegularExpression>
 #include <QCoreApplication>
-#include <QDebug>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-#include <QStringConverter>
-#endif
+#include <QFileInfo>
+#include <QLocale>
+#include <QRegularExpression>
 
 TitlesModel::~TitlesModel()
 {
     qDeleteAll(titles);
 }
 
-void TitlesModel::add(const QString &filepath, const QString &key)
+void TitlesModel::add(const QString &filepath, const QString &key, const QString &value)
 {
-    if (key.isEmpty()) {
-        return;
-    }
-    QFile xml(filepath);
-    if (xml.open(QFile::ReadOnly | QFile::Text)) {
-        QTextStream stream(&xml);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-        stream.setEncoding(QStringConverter::Utf8);
-#else
-        stream.setCodec("UTF-8");
-#endif
-        QDomDocument xmlDocument;
-        xmlDocument.setContent(stream.readAll());
-
-        // Iterate through child elements:
-
-        QDomNodeList xmlNodes = xmlDocument.firstChildElement("resources").childNodes();
-        for (int i = 0; i < xmlNodes.count(); ++i) {
-            QDomElement xmlNode = xmlNodes.at(i).toElement();
-            if (Q_LIKELY(!xmlNode.isNull())) {
-
-                // Find application label nodes:
-
-                if (xmlNode.nodeName() == "string" && xmlNode.attribute("name") == key) {
-                    beginInsertRows(QModelIndex(), rowCount(), rowCount());
-                        titles.append(new String(filepath, xmlNode));
-                    endInsertRows();
-                }
-            } else {
-                qWarning() << "CRITICAL: Element \"resources\" contains non-element child nodes";
-            }
-        }
-    }
+    beginInsertRows(QModelIndex(), rowCount(), rowCount());
+    titles.append(new String(filepath, key, value));
+    endInsertRows();
 }
 
 void TitlesModel::applyToAll(const QString &value)

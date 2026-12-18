@@ -6,6 +6,9 @@
 * Verify the final signature with apksigner and check alignment with zipalign when the corresponding options are enabled.
 * Stop on packing, signing, alignment or write errors instead of saving or uploading an incomplete APK. Keep the current file open for retry after failure or cancellation.
 * Confirm overwriting an existing APK when the editor adds the .apk extension.
+* Open APKs and render icon previews in the background so the window stays responsive during loading.
+* Check up to two split APKs at a time and show the number processed. Cancel loading and open another APK without waiting for the old results.
+* Reuse the current APK's resource index, XML and bitmaps when loading disabled launcher icons. Keep the current selection if loading is cancelled.
 
 
 ## 3.0.2

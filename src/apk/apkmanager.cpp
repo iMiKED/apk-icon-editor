@@ -11,8 +11,9 @@ ApkManager::ApkManager(QObject *parent) : QObject(parent)
     unpacker = new Apk::Unpacker(this);
     connect(unpacker, SIGNAL(error(QString, QString)), this, SLOT(catchError(QString, QString)));
     connect(unpacker, SIGNAL(loading(short, QString)), this, SIGNAL(loading(short, QString)));
-    connect(unpacker, SIGNAL(unpacked(Apk::File*)), this, SIGNAL(unpacked(Apk::File*)));
     connect(unpacker, SIGNAL(unpacked(Apk::File*)), this, SLOT(catchApk(Apk::File*)));
+    connect(unpacker, &Apk::Unpacker::unpacked, this, &ApkManager::unpacked);
+    connect(unpacker, &Apk::Unpacker::disabledLoaded, this, &ApkManager::disabledLoaded);
 
     packer = new Apk::Packer(this);
     connect(packer, SIGNAL(error(QString, QString)), this, SLOT(catchError(QString, QString)));
@@ -20,7 +21,7 @@ ApkManager::ApkManager(QObject *parent) : QObject(parent)
     connect(packer, &Apk::Packer::packed, this, &ApkManager::packed);
 }
 
-void ApkManager::unpack(QString filename, QString temp, QString apktool, bool smali)
+void ApkManager::unpack(QString filename, QString temp, QString apktool, bool smali, bool disabled)
 {
     const QString tempPath = QDir::cleanPath(QDir::fromNativeSeparators(temp));
 
@@ -30,7 +31,12 @@ void ApkManager::unpack(QString filename, QString temp, QString apktool, bool sm
                      QDir::cleanPath(tempPath + "/apk"),
                      apktool,
                      QDir::cleanPath(tempPath + "/framework"),
-                     smali);
+                     smali, disabled);
+}
+
+void ApkManager::loadDisabled()
+{
+    if (apk) unpacker->loadDisabled(apk);
 }
 
 void ApkManager::pack(Apk::File *apk, const QString &temp, const QString &output)
@@ -65,6 +71,7 @@ void ApkManager::cancel()
 
 void ApkManager::close()
 {
+    unpacker->cancel();
     packer->cancel();
     if (apk) {
         delete apk;
@@ -74,7 +81,7 @@ void ApkManager::close()
 
 void ApkManager::catchApk(Apk::File *apk)
 {
-    close();
+    delete this->apk;
     this->apk = apk;
 }
 
@@ -85,7 +92,10 @@ void ApkManager::catchError(QString message, QString details)
 
 ApkManager::~ApkManager()
 {
+    delete unpacker;
+    delete packer;
     if (apk) {
         apk->removeFiles();
+        delete apk;
     }
 }

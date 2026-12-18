@@ -4,6 +4,8 @@
 #include "icon.h"
 #include "resourceref.h"
 #include <QColor>
+#include <QCache>
+#include <QDomElement>
 #include <QFileInfo>
 #include <QHash>
 #include <QMap>
@@ -44,7 +46,14 @@ public:
         QString filePath;
     };
 
-    explicit ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths = QStringList());
+    explicit ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths = {},
+                              const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto);
+
+    QDomElement xmlRoot(const QString &path) const;
+    QImage image(const QString &path) const;
+    Qt::LayoutDirection layoutDirection() const;
+    const QList<QPair<QString, QString>> &titles() const { return appTitles; }
+    const QStringList &baseBitmaps() const { return bitmaps; }
 
     QList<Candidate> candidates(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     QList<Candidate> bitmapCandidatesByName(const QString &name) const;
@@ -62,10 +71,10 @@ public:
     static QString qualifierForType(Icon::Type type);
 
 private:
-    void loadValues();
+    void indexResources(const QString &labelKey);
     void trackResource(const QString &path) const;
     void loadResourceTableAliases();
-    void parseValuesFile(const QString &filePath);
+    void parseValuesFile(const QString &filePath, const QString &labelKey);
     QList<Candidate> fileCandidates(const ResourceRef &ref) const;
     QList<ColorCandidate> colorCandidates(const ResourceRef &ref) const;
     QList<AliasCandidate> aliasCandidates(const ResourceRef &ref) const;
@@ -81,6 +90,12 @@ private:
 
     QString contentsPath;
     QStringList contentsPaths;
+    Qt::LayoutDirection direction;
+    QList<QPair<QString, QString>> appTitles;
+    QStringList bitmaps;
+    QHash<QString, QStringList> paths;
+    mutable QCache<QString, QImage> images{32 * 1024};
+    mutable QCache<QString, QDomDocument> documents{128};
     QMap<QString, QList<ColorCandidate> > colors;
     QMap<QString, QList<AliasCandidate> > aliases;
     QMap<QString, QList<Candidate> > tableFiles;

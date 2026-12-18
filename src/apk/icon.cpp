@@ -15,6 +15,12 @@ static QString drawableRef(const QString &path)
 }
 
 Icon::Icon(QString filename, Type type, Scope scope, EntryRole entryRole)
+    : Icon(filename, QImage(filename), {}, type, scope, entryRole)
+{
+}
+
+Icon::Icon(QString filename, const QImage &image, const LegacyIconDescriptor &descriptor, Type type, Scope scope, EntryRole entryRole)
+    : filePath(filename), legacyDescriptor(descriptor)
 {
     this->type = type;
     this->scope = scope;
@@ -53,11 +59,12 @@ Icon::Icon(QString filename, Type type, Scope scope, EntryRole entryRole)
         }
     }
 
-    load(filename);
+    originalPixmap = QPixmap::fromImage(image);
+    revert();
 }
 
 Icon::Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, Type type, Scope scope, EntryRole entryRole)
-    : Icon(filename, type, scope, entryRole)
+    : Icon(filename, QImage(), {}, type, scope, entryRole)
 {
     qualifiers.clear();
     QString dpi;
@@ -515,7 +522,7 @@ QPixmap Icon::getThemedPixmap() const
 {
     return adaptiveDescriptor.monochromePreview.isNull()
             ? getPixmap()
-            : adaptiveDescriptor.monochromePreview;
+            : QPixmap::fromImage(adaptiveDescriptor.monochromePreview);
 }
 
 bool Icon::hasThemedPixmap() const

@@ -5,13 +5,13 @@
 #include <QBrush>
 #include <QDomElement>
 #include <QPainterPath>
-#include <QPixmap>
+#include <QImage>
 
 class AndroidVectorRenderer
 {
 public:
-    static QPixmap render(const ResourceResolver &resolver, const QString &filePath, const QSize &size);
-    static QPixmap render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size);
+    static QImage render(const ResourceResolver &resolver, const QString &filePath, const QSize &size);
+    static QImage render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size);
 
 private:
     struct Parser {

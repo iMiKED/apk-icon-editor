@@ -1,25 +1,11 @@
 #include "adaptiveicon.h"
 #include "androidvectorrenderer.h"
 #include <QDomDocument>
-#include <QFile>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPen>
 #include <QRegularExpression>
-#include <QTextStream>
 #include <QDebug>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-#include <QStringConverter>
-#endif
-
-static void setUtf8Encoding(QTextStream &stream)
-{
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    stream.setEncoding(QStringConverter::Utf8);
-#else
-    stream.setCodec("UTF-8");
-#endif
-}
 
 static QSize scaledSize(const QSize &size, int scale)
 {
@@ -28,20 +14,20 @@ static QSize scaledSize(const QSize &size, int scale)
 
 static const int previewOversample = 2;
 
-static QPixmap tintPixmap(const QPixmap &source, const QColor &color)
+static QImage tintImage(const QImage &source, const QColor &color)
 {
     if (source.isNull() || !color.isValid()) {
-        return QPixmap();
+        return QImage();
     }
 
     QImage canvas(source.size(), QImage::Format_ARGB32_Premultiplied);
     canvas.fill(Qt::transparent);
     QPainter painter(&canvas);
-    painter.drawPixmap(0, 0, source);
+    painter.drawImage(0, 0, source);
     painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
     painter.fillRect(canvas.rect(), color);
     painter.end();
-    return QPixmap::fromImage(canvas);
+    return canvas;
 }
 
 static QRectF themedLayerRect(const QSize &size)
@@ -52,10 +38,10 @@ static QRectF themedLayerRect(const QSize &size)
     return QRectF(-insetX, -insetY, size.width() + insetX * 2.0, size.height() + insetY * 2.0);
 }
 
-static QPixmap themedPreview(const ResourceResolver::Value &monochrome, const QPixmap &monochromeOverride, const QSize &renderSize, const QSize &finalSize)
+static QImage themedPreview(const ResourceResolver &resolver, const ResourceResolver::Value &monochrome, const QImage &monochromeOverride, const QSize &renderSize, const QSize &finalSize)
 {
     if (!monochrome.found && monochromeOverride.isNull()) {
-        return QPixmap();
+        return QImage();
     }
 
     QImage maskCanvas(renderSize, QImage::Format_ARGB32_Premultiplied);
@@ -63,17 +49,17 @@ static QPixmap themedPreview(const ResourceResolver::Value &monochrome, const QP
     QPainter maskPainter(&maskCanvas);
     maskPainter.setRenderHint(QPainter::SmoothPixmapTransform);
     const QRectF layerRect = themedLayerRect(renderSize);
-    QPixmap layer = monochromeOverride.isNull() ? QPixmap(monochrome.filePath) : monochromeOverride;
+    const QImage layer = monochromeOverride.isNull() ? resolver.image(monochrome.filePath) : monochromeOverride;
     if (!layer.isNull()) {
-        maskPainter.drawPixmap(layerRect, layer, layer.rect());
+        maskPainter.drawImage(layerRect, layer, layer.rect());
     } else if (monochrome.color.isValid()) {
         maskPainter.fillRect(maskCanvas.rect(), monochrome.color);
     }
     maskPainter.end();
 
-    QPixmap mask = QPixmap::fromImage(maskCanvas);
+    QImage mask = maskCanvas;
     if (mask.isNull()) {
-        return QPixmap();
+        return QImage();
     }
     if (renderSize != finalSize) {
         mask = mask.scaled(finalSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
@@ -85,12 +71,12 @@ static QPixmap themedPreview(const ResourceResolver::Value &monochrome, const QP
     canvas.fill(background);
     QPainter painter(&canvas);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    const QPixmap tinted = tintPixmap(mask, foreground);
+    const QImage tinted = tintImage(mask, foreground);
     if (!tinted.isNull()) {
-        painter.drawPixmap(0, 0, tinted);
+        painter.drawImage(0, 0, tinted);
     }
     painter.end();
-    return QPixmap::fromImage(canvas);
+    return canvas;
 }
 
 static qreal dimensionAttrForSize(const QString &value, qreal reference, qreal fallback = 0.0)
@@ -122,17 +108,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
         return result;
     }
 
-    QFile file(xml.filePath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return result;
-    }
-    QTextStream stream(&file);
-    setUtf8Encoding(stream);
-    QDomDocument doc;
-    if (!doc.setContent(stream.readAll())) {
-        return result;
-    }
-    const QDomElement root = doc.documentElement();
+    const QDomElement root = resolver.xmlRoot(xml.filePath);
     if (root.tagName() != "adaptive-icon") {
         return result;
     }
@@ -146,9 +122,9 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     const QSize renderSize = scaledSize(size, previewOversample);
     const QSize layerSize = adaptiveLayerSize(renderSize);
 
-    QPixmap backgroundPixmap;
-    QPixmap foregroundVector;
-    QPixmap monochromePixmap;
+    QImage backgroundPixmap;
+    QImage foregroundVector;
+    QImage monochromePixmap;
     ResourceResolver::Value background = backgroundRef.isValid()
             ? resolveLayer(resolver, backgroundRef, type, layerSize, &backgroundPixmap)
             : ResourceResolver::Value();
@@ -178,17 +154,19 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
         return result;
     }
 
-    QPixmap pixmap = render(background, foreground, renderSize, foregroundVector, backgroundPixmap);
+    if (background.isBitmap) backgroundPixmap = resolver.image(background.filePath);
+    if (foreground.isBitmap) foregroundVector = resolver.image(foreground.filePath);
+    QImage pixmap = render(background, foreground, renderSize, foregroundVector, backgroundPixmap);
     if (pixmap.isNull()) {
         return result;
     }
     if (previewOversample > 1) {
         pixmap = pixmap.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
-    const QPixmap monochromePreview = themedPreview(monochrome, monochromePixmap, renderSize, size);
+    const QImage monochromePreview = themedPreview(resolver, monochrome, monochromePixmap, renderSize, size);
 
     result.valid = true;
-    result.pixmap = pixmap;
+    result.image = pixmap;
     result.xmlPath = xml.filePath;
     result.descriptor.xmlPath = xml.filePath;
     result.descriptor.foregroundRef = foregroundRef.original().isEmpty() && foreground.found
@@ -209,40 +187,10 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     return result;
 }
 
-bool AdaptiveIcon::parseXml(const QString &xmlPath, ResourceRef *background, ResourceRef *foreground)
-{
-    QFile file(xmlPath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return false;
-    }
-
-    QTextStream stream(&file);
-    setUtf8Encoding(stream);
-    QDomDocument doc;
-    if (!doc.setContent(stream.readAll())) {
-        return false;
-    }
-
-    QDomElement root = doc.documentElement();
-    if (root.tagName() != "adaptive-icon") {
-        return false;
-    }
-
-    const QDomElement backgroundNode = root.firstChildElement("background");
-    const QDomElement foregroundNode = root.firstChildElement("foreground");
-    if (!backgroundNode.isNull() && background) {
-        *background = ResourceRef(drawableAttr(backgroundNode));
-    }
-    if (!foregroundNode.isNull() && foreground) {
-        *foreground = ResourceRef(drawableAttr(foregroundNode));
-    }
-    return true;
-}
-
-QPixmap AdaptiveIcon::render(const ResourceResolver::Value &background, const ResourceResolver::Value &foreground, const QSize &size, const QPixmap &foregroundOverride, const QPixmap &backgroundOverride)
+QImage AdaptiveIcon::render(const ResourceResolver::Value &background, const ResourceResolver::Value &foreground, const QSize &size, const QImage &foregroundOverride, const QImage &backgroundOverride)
 {
     if (!size.isValid() || !foreground.found) {
-        return QPixmap();
+        return QImage();
     }
 
     QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
@@ -253,25 +201,16 @@ QPixmap AdaptiveIcon::render(const ResourceResolver::Value &background, const Re
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
     if (!backgroundOverride.isNull()) {
-        painter.drawPixmap(layerRect, backgroundOverride, backgroundOverride.rect());
+        painter.drawImage(layerRect, backgroundOverride, backgroundOverride.rect());
     } else if (background.color.isValid()) {
         painter.fillRect(canvas.rect(), background.color);
     }
 
-    if (backgroundOverride.isNull() && background.isBitmap && !background.filePath.isEmpty()) {
-        QPixmap bg(background.filePath);
-        if (!bg.isNull()) {
-            painter.drawPixmap(layerRect, bg, bg.rect());
-        }
+    if (!foregroundOverride.isNull()) {
+        painter.drawImage(layerRect, foregroundOverride, foregroundOverride.rect());
     }
-
-    QPixmap fg = foregroundOverride.isNull() ? QPixmap(foreground.filePath) : foregroundOverride;
-    if (!fg.isNull()) {
-        painter.drawPixmap(layerRect, fg, fg.rect());
-    }
-
     painter.end();
-    return QPixmap::fromImage(canvas);
+    return canvas;
 }
 
 QRectF AdaptiveIcon::adaptiveLayerRect(const QSize &size)
@@ -316,12 +255,13 @@ AdaptiveLayers AdaptiveIcon::composeReplacement(const QPixmap &image, const Adap
     // The preview and a subsequent reopen use the same inset and sampling.
     ResourceResolver::Value foreground;
     foreground.found = true;
-    layers.preview = render({}, foreground, scaledSize(size, previewOversample), layers.foreground, layers.background)
-                         .scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    const auto preview = render({}, foreground, scaledSize(size, previewOversample),
+                                layers.foreground.toImage(), layers.background.toImage());
+    layers.preview = QPixmap::fromImage(preview.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
     return layers;
 }
 
-ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resolver, const ResourceRef &ref, Icon::Type type, const QSize &size, QPixmap *pixmap)
+ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resolver, const ResourceRef &ref, Icon::Type type, const QSize &size, QImage *pixmap)
 {
     ResourceResolver::Value bitmap = resolver.resolveBitmap(ref, type);
     if (bitmap.found) {
@@ -330,7 +270,7 @@ ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resol
 
     ResourceResolver::Value xml = resolver.resolveXml(ref);
     if (xml.found) {
-        const QPixmap rendered = renderDrawableXml(resolver, xml.filePath, type, size);
+        const QImage rendered = renderDrawableXml(resolver, xml.filePath, type, size);
         if (!rendered.isNull()) {
             if (pixmap) {
                 *pixmap = rendered;
@@ -343,26 +283,15 @@ ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resol
     return resolver.resolveColor(ref);
 }
 
-QPixmap AdaptiveIcon::renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size)
+QImage AdaptiveIcon::renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size)
 {
-    QFile file(filePath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return QPixmap();
-    }
-
-    QTextStream stream(&file);
-    setUtf8Encoding(stream);
-    QDomDocument doc;
-    if (!doc.setContent(stream.readAll())) {
-        return QPixmap();
-    }
-    return renderDrawableElement(resolver, doc.documentElement(), type, size);
+    return renderDrawableElement(resolver, resolver.xmlRoot(filePath), type, size);
 }
 
-QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, const QDomElement &node, Icon::Type type, const QSize &size)
+QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, const QDomElement &node, Icon::Type type, const QSize &size)
 {
     if (!size.isValid() || node.isNull()) {
-        return QPixmap();
+        return QImage();
     }
 
     const QString tag = node.tagName();
@@ -373,11 +302,11 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
     if (tag == "color") {
         const QColor color = resolveColorValue(resolver, node.attribute("android:color").isEmpty() ? node.text().trimmed() : node.attribute("android:color"));
         if (!color.isValid()) {
-            return QPixmap();
+            return QImage();
         }
         QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
         canvas.fill(color);
-        return QPixmap::fromImage(canvas);
+        return canvas;
     }
 
     if (tag == "shape") {
@@ -412,23 +341,23 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
             }
         }
         painter.end();
-        return QPixmap::fromImage(canvas);
+        return canvas;
     }
 
     if (tag == "bitmap") {
         const ResourceRef ref(srcAttr(node));
         if (!ref.isValid()) {
-            return QPixmap();
+            return QImage();
         }
 
-        QPixmap pixmap;
+        QImage pixmap;
         const ResourceResolver::Value value = resolveLayer(resolver, ref, type, size, &pixmap);
         if (pixmap.isNull() && value.isBitmap) {
-            pixmap = QPixmap(value.filePath);
+            pixmap = resolver.image(value.filePath);
         } else if (pixmap.isNull() && value.color.isValid()) {
             QImage fill(size, QImage::Format_ARGB32_Premultiplied);
             fill.fill(value.color);
-            pixmap = QPixmap::fromImage(fill);
+            pixmap = fill;
         }
         if (pixmap.isNull()) {
             return pixmap;
@@ -438,9 +367,9 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
         canvas.fill(Qt::transparent);
         QPainter painter(&canvas);
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        painter.drawPixmap(canvas.rect(), pixmap);
+        painter.drawImage(canvas.rect(), pixmap);
         painter.end();
-        return QPixmap::fromImage(canvas);
+        return canvas;
     }
 
     if (tag == "layer-list") {
@@ -449,7 +378,7 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
         QPainter painter(&canvas);
         QDomElement item = node.firstChildElement("item");
         while (!item.isNull()) {
-            QPixmap layer;
+            QImage layer;
             const ResourceRef ref(drawableAttr(item));
             if (ref.isValid()) {
                 layer = renderDrawableElement(resolver, item, type, size);
@@ -460,26 +389,26 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
                 }
             }
             if (!layer.isNull()) {
-                painter.drawPixmap(canvas.rect(), layer);
+                painter.drawImage(canvas.rect(), layer);
             }
             item = item.nextSiblingElement("item");
         }
         painter.end();
-        return QPixmap::fromImage(canvas);
+        return canvas;
     }
 
     if (tag == "item" || tag == "rotate" || tag == "inset" || tag == "background" || tag == "foreground" || tag == "monochrome") {
         const QString attr = drawableAttr(node);
         const ResourceRef ref(attr);
-        QPixmap pixmap;
+        QImage pixmap;
         if (ref.isValid()) {
             ResourceResolver::Value value = resolveLayer(resolver, ref, type, size, &pixmap);
             if (pixmap.isNull() && value.isBitmap) {
-                pixmap = QPixmap(value.filePath);
+                pixmap = resolver.image(value.filePath);
             } else if (pixmap.isNull() && value.color.isValid()) {
                 QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
                 canvas.fill(value.color);
-                pixmap = QPixmap::fromImage(canvas);
+                pixmap = canvas;
             }
         } else if (attr.startsWith("@android:color/")) {
             QColor color = Qt::transparent;
@@ -493,7 +422,7 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
             }
             QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
             canvas.fill(color);
-            pixmap = QPixmap::fromImage(canvas);
+            pixmap = canvas;
         } else {
             const QDomElement child = node.firstChildElement();
             if (!child.isNull()) {
@@ -514,9 +443,9 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
                 canvas.fill(Qt::transparent);
                 QPainter painter(&canvas);
                 painter.setRenderHint(QPainter::SmoothPixmapTransform);
-                painter.drawPixmap(QRectF(left, top, size.width() - left - right, size.height() - top - bottom), pixmap, pixmap.rect());
+                painter.drawImage(QRectF(left, top, size.width() - left - right, size.height() - top - bottom), pixmap, pixmap.rect());
                 painter.end();
-                pixmap = QPixmap::fromImage(canvas);
+                pixmap = canvas;
             }
         }
         if (tag == "rotate") {
@@ -531,16 +460,16 @@ QPixmap AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, co
                 painter.translate(pivotX, pivotY);
                 painter.rotate(degrees);
                 painter.translate(-pivotX, -pivotY);
-                painter.drawPixmap(canvas.rect(), pixmap);
+                painter.drawImage(canvas.rect(), pixmap);
                 painter.end();
-                pixmap = QPixmap::fromImage(canvas);
+                pixmap = canvas;
             }
         }
         return pixmap;
     }
 
     qDebug() << "Adaptive drawable XML tag is not renderable:" << tag;
-    return QPixmap();
+    return QImage();
 }
 
 QString AdaptiveIcon::drawableAttr(const QDomElement &node)

@@ -34,7 +34,7 @@ struct AdaptiveIconDescriptor {
     QString monochromePath;
     QColor monochromeColor;
     bool monochromeRenderable = false;
-    QPixmap monochromePreview;
+    QImage monochromePreview;
     QString previewSource;
     QString previewPath;
     QString customForegroundRef;
@@ -112,6 +112,7 @@ public:
     };
 
     explicit Icon(QString filename, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
+    Icon(QString filename, const QImage &image, const LegacyIconDescriptor &descriptor, Type type, Scope scope, EntryRole entryRole);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const AdaptiveIconDescriptor &adaptiveDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const XmlDrawableIconDescriptor &xmlDrawableDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);

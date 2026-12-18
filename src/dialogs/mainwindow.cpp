@@ -5,6 +5,7 @@
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
 #include <QHeaderView>
+#include <QSignalBlocker>
 #include <QHBoxLayout>
 #include <QContextMenuEvent>
 #include <QIcon>
@@ -1673,11 +1674,12 @@ void MainWindow::init_slots()
     connect(actViewDisabledLaunchers, &QAction::toggled, this, [this](bool show) {
         const QPersistentModelIndex current = iconsProxy->mapToSource(listIcons->currentIndex());
         if (show && apk && apk->hasPendingDisabledLaunchers()) {
+            disabledSelection = current;
+            loadingDisabled = true;
             setIconsLoading(true);
-            apk->loadDisabledLaunchers();
-            setIconsLoading(false);
-            menuIconAdd->setEnabled(true);
-            btnAddIcon->setEnabled(true);
+            loadingDialog->setProgress(0, tr("Building icon list..."));
+            apkManager->loadDisabled();
+            return;
         }
         iconsProxy->setShowDisabledLaunchers(show);
         const QModelIndex restored = iconsProxy->mapFromSource(current);
@@ -1739,11 +1741,19 @@ void MainWindow::init_slots()
     connect(listIcons->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::setCurrentIcon);
     connect(btnApplyAppName, SIGNAL(clicked()), this, SLOT(applyAppName()));
     connect(apkManager, SIGNAL(loading(short, QString)), loadingDialog, SLOT(setProgress(short, QString)));
-    connect(apkManager, SIGNAL(error(QString, QString, QString)), this, SLOT(error(QString, QString, QString)));
     connect(apkManager, SIGNAL(error(QString, QString, QString)), loadingDialog, SLOT(accept()));
+    connect(apkManager, &ApkManager::error, this, [this]() {
+        if (!apk) apk_close();
+    });
+    connect(apkManager, SIGNAL(error(QString, QString, QString)), this, SLOT(error(QString, QString, QString)));
+    connect(apkManager, &ApkManager::disabledLoaded, this, [this]() { finishDisabledLoad(true); });
     connect(apkManager, &ApkManager::packed, this, &MainWindow::apk_packed);
     connect(apkManager, SIGNAL(unpacked(Apk::File*)), this, SLOT(apk_unpacked(Apk::File*)));
     connect(loadingDialog, SIGNAL(rejected()), apkManager, SLOT(cancel()));
+    connect(loadingDialog, &QDialog::rejected, this, [this]() {
+        if (loadingDisabled) finishDisabledLoad(false);
+        else if (!apk) apk_close();
+    });
     connect(toolDialog, &ToolDialog::accepted, [=]() { checkReqs(); });
     connect(keyManager, SIGNAL(success(QString, QString)), this, SLOT(success(QString, QString)));
     connect(keyManager, SIGNAL(warning(QString, QString)), this, SLOT(warning(QString, QString)));
@@ -2144,11 +2154,32 @@ void MainWindow::setIconsLoading(bool loading)
 {
     iconsStack->setCurrentWidget(loading ? iconsStack->widget(1) : listIcons);
     devices->setEnabled(!loading);
+    actViewDisabledLaunchers->setEnabled(!loading);
     if (loading) {
         menuIconAdd->setEnabled(false);
         btnAddIcon->setEnabled(false);
         setCurrentIcon(QModelIndex());
     }
+}
+
+void MainWindow::finishDisabledLoad(bool completed)
+{
+    loadingDisabled = false;
+    if (completed) {
+        iconsProxy->setShowDisabledLaunchers(true);
+        loadingDialog->accept();
+    } else {
+        const QSignalBlocker blocker(actViewDisabledLaunchers);
+        actViewDisabledLaunchers->setChecked(false);
+    }
+    setIconsLoading(false);
+    menuIconAdd->setEnabled(true);
+    btnAddIcon->setEnabled(true);
+    const QModelIndex restored = iconsProxy->mapFromSource(disabledSelection);
+    disabledSelection = QModelIndex();
+    const QModelIndex index = restored.isValid() ? restored : iconsProxy->defaultIcon();
+    if (listIcons->currentIndex() == index) setCurrentIcon(index);
+    else listIcons->setCurrentIndex(index);
 }
 
 void MainWindow::enableUpload(bool enable)
@@ -2190,7 +2221,6 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 
     // Set models:
 
-    if (actViewDisabledLaunchers->isChecked()) apk->loadDisabledLaunchers();
     iconsProxy->setSourceModel(&apk->iconsModel);
     tableManifest->setModel(&apk->manifestModel);
     tableTitles->setModel(&apk->titlesModel);
@@ -2458,16 +2488,14 @@ bool MainWindow::apk_open(QString filename)
 
     // Unpacking:
 
-    loadingDialog->setProgress(20, QApplication::translate("Apk::Unpacker", "Unpacking APK..."));
-    QApplication::processEvents();
-
     const QString destination = Settings::get_temp() + "/apk-icon-editor-reborn/";
     const QString apktool = Settings::get_apktool();
     const bool smali = Settings::get_smali();
     apk_close();
     setIconsLoading(true);
     tabIcons->setEnabled(true);
-    apkManager->unpack(filename, destination, apktool, smali);
+    loadingDialog->setProgress(0, QApplication::translate("Apk::Unpacker", "Unpacking APK..."));
+    apkManager->unpack(filename, destination, apktool, smali, actViewDisabledLaunchers->isChecked());
 
     return true;
 }
@@ -2541,8 +2569,8 @@ void MainWindow::apk_explore()
 
 void MainWindow::apk_close()
 {
+    if (loadingDisabled) loadingDialog->reject();
     apk = nullptr;
-    apkManager->close();
 
     setWindowTitle(QString());
     setWindowModified(false);
@@ -2551,6 +2579,7 @@ void MainWindow::apk_close()
     iconsProxy->setSourceModel(NULL);
     tableManifest->setModel(NULL);
     tableTitles->setModel(NULL);
+    apkManager->close();
 
     tabIcons->setEnabled(false);
     tabTranslations->setEnabled(false);

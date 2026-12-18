@@ -17,7 +17,7 @@ public:
     explicit TitlesModel(QObject *parent = 0) : QAbstractTableModel(parent) {}
     ~TitlesModel();
 
-    void add(const QString &filepath, const QString &key);
+    void add(const QString &filepath, const QString &key, const QString &value);
     void applyToAll(const QString &value);
     bool save(QString *failedPath = nullptr) const;
 

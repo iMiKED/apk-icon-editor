@@ -1,4 +1,5 @@
 #include "apkpacker.h"
+#include "apkunpacker.h"
 #include <QtEndian>
 #include <QtTest>
 
@@ -115,20 +116,146 @@ private slots:
     void titleWriteFailure()
     {
         QTemporaryDir dir;
-        const QString path = dir.filePath("strings.xml");
-        QVERIFY(writeFile(path, "<resources><string name=\"app\">Title</string></resources>"));
-        TitlesModel titles;
-        titles.add(path, "app");
+        QVERIFY(QDir().mkpath(dir.filePath("res/values")));
+        const QString path = dir.filePath("res/values/strings.xml");
+        QVERIFY(writeFile(dir.filePath("AndroidManifest.xml"),
+            "<manifest><application label=\"@string/app\"/></manifest>"));
+        QVERIFY(writeFile(path, "<resources><string name=\"app\">Title</string><string name=\"other\">Other</string></resources>"));
+        Apk::File file(dir.path());
+        auto &titles = file.titlesModel;
         QCOMPARE(titles.rowCount(), 1);
+        QCOMPARE(titles.index(0, 0).data().toString(), "Title");
         titles.applyToAll("Reborn & Co");
-        QVERIFY(QFile::remove(path));
+        QVERIFY(QFile::rename(path, path + ".bak"));
         QVERIFY(QDir().mkdir(path));
         QString failed;
         QVERIFY(!titles.save(&failed));
         QCOMPARE(failed, path);
         QVERIFY(QDir().rmdir(path));
+        QVERIFY(QFile::rename(path + ".bak", path));
         QVERIFY(titles.save());
         QVERIFY(readFile(path).contains("Reborn &amp; Co"));
+        QVERIFY(readFile(path).contains(">Other</string>"));
+    }
+
+    void disabledIconReadsSavedBitmap()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.filePath("res/drawable")));
+        QVERIFY(writeFile(dir.filePath("AndroidManifest.xml"),
+            "<manifest><application icon=\"@drawable/main\">"
+            "<activity name=\".Winter\" enabled=\"false\" icon=\"@drawable/winter\">"
+            "<intent-filter><action name=\"android.intent.action.MAIN\"/>"
+            "<category name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+            "</activity></application></manifest>"));
+        QVERIFY(writeFile(dir.filePath("res/drawable/winter.xml"),
+            "<bitmap xmlns:android=\"http://schemas.android.com/apk/res/android\" android:src=\"@drawable/main\"/>"));
+        QPixmap icon(48, 48);
+        icon.fill(Qt::red);
+        QVERIFY(icon.save(dir.filePath("res/drawable/main.png")));
+        Apk::File file(dir.path());
+        QCOMPARE(file.iconsModel.rowCount(), 1);
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        icon.fill(Qt::blue);
+        QVERIFY(file.iconsModel.first()->replace(icon));
+        QVERIFY(file.saveIcons());
+        file.loadDisabledLaunchers();
+        QVERIFY(file.iconsModel.last()->isDisabledLauncher());
+        QCOMPARE(file.iconsModel.last()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
+    }
+
+    void disabledLaunchersAfterCancel()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.filePath("res/drawable-mdpi")));
+        const QByteArray manifest =
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"test\">"
+            "<application android:icon=\"@drawable/main\" android:label=\"@string/app\">"
+            "<activity android:name=\".Winter\" android:enabled=\"false\" android:icon=\"@drawable/winter\">"
+            "<intent-filter>"
+            "<action android:name=\"android.intent.action.MAIN\"/>"
+            "<category android:name=\"android.intent.category.LAUNCHER\"/>"
+            "</intent-filter>"
+            "</activity>"
+            "</application>"
+            "</manifest>";
+        QVERIFY(writeFile(dir.filePath("AndroidManifest.xml"), manifest));
+        QImage icon(48, 48, QImage::Format_ARGB32);
+        icon.fill(Qt::red);
+        QVERIFY(icon.save(dir.filePath("res/drawable-mdpi/main.png")));
+        icon.fill(Qt::blue);
+        QVERIFY(icon.save(dir.filePath("res/drawable-mdpi/winter.png")));
+
+        Apk::File file(dir.path());
+        QCOMPARE(file.iconsModel.rowCount(), 1);
+        const QPersistentModelIndex current = file.iconsModel.index(0, 0);
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        Apk::Unpacker unpacker;
+        QSignalSpy finished(&unpacker, &Apk::Unpacker::disabledLoaded);
+        unpacker.loadDisabled(&file);
+        unpacker.cancel();
+        QCOMPARE(file.iconsModel.rowCount(), 1);
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        unpacker.loadDisabled(&file);
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(!file.hasPendingDisabledLaunchers());
+        QCOMPARE(current, file.iconsModel.index(0, 0));
+        QCOMPARE(file.iconsModel.rowCount(), 2);
+        auto *winter = static_cast<Icon *>(file.iconsModel.index(1, 0).internalPointer());
+        QCOMPARE(winter->thread(), qApp->thread());
+        QVERIFY(winter->isDisabledLauncher());
+        QCOMPARE(winter->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
+
+        Apk::File eager(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, true));
+        QVERIFY(!eager.hasPendingDisabledLaunchers());
+        QCOMPARE(eager.iconsModel.rowCount(), file.iconsModel.rowCount());
+    }
+
+    void cancelAndReopen_data()
+    {
+        QTest::addColumn<QString>("input");
+        QTest::addColumn<int>("cancelAt");
+        QTest::newRow("building icons") << qEnvironmentVariable("PACK_TEST_APK") << 84;
+        QTest::newRow("checking splits") << qEnvironmentVariable("SPLIT_TEST_APK") << 72;
+    }
+
+    void cancelAndReopen()
+    {
+        QFETCH(QString, input);
+        QFETCH(int, cancelAt);
+        const auto jar = qEnvironmentVariable("APKTOOL_JAR");
+        const auto next = qEnvironmentVariable("PACK_TEST_APK");
+        if (input.isEmpty() || jar.isEmpty() || next.isEmpty())
+            QSKIP("Set APKTOOL_JAR, PACK_TEST_APK and optionally SPLIT_TEST_APK");
+        QTemporaryDir dir;
+        const auto other = dir.filePath("second.apk");
+        QVERIFY(QFile::copy(next, other));
+        const auto root = dir.filePath("apk");
+        const auto frameworks = dir.filePath("framework");
+        Apk::Unpacker unpacker;
+        QSignalSpy errors(&unpacker, &Apk::Unpacker::error);
+        std::unique_ptr<Apk::File> result;
+        bool restarted = false;
+        int completions = 0;
+        connect(&unpacker, &Apk::Unpacker::unpacked, this, [&](Apk::File *file) {
+            ++completions;
+            result.reset(file);
+        });
+        connect(&unpacker, &Apk::Unpacker::loading, this, [&](short stage) {
+            if (stage != cancelAt || restarted) return;
+            restarted = true;
+            unpacker.cancel();
+            unpacker.unpack(dir.filePath("superseded.apk"), root, jar, frameworks, false);
+            unpacker.unpack(other, root, jar, frameworks, false);
+        });
+        unpacker.unpack(input, root, jar, frameworks, false);
+        QTRY_VERIFY_WITH_TIMEOUT(result || !errors.isEmpty(), 120000);
+        QVERIFY(errors.isEmpty());
+        QVERIFY(restarted);
+        QCOMPARE(completions, 1);
+        QCOMPARE(result->getFilePath(), other);
+        QCOMPARE(result->iconsModel.thread(), qApp->thread());
+        QVERIFY(result->iconsModel.rowCount() > 0);
     }
 
     void packAndRetry()

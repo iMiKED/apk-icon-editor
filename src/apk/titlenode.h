@@ -1,12 +1,12 @@
 #ifndef STRING_H
 #define STRING_H
 
-#include <QDomDocument>
+#include <QString>
 
 class String {
 
 public:
-    String(const QString &filename, const QDomNode &node);
+    String(const QString &filename, const QString &key, const QString &value);
 
     void setValue(const QString &value);
     QString getValue() const;
@@ -16,8 +16,8 @@ public:
 
 private:
     QString filename;
-    QDomDocument document;
-    QDomNode node;
+    QString key;
+    QString value;
     bool modified;
 };
 
