@@ -35,8 +35,8 @@ private:
     static void renderNode(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node);
     static void renderGroup(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node);
     static void renderPath(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node);
-    static QBrush resolveBrush(const ResourceResolver &resolver, const QString &value, const QRectF &bounds);
-    static QBrush gradientBrush(const ResourceResolver &resolver, const QDomElement &root, const QRectF &bounds);
+    static QBrush resolveBrush(const ResourceResolver &resolver, const QDomElement &node, const QString &name);
+    static QBrush gradientBrush(const ResourceResolver &resolver, const QDomElement &root);
     static QColor resolveColor(const ResourceResolver &resolver, const QString &value);
     static void applyTint(QImage &image, const QColor &color, const QString &mode);
     static qreal numberAttr(const QDomElement &node, const QString &name, qreal fallback = 0);

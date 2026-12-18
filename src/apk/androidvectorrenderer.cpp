@@ -1,6 +1,8 @@
 #include "androidvectorrenderer.h"
 #include "resourceref.h"
+#include <QConicalGradient>
 #include <QFile>
+#include <QGuiApplication>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPen>
@@ -8,6 +10,8 @@
 #include <QRegularExpression>
 #include <QTextStream>
 #include <QtMath>
+#include <algorithm>
+#include <cmath>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QStringConverter>
 #endif
@@ -221,10 +225,13 @@ QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QD
         opacity.setCompositionMode(QPainter::CompositionMode_DestinationIn);
         opacity.fillRect(canvas.rect(), QColor::fromRgbF(0, 0, 0, alpha));
     }
-    const QString tint = stringAttr(root, "tint");
-    if (!tint.isEmpty()) {
-        const QBrush brush = resolveBrush(resolver, tint, canvas.rect());
-        if (brush.style() == Qt::SolidPattern) applyTint(canvas, brush.color(), stringAttr(root, "tintMode"));
+    if (!stringAttr(root, "tint").isEmpty()) {
+        const QBrush tint = resolveBrush(resolver, root, "tint");
+        if (tint.style() == Qt::SolidPattern) applyTint(canvas, tint.color(), stringAttr(root, "tintMode"));
+    }
+    if (QGuiApplication::layoutDirection() == Qt::RightToLeft) {
+        const auto mirrored = stringAttr(root, "autoMirrored");
+        if (mirrored == "true" || mirrored == "1") canvas = canvas.mirrored(true, false);
     }
     return QPixmap::fromImage(canvas);
 }
@@ -297,31 +304,108 @@ void AndroidVectorRenderer::renderGroup(const ResourceResolver &resolver, QPaint
     painter->restore();
 }
 
+// A sub-curve preserves the original tangents, scaled to its parameter interval.
+static void appendSegment(QPainterPath &out, const QPainterPath &segment, qreal from, qreal to, bool move)
+{
+    const QPointF start = segment.pointAtPercent(from);
+    const QPointF end = segment.pointAtPercent(to);
+    if (move) out.moveTo(start);
+    if (segment.elementAt(1).isLineTo()) {
+        out.lineTo(end);
+        return;
+    }
+
+    const QPointF p0 = segment.elementAt(0), p1 = segment.elementAt(1);
+    const QPointF p2 = segment.elementAt(2), p3 = segment.elementAt(3);
+    const auto handle = [&](qreal t) {
+        const qreal u = 1 - t;
+        return ((p1 - p0) * (u * u) + (p2 - p1) * (2 * u * t) + (p3 - p2) * (t * t)) * (to - from);
+    };
+    out.cubicTo(start + handle(from), end - handle(to), end);
+}
+
+static QPainterPath trimPath(const QPainterPath &path, qreal start, qreal end, qreal offset)
+{
+    if (start == 0 && end == 1) return path;
+    if (start == end) return {};
+
+    // Android measures only the first contour before applying group transforms.
+    // Qt 6.8 exposes length and curve parameters, but not QPainterPath::trimmed().
+    struct Segment {
+        QPainterPath path;
+        qreal length;
+    };
+    QList<Segment> segments;
+    qreal length = 0;
+    for (int i = 1; i < path.elementCount(); ++i) {
+        const auto element = path.elementAt(i);
+        if (element.isMoveTo()) break;
+        QPainterPath segment(path.elementAt(i - 1));
+        if (element.isLineTo()) {
+            segment.lineTo(element);
+        } else {
+            segment.cubicTo(element, path.elementAt(i + 1), path.elementAt(i + 2));
+            i += 2;
+        }
+        const qreal size = segment.length();
+        if (size > 0) {
+            segments.append({segment, size});
+            length += size;
+        }
+    }
+
+    QPainterPath result;
+    const auto appendRange = [&](qreal first, qreal last) {
+        bool move = true;
+        qreal position = 0;
+        for (const auto &segment : segments) {
+            if (position >= last) break;
+            const qreal next = position + segment.length;
+            if (next > first) {
+                const qreal from = first <= position ? 0 : segment.path.percentAtLength(first - position);
+                const qreal to = last >= next ? 1 : segment.path.percentAtLength(last - position);
+                appendSegment(result, segment.path, from, to, move);
+                move = false;
+            }
+            position = next;
+        }
+    };
+    const qreal first = std::fmod(start + offset, 1.0) * length;
+    const qreal last = std::fmod(end + offset, 1.0) * length;
+    if (first > last) {
+        appendRange(first, length);
+        appendRange(0, last);
+    } else if (first < last) {
+        appendRange(first, last);
+    }
+    return result;
+}
+
 void AndroidVectorRenderer::renderPath(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node)
 {
     Parser parser(stringAttr(node, "pathData"));
-    QPainterPath path = parser.parse();
+    QPainterPath path = trimPath(parser.parse(), numberAttr(node, "trimPathStart"),
+                                 numberAttr(node, "trimPathEnd", 1), numberAttr(node, "trimPathOffset"));
     if (path.isEmpty()) {
         return;
     }
 
     path.setFillRule(fillRule(stringAttr(node, "fillType")));
-    const QRectF bounds = path.boundingRect();
-    const QString fillColor = stringAttr(node, "fillColor");
-    const QString strokeColor = stringAttr(node, "strokeColor");
+    const QBrush fill = resolveBrush(resolver, node, "fillColor");
+    const QBrush stroke = resolveBrush(resolver, node, "strokeColor");
     const qreal width = numberAttr(node, "strokeWidth");
 
     // Opacity multiplies the brush's own alpha, including the alpha at every gradient stop.
     painter->save();
     const qreal opacity = painter->opacity();
-    if (!fillColor.isEmpty() && fillColor != "#00000000" && fillColor != "@android:color/transparent") {
+    if (fill.style() != Qt::NoBrush) {
         painter->setOpacity(opacity * qBound<qreal>(0, numberAttr(node, "fillAlpha", 1), 1));
-        painter->fillPath(path, resolveBrush(resolver, fillColor, bounds));
+        painter->fillPath(path, fill);
     }
-    if (!strokeColor.isEmpty() && width >= 0) {
+    if (stroke.style() != Qt::NoBrush && width >= 0) {
         const QString cap = stringAttr(node, "strokeLineCap");
         const QString join = stringAttr(node, "strokeLineJoin");
-        QPen pen(resolveBrush(resolver, strokeColor, bounds), width, Qt::SolidLine, Qt::FlatCap, Qt::SvgMiterJoin);
+        QPen pen(stroke, width, Qt::SolidLine, Qt::FlatCap, Qt::SvgMiterJoin);
         if (cap == "round" || cap == "1") pen.setCapStyle(Qt::RoundCap);
         else if (cap == "square" || cap == "2") pen.setCapStyle(Qt::SquareCap);
         if (join == "round" || join == "1") pen.setJoinStyle(Qt::RoundJoin);
@@ -333,8 +417,16 @@ void AndroidVectorRenderer::renderPath(const ResourceResolver &resolver, QPainte
     painter->restore();
 }
 
-QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, const QString &value, const QRectF &bounds)
+QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, const QDomElement &node, const QString &name)
 {
+    for (auto attr = node.firstChildElement("aapt:attr"); !attr.isNull(); attr = attr.nextSiblingElement("aapt:attr")) {
+        if (attr.attribute("name").section(':', -1) != name) continue;
+        const auto gradient = attr.firstChildElement("gradient");
+        if (!gradient.isNull()) return gradientBrush(resolver, gradient);
+    }
+
+    const QString value = stringAttr(node, name);
+    if (value.isEmpty()) return {};
     const QColor color = resolveColor(resolver, value);
     if (color.isValid()) return QBrush(color);
 
@@ -347,7 +439,7 @@ QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, con
     QDomDocument doc;
     if (!file.open(QFile::ReadOnly) || !doc.setContent(file.readAll())) return {};
     const QDomElement root = doc.documentElement();
-    if (root.tagName() == "gradient") return gradientBrush(resolver, root, bounds);
+    if (root.tagName() == "gradient") return gradientBrush(resolver, root);
     if (root.tagName() == "selector") {
         // A static launcher preview uses the default (unqualified) state.
         auto item = root.firstChildElement("item");
@@ -375,25 +467,64 @@ QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, con
     return {};
 }
 
-QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, const QDomElement &root, const QRectF &bounds)
+QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, const QDomElement &root)
 {
     QGradient gradient;
     const QString type = stringAttr(root, "type");
-    if (type == "radial") {
-        gradient = QRadialGradient(numberAttr(root, "centerX", bounds.center().x()), numberAttr(root, "centerY", bounds.center().y()),
-                                   numberAttr(root, "gradientRadius", qMax(bounds.width(), bounds.height()) / 2));
+    const bool sweep = type == "sweep" || type == "2";
+    if (type == "radial" || type == "1") {
+        const qreal radius = numberAttr(root, "gradientRadius");
+        if (radius <= 0) return {};
+        gradient = QRadialGradient(numberAttr(root, "centerX"), numberAttr(root, "centerY"), radius);
+    } else if (sweep) {
+        gradient = QConicalGradient(numberAttr(root, "centerX"), numberAttr(root, "centerY"), 0);
     } else {
-        gradient = QLinearGradient(numberAttr(root, "startX", bounds.left()), numberAttr(root, "startY", bounds.top()),
-                                   numberAttr(root, "endX", bounds.left()), numberAttr(root, "endY", bounds.bottom()));
+        gradient = QLinearGradient(numberAttr(root, "startX"), numberAttr(root, "startY"),
+                                   numberAttr(root, "endX"), numberAttr(root, "endY"));
+    }
+    const QString tile = stringAttr(root, "tileMode");
+    if (tile == "repeat" || tile == "1") gradient.setSpread(QGradient::RepeatSpread);
+    else if (tile == "mirror" || tile == "2") gradient.setSpread(QGradient::ReflectSpread);
+
+    QGradientStops stops;
+    for (auto item = root.firstChildElement("item"); !item.isNull(); item = item.nextSiblingElement("item")) {
+        const qreal offset = numberAttr(item, "offset", -1);
+        const QColor color = resolveColor(resolver, stringAttr(item, "color"));
+        if (offset < 0 || offset > 1 || !color.isValid()) return {};
+        stops.append({offset, color});
+    }
+    // Explicit stops take precedence over the two- or three-color shorthand.
+    if (stops.isEmpty()) {
+        const auto color = [&](const QString &name) {
+            const auto value = stringAttr(root, name);
+            return value.isEmpty() ? QColor(Qt::transparent) : resolveColor(resolver, value);
+        };
+        stops.append({0, color("startColor")});
+        if (!stringAttr(root, "centerColor").isEmpty()) stops.append({0.5, color("centerColor")});
+        stops.append({1, color("endColor")});
+        for (const auto &stop : stops) {
+            if (!stop.second.isValid()) return {};
+        }
     }
 
-    QDomElement item = root.firstChildElement("item");
-    while (!item.isNull()) {
-        const QColor color = resolveColor(resolver, stringAttr(item, "color"));
-        if (!color.isValid()) return {};
-        gradient.setColorAt(numberAttr(item, "offset"), color);
-        item = item.nextSiblingElement("item");
+    if (sweep) {
+        // Android sweeps clockwise, QConicalGradient counterclockwise.
+        std::reverse(stops.begin(), stops.end());
+        for (auto &stop : stops) stop.first = 1 - stop.first;
     }
+    // Separate equal offsets after reversing: rounding 1 - offset can merge them again.
+    QGradientStops distinct;
+    for (qsizetype i = 0; i < stops.size(); ++i) {
+        const auto start = stops.at(i);
+        if (!distinct.isEmpty() && start.first < distinct.last().first) return {};
+        const auto first = i;
+        while (i + 1 < stops.size() && stops.at(i + 1).first == start.first) ++i;
+        if (i != first && start.first > 0) {
+            distinct.append({std::nextafter(start.first, 0.0), start.second});
+        }
+        distinct.append(stops.at(i));
+    }
+    gradient.setStops(distinct);
     return QBrush(gradient);
 }
 

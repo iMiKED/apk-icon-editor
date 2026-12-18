@@ -17,6 +17,9 @@
 * Render VectorDrawable strokes even when the fill is transparent, including fractional widths, line caps, joins and miter limits.
 * Respect nonZero and evenOdd fill rules, separate fill and stroke opacity, and overall vector opacity in previews and exports.
 * Support vector tints and all six Android XML tint modes.
+* Render partial vector paths using trimPathStart, trimPathEnd and trimPathOffset, including curves and paths that wrap past the end.
+* Mirror vectors marked autoMirrored in right-to-left layouts.
+* Render inline and referenced linear, radial and sweep gradients on vector fills and strokes, including color stops and repeat or mirror tiling.
 
 ## 3.0.1
 * Added View > Show disabled launcher icons to reveal seasonal and alternate icons declared by disabled launcher activities and activity aliases.

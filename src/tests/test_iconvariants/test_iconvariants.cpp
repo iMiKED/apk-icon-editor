@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QProcess>
 #include <QTreeView>
@@ -98,7 +99,7 @@ class TestIconVariants : public QObject
     static QImage vectorImage(const ResourceResolver &resolver, const QByteArray &paths, const QByteArray &attrs = {})
     {
         QDomDocument doc;
-        const QByteArray xml = "<vector xmlns:android='http://schemas.android.com/apk/res/android' "
+        const QByteArray xml = "<vector xmlns:android='http://schemas.android.com/apk/res/android' xmlns:aapt='http://schemas.android.com/aapt' "
                                "android:viewportWidth='48' android:viewportHeight='48' " + attrs + ">" + paths + "</vector>";
         if (!doc.setContent(xml)) return {};
         return AndroidVectorRenderer::render(resolver, doc.documentElement(), QSize(48, 48)).toImage();
@@ -250,6 +251,187 @@ private slots:
         QVERIFY(resolver.usedSplitResources());
         QCOMPARE(image.pixelColor(24, 24).green(), 255);
         QVERIFY(qAbs(image.pixelColor(24, 24).alpha() - 64) <= 1);
+    }
+
+    void vectorTrimRange()
+    {
+        QTemporaryDir dir;
+        const ResourceResolver resolver(dir.path());
+        const auto line = [&](const QByteArray &trim) {
+            return vectorImage(resolver, "<path android:pathData='M4,12H12H44 M4,32H44' android:strokeColor='#ffffff'"
+                               " android:strokeWidth='4' " + trim + "/>");
+        };
+        const auto middle = line("android:trimPathStart='0.25' android:trimPathEnd='0.75'");
+        QCOMPARE(middle.pixelColor(13, 12).alpha(), 0);
+        QCOMPARE(middle.pixelColor(14, 12).alpha(), 255);
+        QCOMPARE(middle.pixelColor(33, 12).alpha(), 255);
+        QCOMPARE(middle.pixelColor(34, 12).alpha(), 0);
+        QCOMPARE(middle.pixelColor(24, 32).alpha(), 0);
+
+        const auto wrap = line("android:trimPathStart='0.75' android:trimPathEnd='0.25'");
+        QCOMPARE(wrap.pixelColor(6, 12).alpha(), 255);
+        QCOMPARE(wrap.pixelColor(24, 12).alpha(), 0);
+        QCOMPARE(wrap.pixelColor(42, 12).alpha(), 255);
+        QCOMPARE(wrap, line("android:trimPathEnd='0.5' android:trimPathOffset='0.75'"));
+        QCOMPARE(line("android:trimPathOffset='0.5'"), line({}));
+        QCOMPARE(line("android:trimPathEnd='0'").pixelColor(20, 12).alpha(), 0);
+        QCOMPARE(line("android:trimPathStart='0.5' android:trimPathEnd='0.5'").pixelColor(20, 12).alpha(), 0);
+    }
+
+    void vectorTrimCurvesAndFill()
+    {
+        QTemporaryDir dir;
+        const auto image = vectorImage(ResourceResolver(dir.path()),
+                "<path android:pathData='M4,8 C4,8 4,8 44,8' android:strokeColor='#ff0000' android:strokeWidth='4'"
+                " android:trimPathStart='0.25' android:trimPathEnd='0.75'/>"
+                "<path android:pathData='M4,16H36V40H4Z' android:fillColor='#00ff00' android:trimPathEnd='0.5'/>");
+        // This cubic is straight, but its position is proportional to t cubed, not t.
+        QCOMPARE(image.pixelColor(12, 8).alpha(), 0);
+        QCOMPARE(image.pixelColor(16, 8), QColor(Qt::red));
+        QCOMPARE(image.pixelColor(32, 8), QColor(Qt::red));
+        QCOMPARE(image.pixelColor(36, 8).alpha(), 0);
+        QCOMPARE(image.pixelColor(32, 20), QColor(Qt::green));
+        QCOMPARE(image.pixelColor(8, 36).alpha(), 0);
+
+        const auto arc = vectorImage(ResourceResolver(dir.path()),
+                "<path android:pathData='M4,24 A20,20 0,0 1,44,24' android:strokeColor='#ffffff' android:strokeWidth='4'"
+                " android:trimPathStart='0.25' android:trimPathEnd='0.75'/>");
+        QCOMPARE(arc.pixelColor(24, 4).alpha(), 255);
+        QCOMPARE(arc.pixelColor(4, 22).alpha(), 0);
+        QCOMPARE(arc.pixelColor(43, 22).alpha(), 0);
+        QCOMPARE(arc.pixelColor(24, 10).alpha(), 0);
+    }
+
+    void vectorAutoMirror()
+    {
+        QTemporaryDir dir;
+        const ResourceResolver resolver(dir.path());
+        const QByteArray path = "<path android:pathData='M2,6H14V32H2Z' android:fillColor='#ffff00'/>";
+        const auto previous = QGuiApplication::layoutDirection();
+        QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+        const auto ltr = vectorImage(resolver, path, "android:autoMirrored='true'");
+        QGuiApplication::setLayoutDirection(Qt::RightToLeft);
+        const auto rtl = vectorImage(resolver, path, "android:autoMirrored='true'");
+        const auto disabled = vectorImage(resolver, path, "android:autoMirrored='false'");
+        const auto omitted = vectorImage(resolver, path);
+        QGuiApplication::setLayoutDirection(previous);
+        QCOMPARE(ltr.pixelColor(4, 10), QColor(Qt::yellow));
+        QCOMPARE(rtl, ltr.mirrored(true, false));
+        QCOMPARE(disabled, ltr);
+        QCOMPARE(omitted, ltr);
+    }
+
+    void vectorInlineGradients()
+    {
+        QTemporaryDir dir, split;
+        write(split.filePath("res/values/colors.xml"), "<resources><color name='mid'>#00ff00</color></resources>");
+        const QByteArray gradient =
+                "<gradient xmlns:android='http://schemas.android.com/apk/res/android' android:endX='48'"
+                " android:startColor='#ff0000' android:centerColor='@color/mid' android:endColor='#0000ff'/>";
+        write(dir.filePath("res/color/ramp.xml"), gradient);
+        ResourceResolver resolver(dir.path(), { split.path() });
+        const QByteArray path = "<path android:pathData='M0,4H48V44H0Z' android:strokeWidth='4' android:strokeAlpha='0.5'";
+        const auto embedded = vectorImage(resolver, path + ">"
+                "<aapt:attr name='android:fillColor'>" + gradient + "</aapt:attr>"
+                "<aapt:attr name='android:strokeColor'>" + gradient + "</aapt:attr></path>");
+        QVERIFY(resolver.usedSplitResources());
+        QVERIFY(embedded.pixelColor(1, 24).red() > 230);
+        QVERIFY(embedded.pixelColor(24, 24).green() > 240);
+        QVERIFY(embedded.pixelColor(46, 24).blue() > 230);
+        QVERIFY(qAbs(embedded.pixelColor(24, 3).alpha() - 128) <= 1);
+        QVERIFY(embedded.pixelColor(24, 3).green() > 240);
+        QCOMPARE(embedded, vectorImage(resolver, path + " android:fillColor='@color/ramp' android:strokeColor='@color/ramp'/>"));
+    }
+
+    void vectorGradientTypes()
+    {
+        QTemporaryDir dir;
+        const ResourceResolver resolver(dir.path());
+        const auto gradient = [&](const QByteArray &attrs) {
+            return vectorImage(resolver, "<path android:pathData='M0,0H48V48H0Z'><aapt:attr name='android:fillColor'>"
+                               "<gradient android:centerX='24' android:centerY='24' android:startColor='#ff0000'"
+                               " android:endColor='#0000ff' " + attrs + "/></aapt:attr></path>");
+        };
+        const auto radial = gradient("android:type='radial' android:gradientRadius='12'");
+        QVERIFY(radial.pixelColor(24, 24).red() > 225);
+        QCOMPARE(radial.pixelColor(40, 24), QColor(Qt::blue));
+        const auto sweep = gradient("android:type='sweep'");
+        QVERIFY(sweep.pixelColor(44, 24).red() > 240);
+        QVERIFY(sweep.pixelColor(24, 44).red() > 180);
+        QVERIFY(sweep.pixelColor(24, 4).blue() > 180);
+        QVERIFY(sweep.pixelColor(44, 23).blue() > 240);
+        const auto repeat = gradient("android:endX='12' android:tileMode='repeat'");
+        QVERIFY(repeat.pixelColor(13, 24).red() > 210);
+        const auto mirror = gradient("android:endX='12' android:tileMode='mirror'");
+        QVERIFY(mirror.pixelColor(13, 24).blue() > 210);
+        QVERIFY(mirror.pixelColor(22, 24).red() > 210);
+        const auto clamp = gradient("android:endX='12'");
+        QCOMPARE(clamp.pixelColor(22, 24), QColor(Qt::blue));
+    }
+
+    void vectorGradientStops()
+    {
+        QTemporaryDir dir;
+        const ResourceResolver resolver(dir.path());
+        const auto gradient = [&](const QByteArray &attrs) {
+            return vectorImage(resolver,
+                    "<path android:pathData='M0,0H48V48H0Z'><aapt:attr name='android:fillColor'>"
+                    "<gradient android:startColor='#000000' android:endColor='#000000' " + attrs + ">"
+                    "<item android:offset='0' android:color='#ff0000'/><item android:offset='0.5' android:color='#ff0000'/>"
+                    "<item android:offset='0.5' android:color='#0000ff'/><item android:offset='1' android:color='#0000ff'/>"
+                    "</gradient></aapt:attr></path>");
+        };
+        const auto linear = gradient("android:endX='48'");
+        QCOMPARE(linear.pixelColor(23, 24), QColor(Qt::red));
+        QCOMPARE(linear.pixelColor(24, 24), QColor(Qt::blue));
+        const auto sweep = gradient("android:type='sweep' android:centerX='24' android:centerY='24'");
+        QCOMPARE(sweep.pixelColor(5, 24), QColor(Qt::red));
+        QCOMPARE(sweep.pixelColor(5, 23), QColor(Qt::blue));
+    }
+
+    void vectorTrimmedGradientExport()
+    {
+        QTemporaryDir dir;
+        const auto screenshots = qEnvironmentVariable("ICON_VARIANTS_SCREENSHOTS", dir.path());
+        QVERIFY(QDir().mkpath(screenshots));
+        write(dir.filePath("AndroidManifest.xml"),
+              "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test.vector'>"
+              "<application android:icon='@drawable/arc'/></manifest>");
+        const auto xml = dir.filePath("res/drawable/arc.xml");
+        const QByteArray vector =
+                "<vector xmlns:android='http://schemas.android.com/apk/res/android' xmlns:aapt='http://schemas.android.com/aapt'"
+                " android:viewportWidth='48' android:viewportHeight='48' android:autoMirrored='true'>"
+                "<path android:pathData='M42,24 A18,18 0,1 1,6,24 A18,18 0,1 1,42,24 Z' android:strokeWidth='6'"
+                " android:strokeLineCap='round' android:trimPathStart='0.125' android:trimPathEnd='0.875'>"
+                "<aapt:attr name='android:strokeColor'><gradient android:type='sweep' android:centerX='24' android:centerY='24'"
+                " android:startColor='#009eff' android:centerColor='#38bd83' android:endColor='#ff9700'/></aapt:attr>"
+                "</path></vector>";
+        write(xml, vector);
+        const auto previous = QGuiApplication::layoutDirection();
+        const auto restore = qScopeGuard([previous] { QGuiApplication::setLayoutDirection(previous); });
+        QMap<Icon::Type, QImage> originals;
+        for (const auto direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+            QGuiApplication::setLayoutDirection(direction);
+            Apk::File apk(dir.path());
+            QCOMPARE(apk.iconsModel.rowCount(), 7);
+            for (auto *icon : apk.iconsModel.xmlFamily(apk.iconsModel.first())) {
+                const auto preview = icon->getPixmap().toImage().convertToFormat(QImage::Format_ARGB32);
+                const bool rtl = direction == Qt::RightToLeft;
+                const auto file = icon->getType() == Icon::Xxxhdpi
+                        ? screenshots + (rtl ? "/arc-rtl.png" : "/arc-ltr.png") : dir.filePath("export.png");
+                QVERIFY(icon->save(file));
+                QCOMPARE(QImage(file).convertToFormat(QImage::Format_ARGB32), preview);
+                if (rtl) {
+                    QCOMPARE(preview, originals.value(icon->getType()).mirrored(true, false));
+                } else {
+                    originals.insert(icon->getType(), preview);
+                    QCOMPARE(preview.pixelColor(preview.width() / 8, preview.height() / 2).alpha(), 255);
+                    QCOMPARE(preview.pixelColor(preview.width() * 7 / 8, preview.height() / 2).alpha(), 0);
+                }
+            }
+        }
+        QCOMPARE(originals.size(), 7);
+        QCOMPARE(read(xml), vector);
     }
 
     void adaptiveIsDefault()

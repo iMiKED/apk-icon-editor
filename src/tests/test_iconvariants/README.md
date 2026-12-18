@@ -18,6 +18,8 @@ Editing tests compare LDPI and larger outputs with the original import, exercise
 
 Vector fixtures check stroke-only paths, fractional and hairline widths, caps, joins, miter limits, clipping, fill rules, color and gradient opacity, overlapping paths, tint selectors and all six XML tint modes.
 
+Run `test_iconvariants vectorTrimRange vectorTrimCurvesAndFill vectorAutoMirror vectorInlineGradients vectorGradientTypes vectorGradientStops vectorTrimmedGradientExport` to check path trimming, RTL mirroring and gradients without an APK. The export test compares seven sizes in each layout direction. Set `ICON_VARIANTS_SCREENSHOTS` to keep the 192x192 results in `arc-ltr.png` and `arc-rtl.png`.
+
 Optional local integration tests use these environment variables:
 
 - `LAUNCHER_XML_APK` (System Launcher 6.01.05.2408) and/or `LAUNCHER_PNG_APK` (8.01.03.1036), with `APKTOOL_JAR`: test replacement, packing and reopening for an XML launcher and a PNG launcher with a same-name XML drawable.
