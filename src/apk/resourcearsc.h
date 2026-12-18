@@ -33,6 +33,7 @@ public:
         QList<File> files;
     };
 
+    static QString densityQualifier(quint16 density);
     static Table readTable(const QString &filePath);
     static QList<Alias> readReferenceAliases(const QString &filePath);
 };

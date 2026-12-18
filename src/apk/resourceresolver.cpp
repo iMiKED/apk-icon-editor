@@ -457,24 +457,7 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
 
 int ResourceResolver::score(const Candidate &candidate, Icon::Type preferredType) const
 {
-    int result = qualifierPenalty(candidate.qualifiers);
-    const bool nodpi = candidate.qualifiers.contains("nodpi");
-    const bool anydpi = candidate.qualifiers.contains("anydpi");
-
-    if (preferredType == Icon::Unknown) {
-        if (candidate.type == Icon::Unknown) {
-            return result;
-        }
-        return result + 100 + rankForType(candidate.type);
-    }
-
-    if (candidate.type == preferredType) {
-        return result;
-    }
-    if (candidate.type == Icon::Unknown) {
-        return result + (nodpi ? 35 : anydpi ? 45 : 100);
-    }
-    return result + qAbs(rankForType(candidate.type) - rankForType(preferredType)) * 10;
+    return valueScore(candidate.qualifiers, preferredType);
 }
 
 int ResourceResolver::xmlScore(const Candidate &candidate) const
@@ -491,22 +474,18 @@ int ResourceResolver::xmlScore(const Candidate &candidate) const
 
 int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type preferredType) const
 {
-    int result = qualifierPenalty(qualifiers);
-    const Icon::Type type = typeFromQualifiers(qualifiers);
-    const bool nodpi = qualifiers.contains("nodpi");
-    const bool anydpi = qualifiers.contains("anydpi");
+    const int penalty = qualifierPenalty(qualifiers);
+    if (qualifiers.contains("anydpi")) return penalty;
 
-    if (preferredType == Icon::Unknown) {
-        return type == Icon::Unknown ? result : result + 100 + rankForType(type);
-    }
-
-    if (type == preferredType) {
-        return result;
-    }
-    if (type == Icon::Unknown) {
-        return result + (nodpi ? 35 : anydpi ? 45 : 100);
-    }
-    return result + qAbs(rankForType(type) - rankForType(preferredType)) * 10;
+    // Android prefers downscaling to upscaling. Unqualified assets act as mdpi;
+    // nodpi (0xffff) follows the highest concrete density in this comparison.
+    const auto type = typeFromQualifiers(qualifiers);
+    const int highest = rankForType(Icon::Xxxhdpi);
+    const int requested = preferredType == Icon::Unknown ? rankForType(Icon::Mdpi) : rankForType(preferredType);
+    const int actual = qualifiers.contains("nodpi") ? highest + 1
+                     : rankForType(type == Icon::Unknown ? Icon::Mdpi : type);
+    const int order = actual >= requested ? actual - requested : highest + 1 + requested - actual;
+    return penalty + 20 * (1 + order) + (type == Icon::Unknown ? 1 : 0);
 }
 
 int ResourceResolver::qualifierPenalty(const QStringList &qualifiers) const
@@ -572,16 +551,7 @@ void ResourceResolver::logValueResolution(const ResourceRef &ref, const QString 
 
 int ResourceResolver::rankForType(Icon::Type type) const
 {
-    switch (type) {
-        case Icon::Ldpi: return 0;
-        case Icon::Mdpi: return 1;
-        case Icon::Hdpi: return 2;
-        case Icon::Tvdpi: return 3;
-        case Icon::Xhdpi: return 4;
-        case Icon::Xxhdpi: return 5;
-        case Icon::Xxxhdpi: return 6;
-        default: return -1;
-    }
+    return type >= Icon::Ldpi && type <= Icon::Xxxhdpi ? int(type) - int(Icon::Ldpi) : -1;
 }
 
 QString ResourceResolver::sourceLabelForPath(const QString &filePath) const

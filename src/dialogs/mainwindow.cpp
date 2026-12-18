@@ -1523,8 +1523,8 @@ void MainWindow::init_gui()
     menuIconAdd->setIcon(QIcon(":/gfx/actions/add.png"));
     menuIconAdd->addAction(actAddIconLdpi);
     menuIconAdd->addAction(actAddIconMdpi);
-    menuIconAdd->addAction(actAddIconHdpi);
     menuIconAdd->addAction(actAddIconTvdpi);
+    menuIconAdd->addAction(actAddIconHdpi);
     menuIconAdd->addAction(actAddIconXhdpi);
     menuIconAdd->addAction(actAddIconXxhdpi);
     menuIconAdd->addAction(actAddIconXxxhdpi);

@@ -8,6 +8,10 @@
 #include <QThread>
 #include <algorithm>
 
+static constexpr Icon::Type iconDensities[] = {
+    Icon::Ldpi, Icon::Mdpi, Icon::Tvdpi, Icon::Hdpi, Icon::Xhdpi, Icon::Xxhdpi, Icon::Xxxhdpi
+};
+
 // A preparation contains no widgets, models or platform pixmaps. The worker
 // owns it until the GUI thread consumes the completed batch.
 struct Apk::File::Preparation
@@ -320,7 +324,7 @@ void Apk::File::Preparation::readCalendar()
                 if (!bitmap.found || !bitmap.isBitmap) continue;
                 const auto name = replacementName(resolver, bitmap.filePath, "_day" + day.label());
                 Device device;
-                for (auto type : { Icon::Ldpi, Icon::Mdpi, Icon::Hdpi, Icon::Tvdpi, Icon::Xhdpi, Icon::Xxhdpi, Icon::Xxxhdpi }) {
+                for (const auto type : iconDensities) {
                     if (interrupted()) return;
                     resolver.resetSplitUsage();
                     const auto source = resolver.resolveBitmap(ref, type);
@@ -615,17 +619,8 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
                 legacyPaths << candidate.filePath;
             }
         }
-        const QList<Icon::Type> types = QList<Icon::Type>()
-                << Icon::Ldpi
-                << Icon::Mdpi
-                << Icon::Hdpi
-                << Icon::Tvdpi
-                << Icon::Xhdpi
-                << Icon::Xxhdpi
-                << Icon::Xxxhdpi;
-
         Device device;
-        foreach (Icon::Type type, types) {
+        for (const auto type : iconDensities) {
             if (interrupted()) return {};
             const QSize size = device.getIconSize(type).size;
             resolver.resetSplitUsage();
@@ -736,18 +731,9 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
 QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole)
 {
     QList<Preview> icons;
-    const QList<Icon::Type> types = QList<Icon::Type>()
-            << Icon::Ldpi
-            << Icon::Mdpi
-            << Icon::Hdpi
-            << Icon::Tvdpi
-            << Icon::Xhdpi
-            << Icon::Xxhdpi
-            << Icon::Xxxhdpi;
-
     Device device;
     QMap<Icon::Type, QImage> rendered;
-    for (Icon::Type type : types) {
+    for (const auto type : iconDensities) {
         if (interrupted()) return {};
         const auto preview = AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, device.getIconSize(type).size);
         if (!preview.isNull()) rendered.insert(type, preview);

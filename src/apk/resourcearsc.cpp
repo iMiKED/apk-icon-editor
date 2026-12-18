@@ -173,21 +173,6 @@ QString keyForId(quint32 id, const QHash<quint32, QString> &idToKey)
     return idToKey.value(id);
 }
 
-QString densityQualifier(quint16 density)
-{
-    switch (density) {
-        case 120: return "ldpi";
-        case 160: return "mdpi";
-        case 240: return "hdpi";
-        case 320: return "xhdpi";
-        case 480: return "xxhdpi";
-        case 640: return "xxxhdpi";
-        case 0xffff: return "anydpi";
-        case 0xfffe: return "nodpi";
-        default: return QString();
-    }
-}
-
 QString localePart(const QByteArray &data, int offset)
 {
     if (!hasBytes(data, offset, 2)) {
@@ -237,7 +222,7 @@ QStringList parseConfigQualifiers(const QByteArray &data, int offset)
         }
     }
     if (size >= 16) {
-        const QString density = densityQualifier(u16(data, offset + 14));
+        const QString density = ResourceArsc::densityQualifier(u16(data, offset + 14));
         if (!density.isEmpty()) {
             qualifiers << density;
         }
@@ -403,6 +388,22 @@ void parsePackage(const QByteArray &data, int packageOffset,
 }
 
 } // namespace
+
+QString ResourceArsc::densityQualifier(quint16 density)
+{
+    switch (density) {
+        case 120: return "ldpi";
+        case 160: return "mdpi";
+        case 213: return "tvdpi";
+        case 240: return "hdpi";
+        case 320: return "xhdpi";
+        case 480: return "xxhdpi";
+        case 640: return "xxxhdpi";
+        case 0xfffe: return "anydpi";
+        case 0xffff: return "nodpi";
+        default: return QString();
+    }
+}
 
 ResourceArsc::Table ResourceArsc::readTable(const QString &filePath)
 {

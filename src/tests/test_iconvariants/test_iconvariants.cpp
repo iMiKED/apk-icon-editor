@@ -16,6 +16,7 @@
 #include "decorationdelegate.h"
 #include "apkfile.h"
 #include "adaptiveicon.h"
+#include "resourcearsc.h"
 #include "androidvectorrenderer.h"
 #include "iconsproxy.h"
 #include "adaptivereplacementdialog.h"
@@ -107,6 +108,43 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void resourceTableDensities()
+    {
+        QCOMPARE(ResourceArsc::densityQualifier(0xfffe), "anydpi");
+        QCOMPARE(ResourceArsc::densityQualifier(0xffff), "nodpi");
+        QCOMPARE(ResourceArsc::densityQualifier(0), QString());
+        int type = Icon::Ldpi;
+        for (int dpi : { 120, 160, 213, 240, 320, 480, 640 }) {
+            const auto qualifier = ResourceArsc::densityQualifier(dpi);
+            QCOMPARE(ResourceResolver::typeFromQualifiers({ qualifier }), Icon::Type(type++));
+        }
+    }
+
+    void densitySelection()
+    {
+        QTemporaryDir dir;
+        for (const QString &file : { "drawable/default", "drawable-xhdpi/default", "drawable-mdpi/badge",
+                                     "drawable-tvdpi/badge", "drawable-hdpi/badge", "drawable-hdpi/logo",
+                                     "drawable-anydpi/logo", "drawable-nodpi/logo", "drawable-nodpi/plain" })
+            write(dir.filePath("res/" + file + ".png"), {});
+        write(dir.filePath("res/values/refs.xml"), "<resources><item type='drawable' name='alias'>@drawable/default</item></resources>");
+        write(dir.filePath("res/values-xhdpi/refs.xml"), "<resources><item type='drawable' name='alias'>@drawable/badge</item></resources>");
+        const ResourceResolver resolver(dir.path());
+        const auto folder = [&](const QString &name, Icon::Type density) {
+            const auto bitmap = resolver.resolveBitmap(ResourceRef("@drawable/" + name), density);
+            return QFileInfo(bitmap.filePath).dir().dirName();
+        };
+        QCOMPARE(folder("badge", Icon::Tvdpi), "drawable-tvdpi");
+        QCOMPARE(folder("badge", Icon::Xhdpi), "drawable-hdpi");
+        QCOMPARE(folder("badge", Icon::Ldpi), "drawable-mdpi");
+        QCOMPARE(folder("default", Icon::Mdpi), "drawable");
+        QCOMPARE(folder("default", Icon::Tvdpi), "drawable-xhdpi");
+        QCOMPARE(folder("logo", Icon::Hdpi), "drawable-anydpi");
+        QCOMPARE(folder("plain", Icon::Mdpi), "drawable-nodpi");
+        QCOMPARE(resolver.resolveAlias(ResourceRef("@drawable/alias"), Icon::Mdpi).name(), "default");
+        QCOMPARE(resolver.resolveAlias(ResourceRef("@drawable/alias"), Icon::Hdpi).name(), "badge");
+    }
+
     void samsungClock()
     {
         QTemporaryDir dir;
