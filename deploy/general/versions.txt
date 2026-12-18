@@ -1,6 +1,27 @@
 # Version History
 
 
+## 3.0.2
+* Added replacement of standalone XML/vector launcher icons for applications, activities and activity aliases, including round icons.
+* Show standalone XML icons in separate branches and preview the new artwork before replacing it with density-specific PNGs.
+* Keep the original XML intact and redirect only the selected launcher entry, including disabled icons.
+* Added Entire icon mode for adaptive XML icons with a background color or image and a live preview. Foreground only remains the default.
+* Save the new foreground and background as separate per-density PNG layers without changing shared layer files, the monochrome layer or the preview mask.
+* Update legacy bitmap alternatives with the composed icon only when explicitly selected.
+* Use a red clear button aligned with the background color and image buttons in both light and dark themes.
+* Generate each foreground and optional legacy size directly from the imported image, even when replacing the smallest preview.
+* Use separate foreground files when different loaded adaptive XML icons share a bitmap layer.
+* Revert all sizes of an adaptive icon together with linked legacy updates while preserving independent legacy edits.
+* Roll back partial icon writes and report the affected path if saving resources or updating launcher references fails.
+* Restore original files and remove unused PNGs created by the editor when packing again after Revert Original.
+* Render VectorDrawable strokes even when the fill is transparent, including fractional widths, line caps, joins and miter limits.
+* Respect nonZero and evenOdd fill rules, separate fill and stroke opacity, and overall vector opacity in previews and exports.
+* Support vector tints and all six Android XML tint modes.
+* Render partial vector paths using trimPathStart, trimPathEnd and trimPathOffset, including curves and paths that wrap past the end.
+* Mirror vectors marked autoMirrored in right-to-left layouts.
+* Render inline and referenced linear, radial and sweep gradients on vector fills and strokes, including color stops and repeat or mirror tiling.
+* Exclude GitHub release notes from Windows, macOS and Linux packages. Version History remains available in About.
+
 ## 3.0.1
 * Added View > Show disabled launcher icons to reveal seasonal and alternate icons declared by disabled launcher activities and activity aliases.
 * Added export and replacement of disabled launcher icons without enabling them or changing the default launcher entry.

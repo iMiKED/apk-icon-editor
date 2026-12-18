@@ -63,6 +63,20 @@ QList<ResourceResolver::Candidate> ResourceResolver::candidates(const ResourceRe
     return result;
 }
 
+bool ResourceResolver::hasDrawable(const QString &name) const
+{
+    return declaredDrawables.contains(name) || aliases.contains("drawable/" + name)
+            || !fileCandidates(ResourceRef("@drawable/" + name)).isEmpty();
+}
+
+void ResourceResolver::trackResource(const QString &path) const
+{
+    // Include nested XML layers, values aliases and vector colors in the read-only policy.
+    for (qsizetype i = 1; !usedSplit && i < contentsPaths.size(); ++i) {
+        usedSplit = path.startsWith(contentsPaths.at(i) + '/');
+    }
+}
+
 QList<ResourceResolver::Candidate> ResourceResolver::bitmapCandidatesByName(const QString &name) const
 {
     QList<Candidate> result;
@@ -146,6 +160,7 @@ ResourceResolver::Value ResourceResolver::resolveXml(const ResourceRef &ref) con
             value.isXml = true;
             value.filePath = candidate.filePath;
             value.type = candidate.type;
+            trackResource(candidate.filePath);
             logFileResolution(ref, "xml", matches, candidate, Icon::Unknown);
             return value;
         }
@@ -179,6 +194,7 @@ ResourceResolver::Value ResourceResolver::resolveBitmap(const ResourceRef &ref, 
     value.found = true;
     value.isBitmap = true;
     value.filePath = bitmaps.first().filePath;
+    trackResource(value.filePath);
     value.type = bitmaps.first().type;
     logFileResolution(ref, "bitmap", bitmaps, bitmaps.first(), preferredType);
     return value;
@@ -204,6 +220,7 @@ ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref) c
         Value value;
         value.found = true;
         value.color = matches.first().color;
+        trackResource(matches.first().filePath);
         QStringList candidateFiles;
         foreach (const ColorCandidate &candidate, matches) {
             candidateFiles << candidate.filePath;
@@ -245,6 +262,7 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
                                                                                   matches.first().qualifiers.join(','),
                                                                                   matches.first().value));
 
+    trackResource(matches.first().filePath);
     ResourceRef alias(matches.first().value);
     ResourceRef next = resolveAlias(alias, preferredType, depth + 1);
     return next.isValid() ? next : alias;
@@ -316,6 +334,7 @@ void ResourceResolver::parseValuesFile(const QString &filePath)
         const QString tag = node.tagName();
         const QString name = node.attribute("name");
         if (!name.isEmpty()) {
+            if (tag == "drawable" || node.attribute("type") == "drawable") declaredDrawables.insert(name);
             const QString text = node.text().trimmed();
             const QString key = tag + "/" + name;
             if (tag == "color") {

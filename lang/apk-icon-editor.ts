@@ -116,6 +116,10 @@
 <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Could not save icon changes.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../src/apk/apkpacker.cpp" line="+37"/>
         <source>Saving PNG icons...</source>
         <translation type="unfinished"></translation>
@@ -359,6 +363,30 @@
 </context>
 <context>
     <name>Icon</name>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>%1 (disabled)</source>
       <translation type="unfinished"></translation>
@@ -663,6 +691,18 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation type="unfinished"></translation>
@@ -1288,6 +1328,50 @@ Download?</source>
 </context>
 <context>
     <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>Foreground only</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Adaptive Icon Replacement</source>
       <translation type="unfinished"></translation>

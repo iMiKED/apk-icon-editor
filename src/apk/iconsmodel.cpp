@@ -1,6 +1,8 @@
 #include "iconsmodel.h"
+#include "adaptiveicon.h"
 #include "globals.h"
 #include <QDebug>
+#include <QPainter>
 
 IconsModel::~IconsModel()
 {
@@ -28,6 +30,36 @@ void IconsModel::addIcons(const QList<Icon *> &items)
     }
     endInsertRows();
     sortIcons();
+}
+
+void IconsModel::protectSharedForegrounds()
+{
+    QMap<QString, QString> owners;
+    QSet<QString> protectedPaths;
+    QSet<QString> detached;
+    for (const Icon *icon : icons) {
+        if (!icon->isAdaptiveIcon()) {
+            protectedPaths.insert(icon->getFilename());
+            continue;
+        }
+        const auto &layer = icon->getAdaptiveDescriptor();
+        protectedPaths.insert(layer.backgroundPath);
+        protectedPaths.insert(layer.monochromePath);
+        if (layer.needsXmlPatch()) detached.insert(layer.xmlPath);
+        if (layer.foregroundPath.isEmpty()) continue;
+        const auto owner = owners.constFind(layer.foregroundPath);
+        if (owner == owners.cend()) owners.insert(layer.foregroundPath, layer.xmlPath);
+        else if (owner.value() != layer.xmlPath) protectedPaths.insert(layer.foregroundPath);
+    }
+    // One foreground binding covers all densities, even if only one file is shared.
+    for (const Icon *icon : icons) {
+        const auto &layer = icon->getAdaptiveDescriptor();
+        if (!layer.foregroundPath.isEmpty() && protectedPaths.contains(layer.foregroundPath))
+            detached.insert(layer.xmlPath);
+    }
+    for (Icon *icon : icons) {
+        if (detached.contains(icon->getAdaptiveXmlPath())) icon->detachForeground();
+    }
 }
 
 void IconsModel::sortIcons()
@@ -58,6 +90,8 @@ bool IconsModel::remove(Icon *icon)
             int index = icons.indexOf(icon);
             if (index >= 0) {
                 beginRemoveRows(QModelIndex(), index, index);
+                    legacyBeforeReplacement.remove(icon);
+                    savedFiles.remove(icon->getFilename());
                     it.remove();
                     delete icon;
                 endRemoveRows();
@@ -103,16 +137,122 @@ QList<Icon *> IconsModel::legacyAlternatives(const Icon *source) const
     return result;
 }
 
+QList<Icon *> IconsModel::xmlFamily(const Icon *source) const
+{
+    QList<Icon *> result;
+    for (Icon *icon : icons) {
+        if (source->sameXmlFamily(icon)) result << icon;
+    }
+    return result;
+}
+
+bool IconsModel::replaceDrawable(Icon *source, const QPixmap &image)
+{
+    if (!source || !source->isXmlDrawableIcon() || image.isNull()) return false;
+    const auto family = xmlFamily(source);
+    if (family.isEmpty()) return false;
+    for (Icon *icon : family) {
+        if (icon->isReadOnly()) return false;
+    }
+    // Always use the import, even when the user selected the smallest preview.
+    for (Icon *icon : family) {
+        const QSize size(icon->width(), icon->height());
+        QPixmap scaled = image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        if (scaled.isNull()) return false;
+        if (scaled.size() != size) {
+            QPixmap padded(size);
+            padded.fill(Qt::transparent);
+            QPainter painter(&padded);
+            painter.drawPixmap((size.width() - scaled.width()) / 2, (size.height() - scaled.height()) / 2, scaled);
+            painter.end();
+            scaled = padded;
+        }
+        if (!icon->replace(scaled)) return false;
+    }
+    return true;
+}
+
+bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background,
+                                 bool updateLegacy, const QSize &selectedSize)
+{
+    if (!source || !source->isAdaptiveIcon() || image.isNull()) return false;
+    const auto &current = background.isValid() ? background : source->getReplacementBackground();
+    const auto family = xmlFamily(source);
+    const auto legacy = updateLegacy ? legacyAlternatives(source) : QList<Icon *>();
+    if (family.isEmpty()) return false;
+    for (Icon *icon : family) {
+        const auto &descriptor = icon->getAdaptiveDescriptor();
+        if (icon->isReadOnly() || (current.isValid() && (descriptor.fullForegroundPath.isEmpty()
+                || descriptor.fullBackgroundPath.isEmpty()))) return false;
+    }
+    for (Icon *icon : legacy) {
+        if (icon->isReadOnly()) return false;
+    }
+
+    qDebug().noquote() << (current.isValid() ? "Full adaptive icon replacement:" : "Adaptive foreground replacement:")
+                       << Path::display(source->getAdaptiveXmlPath())
+                       << "densities:" << family.size() << "legacy files:" << legacy.size();
+    for (Icon *icon : family) {
+        if (current.isValid()) {
+            if (!icon->replaceAdaptive(image, current)) return false;
+        } else {
+            const QSize size = icon == source && !selectedSize.isEmpty()
+                    ? selectedSize : QSize(icon->width(), icon->height());
+            if (!icon->replace(image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))) return false;
+        }
+    }
+    for (Icon *icon : legacy) {
+        const QSize size(icon->width(), icon->height());
+        const QPixmap bitmap = current.isValid() ? AdaptiveIcon::composeReplacement(image, current, size).preview
+                : image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        if (!replaceLegacy(icon, bitmap)) return false;
+    }
+    return true;
+}
+
+bool IconsModel::replaceLegacy(Icon *icon, const QPixmap &image)
+{
+    if (!icon->isLinkedLegacy()) legacyBeforeReplacement.insert(icon, icon->editState());
+    return icon->replace(image, true);
+}
+
+bool IconsModel::revert(Icon *source)
+{
+    if (!source || source->isReadOnly()) return false;
+    if (source->isLinkedLegacy()) {
+        for (Icon *icon : icons) {
+            if (icon->isAdaptiveIcon() && icon->getFamilyPath() == source->getFamilyPath()) {
+                source = icon;
+                break;
+            }
+        }
+    }
+    if (!source->isAdaptiveIcon() && !source->isXmlDrawableIcon()) return source->revert();
+
+    bool ok = true;
+    for (Icon *icon : xmlFamily(source)) ok = icon->revert() && ok;
+    for (Icon *icon : legacyAlternatives(source)) {
+        const auto it = legacyBeforeReplacement.find(icon);
+        if (it == legacyBeforeReplacement.end()) continue;
+        if (icon->isLinkedLegacy()) icon->restoreEditState(it.value());
+        legacyBeforeReplacement.erase(it);
+    }
+    return ok;
+}
+
 void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
 {
     if (!source || source->isReadOnly() || (!source->isAdaptiveIcon() && !source->isXmlDrawableIcon())) {
         return;
     }
 
-    const QString xmlPath = source->getFilename();
+    if (source->hasReplacementBackground()) {
+        replaceAdaptive(source, source->getForeground(), source->getReplacementBackground(), updateLegacy);
+        return;
+    }
     const QPixmap sourcePixmap = source->getPixmap();
-    foreach (Icon *icon, icons) {
-        if (icon == source || icon->getFilename() != xmlPath || icon->getType() == Icon::Unknown || icon->isReadOnly()) {
+    for (Icon *icon : xmlFamily(source)) {
+        if (icon == source || icon->getType() == Icon::Unknown || icon->isReadOnly()) {
             continue;
         }
         icon->replace(sourcePixmap.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
@@ -120,18 +260,30 @@ void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
     if (updateLegacy) {
         for (Icon *icon : legacyAlternatives(source)) {
             if (!icon->isReadOnly()) {
-                icon->replace(sourcePixmap.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+                replaceLegacy(icon, sourcePixmap.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
             }
         }
     }
     qDebug() << "XML family replacement: update legacy =" << updateLegacy;
 }
 
-void IconsModel::save()
+bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath, const std::function<bool()> &saveManifest)
 {
-    foreach (Icon *icon, icons) {
-        icon->save();
+    IconFiles files(savedFiles, failedPath);
+    // One adaptive XML controls all densities. Never switch it to an incomplete set.
+    QSet<QString> replacements;
+    for (Icon *icon : icons) {
+        if (icon->hasReplacementBackground()) replacements.insert(icon->getAdaptiveXmlPath());
     }
+    for (Icon *icon : icons) {
+        if (icon->isAdaptiveIcon() && replacements.contains(icon->getAdaptiveXmlPath()) && !icon->hasReplacementBackground()) {
+            return files.fail(icon->getAdaptiveXmlPath());
+        }
+    }
+    for (Icon *icon : icons) {
+        if (!icon->stageFiles(files, modifiedDrawables.contains(icon->drawableReplacement()))) return false;
+    }
+    return files.commit(saveManifest);
 }
 
 bool IconsModel::hasIcon(Icon::Type type, Icon::Scope scope) const

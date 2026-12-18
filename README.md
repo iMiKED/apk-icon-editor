@@ -55,12 +55,23 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.2
+Previews and PNG exports now show outlined details in standalone vector icons and adaptive layers, even on paths with no visible fill. The renderer respects stroke width, caps, joins, fill rules, opacity, vector tints and path trimming. Fills and strokes can use inline or referenced linear, radial and sweep gradients. Vectors marked `autoMirrored` flip horizontally when opened in a right-to-left layout.
+
+**Replace Icon** now supports standalone XML and vector icons on applications, launcher activities and aliases, including round icons. Select a size in the **Icons** tree and confirm the preview. The editor generates one PNG per density from the imported image and updates the selected manifest entry when packing. Other entries can keep using the original XML. Icons that depend on split resources remain read-only.
+
+For **Adaptive XML**, choose **Foreground only** (default) to keep the current background, or **Entire icon** to replace both layers. Pick a background color or load an image and check the combined preview. A transparent foreground lets the background show through. **Pack APK** writes separate foreground and background PNGs for each density and updates the adaptive XML. Other icons that use the same XML follow the change. Separate XML icons that share only the original layer files are unaffected. The monochrome layer and preview mask are not applied to the new artwork.
+
+Both adaptive modes generate each size directly from the import. **Revert Original** on any adaptive size or linked Legacy bitmap restores the whole branch and its linked Legacy updates. Independent Legacy edits are preserved. Pack again in the same session to apply the restoration to a new APK. If writing the icon resources or launcher references fails, the editor rolls back that save attempt and reports the affected file.
+
+See the [3.0.2 release notes](docs/release-notes/v3.0.2.md).
+
 ## Version 3.0.1
 Use **View > Show disabled launcher icons** to reveal seasonal and alternate icons declared with `android:enabled="false"` on launcher activities and aliases. This setting is independent of **Android Activities** and is off by default. Expand a component such as `LauncherNewYear` in **Icons**, select a size, then use **Save Icon** or **Replace Icon**. Editing the artwork does not enable the component or switch the default launcher.
 
 On Windows, **Settings > Language** and other submenus open faster on hover without changing the system settings.
 
-See the [3.0.1 release notes](deploy/general/release-notes/v3.0.1.md).
+See the [3.0.1 release notes](docs/release-notes/v3.0.1.md).
 
 ## Version 3.0.0
 Version `3.0.0` is the first non-beta Reborn release, using Qt 6.8 LTS, a patched Apktool 3.0.3 snapshot, and current platform packaging. Icon rendering does not require a separate `aapt2`: resources are resolved from Apktool-decoded files, values aliases, simple `resources.arsc` aliases/scalar values, and compatible read-only split APK resources stored next to the base APK. Color backgrounds, percent insets, WebP launcher layers, vector foreground previews, and standalone XML/vector launcher icon previews are rendered in-app.
@@ -69,11 +80,11 @@ The Icons tab separates **Adaptive XML** and **Bitmap - Legacy** alternatives un
 
 Adaptive/vector previews are intended for display, replacement, export, and safe APK repacking. The editor shows adaptive icon metadata in tooltips and logs, including the launcher entry, XML descriptor, foreground, background, monochrome layer when present, preview source, and write-back target.
 
-`Write-back` means the real resource that will be changed before Apktool rebuilds the APK. Classic bitmap icons are written back to the selected PNG/WebP file. Adaptive XML icons are saved through an explicit foreground-only strategy: existing bitmap foreground layers are replaced in place, while vector/XML foregrounds get a generated custom bitmap foreground resource and the adaptive XML is updated to reference it. Background layers are preserved to avoid breaking the original adaptive icon structure.
+`Write-back` means the real resource that will be changed before Apktool rebuilds the APK. Classic bitmap icons are written back to the selected PNG/WebP file. In the default **Foreground only** mode, existing bitmap foregrounds can be replaced in place. Vector/XML foregrounds and bitmaps shared by different loaded adaptive XML icons get a generated bitmap resource. The adaptive XML is updated to reference it and the background is preserved.
 
-The replacement dialog shows the current icon and new foreground. **Also update legacy bitmap alternatives** is unchecked by default: adaptive-only replacement leaves legacy files untouched. Enabling it also copies the replacement image to that adaptive resource's legacy alternatives at their existing sizes. Selecting, previewing, exporting, or packing unchanged icons does not modify the original bitmap files. Split-resource alternatives remain read-only. Preview masks and themed monochrome mode remain independent of the Adaptive/Legacy resource selection.
+**Also update legacy bitmap alternatives** is unchecked by default. Enabling it copies the replacement to the legacy files at their existing sizes. In **Entire icon** mode these files receive the combined picture, not a transparent foreground. Selecting, previewing, exporting, or packing unchanged icons does not modify the original bitmap files. Split-resource alternatives remain read-only. Preview masks and themed monochrome mode remain independent of the Adaptive/Legacy resource selection.
 
-See [3.0.0 release notes](deploy/general/release-notes/v3.0.0.md) and the complete [version history](deploy/general/versions.txt).
+See [3.0.0 release notes](docs/release-notes/v3.0.0.md) and the complete [version history](deploy/general/versions.txt).
 
 Windows and macOS packages include the Qt WebP plugin. Linux DEB/RPM packages declare the image-format plugin dependency; the Linux TAR archive requires system Qt 6 libraries and image-format plugins.
 

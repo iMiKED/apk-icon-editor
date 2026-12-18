@@ -116,6 +116,10 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Could not save icon changes.</source>
+      <translation>Не удалось сохранить изменения иконок.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>Сохранение иконок PNG...</translation>
@@ -359,6 +363,30 @@
   </context>
   <context>
     <name>Icon</name>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Режим: замена переднего плана и фона</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>XML-иконка запуска</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Ресурс:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Корневой тег:</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Режим: только просмотр и экспорт</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>Иконка из XML</translation>
+    </message>
     <message>
       <source>%1 (disabled)</source>
       <translation>%1 (отключена)</translation>
@@ -664,6 +692,18 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Не удалось заменить все слои адаптивной иконки. Проверьте, не используются ли ресурсы сплитов только для чтения.</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>XML-иконка</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Эта XML-иконка использует ресурсы split APK. Доступны только просмотр и экспорт.</translation>
+    </message>
     <message>
       <source>Show disabled launcher icons</source>
       <translation>Показывать отключённые иконки</translation>
@@ -1295,6 +1335,50 @@ Download?</source>
 </context>
 <context>
     <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>Foreground only</source>
+      <translation>Только передний план</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Вся иконка</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Сохранить текущий</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Выбрать цвет фона</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Изображение...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Убрать фоновое изображение</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Выбрать фоновое изображение</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Не удалось загрузить фоновое изображение.</translation>
+    </message>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>Замена XML-иконки</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Новая иконка</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Для выбранной записи вместо XML будет использоваться отдельный PNG для каждой плотности экрана. Исходный XML и остальные записи не изменятся.</translation>
+    </message>
     <message>
       <source>Adaptive Icon Replacement</source>
       <translation>Замена адаптивной иконки</translation>

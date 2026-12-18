@@ -12,7 +12,7 @@ permissions:
 
 env:
   QT_VERSION: 6.8.3
-  APP_VERSION: 3.0.1
+  APP_VERSION: 3.0.2
 
 jobs:
   desktop:
@@ -194,7 +194,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          notes_file="deploy/general/release-notes/${GITHUB_REF_NAME}.md"
+          notes_file="docs/release-notes/${GITHUB_REF_NAME}.md"
           notes_args=(--notes "Automated release build.")
           release_args=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then

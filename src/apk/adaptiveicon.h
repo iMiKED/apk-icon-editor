@@ -20,6 +20,7 @@ public:
 
     static Result resolve(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Type type, const QSize &size);
     static QPixmap renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size);
+    static AdaptiveLayers composeReplacement(const QPixmap &image, const AdaptiveBackground &background, const QSize &size);
 
 private:
     static bool parseXml(const QString &xmlPath, ResourceRef *background, ResourceRef *foreground);

@@ -47,13 +47,18 @@ void IconsProxy::rebuild()
             if (!icon || (!showActivities && icon->getScope() == Icon::ScopeActivity)) continue;
             if (icon->isDisabledLauncher() && !showDisabledLaunchers) continue;
             Node *parent = &root;
-            if (icon->isAdaptiveIcon() || icon->isLegacyIcon() || icon->isDisabledLauncher()) {
-                const QString key = QString::number(icon->getEntryRole()) + ':' + icon->getResourceRef() + ':' + icon->getFamilyPath();
+            if (icon->isAdaptiveIcon() || icon->isLegacyIcon() || icon->isXmlDrawableIcon() || icon->isDisabledLauncher()) {
+                const QString key = QString::number(icon->getEntryRole()) + ':' + icon->getResourceRef()
+                        + ':' + icon->getFamilyPath() + ':' + icon->getLauncherComponent();
                 Node *family = families.value(key);
                 if (!family) {
                     family = new Node;
                     family->parent = &root;
-                    family->title = icon->getEntryRoleTitle() + "\n" + icon->getResourceRef();
+                    family->title = icon->getEntryRoleTitle();
+                    if (icon->isXmlDrawableIcon() && icon->getScope() == Icon::ScopeActivity) {
+                        family->title += ": " + icon->getLauncherComponent().section('.', -1);
+                    }
+                    family->title += "\n" + icon->getResourceRef();
                     family->expanded = root.children.isEmpty();
                     root.children << family;
                     families.insert(key, family);

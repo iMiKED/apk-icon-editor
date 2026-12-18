@@ -207,6 +207,7 @@ private:
     bool resetApktool();   ///< Removes the Apktool "1.apk" framework file.
     void setInitialSize(); ///< Sets the initial sizes for the window and splitter.
     void setIconsLoading(bool loading); ///< Shows or hides the icon list loading state.
+    void updateIconActions(Icon *icon);
     Qt::Edges framelessResizeEdgesAt(const QPoint &globalPos) const; ///< Returns frameless window resize edges.
     void updateFramelessResizeCursor(const QPoint &globalPos); ///< Updates cursor over frameless resize edges.
     void clearFramelessResizeCursor(); ///< Restores cursor after leaving frameless resize edges.

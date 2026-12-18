@@ -1,0 +1,36 @@
+#ifndef ICONFILES_H
+#define ICONFILES_H
+
+#include <QByteArray>
+#include <QMap>
+#include <QPixmap>
+#include <functional>
+
+class Icon;
+
+// One save attempt. History belongs to the open APK, not to the exported APK.
+class IconFiles
+{
+public:
+    struct Edit {
+        QByteArray original;
+        QByteArray applied;
+        bool generated;
+    };
+    using History = QMap<QString, Edit>;
+
+    IconFiles(History &history, QString *failedPath) : history(history), failedPath(failedPath) {}
+    bool stageImage(const QString &path, const QPixmap &image, bool generated);
+    bool stageXml(const Icon &icon);
+    bool commit(const std::function<bool()> &saveManifest);
+    bool fail(const QString &path);
+
+private:
+    bool prepare(const QString &path, bool generated);
+    History &history;
+    History pending;
+    QMap<QString, int> widths;
+    QString *failedPath;
+};
+
+#endif // ICONFILES_H

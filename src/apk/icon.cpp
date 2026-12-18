@@ -1,25 +1,17 @@
 #include "icon.h"
+#include "adaptiveicon.h"
 #include "globals.h"
+#include "iconfiles.h"
 #include <QDir>
 #include <QDomDocument>
-#include <QFile>
 #include <QFileInfo>
 #include <QPainter>
-#include <QSaveFile>
 #include <QLabel>
-#include <QTextStream>
 #include <QDebug>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-#include <QStringConverter>
-#endif
 
-static void setUtf8Encoding(QTextStream &stream)
+static QString drawableRef(const QString &path)
 {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    stream.setEncoding(QStringConverter::Utf8);
-#else
-    stream.setCodec("UTF-8");
-#endif
+    return "@drawable/" + QFileInfo(path).completeBaseName();
 }
 
 Icon::Icon(QString filename, Type type, Scope scope, EntryRole entryRole)
@@ -103,6 +95,7 @@ Icon::Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTarge
 bool Icon::load(QString filename)
 {
     filePath = filename;
+    originalPixmap = QPixmap(filename);
     return revert();
 }
 
@@ -131,71 +124,49 @@ QString Icon::getFamilyPath() const
     return isAdaptiveIcon() ? adaptiveDescriptor.xmlPath : legacyDescriptor.adaptiveXmlPath;
 }
 
-bool Icon::save(QString filename)
+bool Icon::sameXmlFamily(const Icon *other) const
 {
-    if (pixmap.isNull()) {
-        // Don't save an empty icon (but don't throw error).
-        return true;
-    }
-
-    const bool explicitExport = !filename.isEmpty();
-    if (explicitExport) {
-        const bool needsFormatHint = QFileInfo(filename).suffix().isEmpty();
-        const char *format = needsFormatHint ? "PNG" : NULL;
-        if (isAdaptiveIcon()) {
-            qDebug().noquote() << "Exporting adaptive icon preview:\n" + getToolTip();
-            qDebug().noquote() << "Export file:" << Path::display(filename);
-        } else if (isXmlDrawableIcon()) {
-            qDebug().noquote() << "Exporting XML drawable icon preview:\n" + getToolTip();
-            qDebug().noquote() << "Export file:" << Path::display(filename);
-        }
-        QDir().mkpath(QFileInfo(filename).absolutePath());
-        return getPixmap().save(filename, format, 100);
-    }
-
-    if (isReadOnly() || !modified) {
-        return true;
-    }
-    if (virtualIcon && saveTargets.isEmpty()) {
-        if (isAdaptiveIcon() && adaptiveDescriptor.usesReadOnlySplitResources) {
-            qWarning().noquote() << "Adaptive icon write-back skipped because it uses read-only split APK resources:\n" + getToolTip();
-        }
-        return true;
-    }
-    if (!saveTargets.isEmpty() && !modified) {
-        return true;
-    }
-    QStringList targets = saveTargets;
-    if (targets.isEmpty()) {
-        targets.append(filePath);
-    }
-    if (isAdaptiveIcon()) {
-        qDebug().noquote() << "Saving adaptive icon write-back:\n" + getToolTip();
-    }
-    bool result = true;
-    foreach (const QString &target, targets) {
-        QDir().mkpath(QFileInfo(target).absolutePath());
-        const bool needsFormatHint = QFileInfo(target).suffix().isEmpty();
-        const char *format = needsFormatHint ? "PNG" : NULL;
-        const bool saved = getPixmap().save(target, format, 100);
-        if (isAdaptiveIcon()) {
-            qDebug().noquote() << "Adaptive icon save target:" << Path::display(target)
-                               << (needsFormatHint ? "(PNG)" : "")
-                               << (saved ? "OK" : "FAILED");
-        } else if (!saved) {
-            qWarning().noquote() << "Could not save icon:" << Path::display(target);
-        }
-        result = saved && result;
-    }
-    if (result && adaptiveDescriptor.needsXmlPatch()) {
-        result = patchAdaptiveForeground();
-    }
-    if (result && isXmlDrawableIcon()) result = saveBitmapDrawable();
-    return result;
+    if (!other || filePath != other->filePath) return false;
+    if (isAdaptiveIcon()) return other->isAdaptiveIcon();
+    // Two manifest entries (including values aliases) can resolve to the same XML.
+    return isXmlDrawableIcon() && other->isXmlDrawableIcon()
+            && entryRole == other->entryRole && launcherComponent == other->launcherComponent
+            && getResourceRef() == other->getResourceRef();
 }
 
-bool Icon::replace(QPixmap pixmap)
+bool Icon::save(const QString &filename) const
 {
+    if (filename.isEmpty() || getPixmap().isNull()) return false;
+    const char *format = QFileInfo(filename).suffix().isEmpty() ? "PNG" : nullptr;
+    if (isAdaptiveIcon() || isXmlDrawableIcon()) {
+        qDebug().noquote() << "Exporting icon preview:\n" + getToolTip();
+        qDebug().noquote() << "Export file:" << Path::display(filename);
+    }
+    return QDir().mkpath(QFileInfo(filename).absolutePath()) && getPixmap().save(filename, format, 100);
+}
+
+bool Icon::stageFiles(IconFiles &files, bool saveFamily) const
+{
+    if (isReadOnly() || (!modified && !saveFamily)) return true;
+    if (hasReplacementBackground()) {
+        qDebug().noquote() << "Saving adaptive icon layers:\n" + getToolTip();
+        return files.stageImage(adaptiveDescriptor.fullForegroundPath, replacementLayers.foreground, true)
+                && files.stageImage(adaptiveDescriptor.fullBackgroundPath, replacementLayers.background, true)
+                && files.stageXml(*this);
+    }
+    if (!virtualIcon) return files.stageImage(filePath, getPixmap(), false);
+    if (saveTargets.isEmpty()) return files.fail(filePath);
+    if (isAdaptiveIcon()) qDebug().noquote() << "Saving adaptive icon write-back:\n" + getToolTip();
+    for (const QString &target : saveTargets) {
+        if (!files.stageImage(target, getPixmap(), isXmlDrawableIcon() || adaptiveDescriptor.needsXmlPatch()))
+            return false;
+    }
+    return !adaptiveDescriptor.needsXmlPatch() || files.stageXml(*this);
+}
+
+bool Icon::replace(QPixmap pixmap, bool linkLegacy)
+{
+    if (hasReplacementBackground()) return replaceAdaptive(pixmap, replacementBackground);
     if (pixmap.isNull() || legacyDescriptor.readOnly) {
         return false;
     }
@@ -219,16 +190,36 @@ bool Icon::replace(QPixmap pixmap)
                                ? "split APK resources are read-only and will not be repacked"
                                : "");
     }
+    if (linkLegacy) resetEffects();
     setPixmap(pixmap);
     modified = true;
+    linkedLegacy = linkLegacy && isLegacyIcon();
     emit updated();
     return true;
 }
 
+bool Icon::replaceAdaptive(const QPixmap &image, const AdaptiveBackground &background)
+{
+    if (!isAdaptiveIcon() || isReadOnly() || !background.isValid() || image.isNull()
+            || adaptiveDescriptor.fullForegroundPath.isEmpty() || adaptiveDescriptor.fullBackgroundPath.isEmpty()) return false;
+    resetEffects();
+    previewSize = originalPixmap.size();
+    replacementBackground = background;
+    setPixmap(image);
+    modified = true;
+    emit updated();
+    return !replacementLayers.preview.isNull();
+}
+
 bool Icon::resize(QSize size)
 {
-    if (isReadOnly()) return false;
-    setPixmap(pixmap.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    if (isReadOnly() || size.isEmpty()) return false;
+    if (hasReplacementBackground()) {
+        previewSize = size;
+        applyEffects();
+    } else {
+        setPixmap(pixmap.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    }
     modified = true;
     emit updated();
     return !pixmap.isNull();
@@ -239,7 +230,7 @@ bool Icon::resize(int w, int h)
     return resize(QSize(w, h));
 }
 
-bool Icon::revert()
+void Icon::resetEffects()
 {
     angle      = 0;
     isColorize = false;
@@ -249,10 +240,38 @@ bool Icon::revert()
     depth      = 1.0;
     blur       = 1.0;
     corners    = 0;
-    setPixmap(virtualIcon ? originalPixmap : QPixmap(filePath));
+}
+
+bool Icon::revert()
+{
+    resetEffects();
+    replacementBackground = {};
+    replacementLayers = {};
+    setPixmap(originalPixmap);
     modified = false;
     emit updated();
     return !pixmap.isNull();
+}
+
+Icon::EditState Icon::editState() const
+{
+    return { pixmap, modified, linkedLegacy, isColorize, isFlipX, isFlipY, angle, color, depth, blur, corners };
+}
+
+void Icon::restoreEditState(const EditState &state)
+{
+    isColorize = state.colorize;
+    isFlipX = state.flipX;
+    isFlipY = state.flipY;
+    angle = state.angle;
+    color = state.color;
+    depth = state.depth;
+    blur = state.blur;
+    corners = state.corners;
+    setPixmap(state.image);
+    modified = state.modified;
+    linkedLegacy = state.linkedLegacy;
+    emit updated();
 }
 
 QString Icon::getFilename() const
@@ -268,6 +287,14 @@ QString Icon::getAdaptiveXmlPath() const
 const AdaptiveIconDescriptor &Icon::getAdaptiveDescriptor() const
 {
     return adaptiveDescriptor;
+}
+
+void Icon::detachForeground()
+{
+    const auto &path = adaptiveDescriptor.fullForegroundPath;
+    if (path.isEmpty() || isReadOnly()) return;
+    adaptiveDescriptor.customForegroundRef = drawableRef(path);
+    saveTargets = QStringList{ path };
 }
 
 QString Icon::getXmlDrawablePath() const
@@ -365,15 +392,13 @@ QString Icon::getToolTip() const
         if (!xmlDrawableDescriptor.rootTag.isEmpty()) {
             lines << tr("Root tag:") << xmlDrawableDescriptor.rootTag;
         }
-        if (!xmlDrawableDescriptor.previewSource.isEmpty()) {
-            lines << "";
-            lines << tr("Preview source:") << xmlDrawableDescriptor.previewSource;
-        }
+        lines << "";
+        lines << tr("Preview source:") << tr("Rendered XML drawable");
         lines << "";
         lines << tr("Write-back:");
         if (isReadOnly()) {
             lines << tr("Mode: preview/export only");
-            lines << tr("Replacement is not supported for XML/vector launcher icons yet.");
+            lines << tr("Read-only split APK resource");
         } else {
             lines << tr("Bitmap icon") << xmlDrawableDescriptor.replacementRef;
             for (const QString &target : saveTargets) lines << Path::display(target);
@@ -419,20 +444,26 @@ QString Icon::getToolTip() const
         }
     }
     lines << "";
-    lines << tr("Foreground:") << (adaptiveDescriptor.foregroundRef.isEmpty() ? tr("inline XML/vector layer") : adaptiveDescriptor.foregroundRef);
-    if (!adaptiveDescriptor.foregroundPath.isEmpty()) {
-        lines << Path::display(adaptiveDescriptor.foregroundPath);
+    if (hasReplacementBackground()) {
+        lines << tr("Foreground:") << drawableRef(adaptiveDescriptor.fullForegroundPath);
+        lines << "" << tr("Background:") << drawableRef(adaptiveDescriptor.fullBackgroundPath);
+        if (replacementBackground.image.isNull()) lines << replacementBackground.color.name().toUpper();
     } else {
-        lines << tr("Vector/XML foreground");
-    }
-    lines << "";
-    lines << tr("Background:") << adaptiveDescriptor.backgroundRef;
-    if (!adaptiveDescriptor.backgroundPath.isEmpty()) {
-        lines << Path::display(adaptiveDescriptor.backgroundPath);
-    } else if (adaptiveDescriptor.backgroundColor.isValid()) {
-        lines << adaptiveDescriptor.backgroundColor.name(QColor::HexArgb).toUpper();
-    } else {
-        lines << tr("Not resolved");
+        lines << tr("Foreground:") << (adaptiveDescriptor.foregroundRef.isEmpty() ? tr("inline XML/vector layer") : adaptiveDescriptor.foregroundRef);
+        if (!adaptiveDescriptor.foregroundPath.isEmpty()) {
+            lines << Path::display(adaptiveDescriptor.foregroundPath);
+        } else {
+            lines << tr("Vector/XML foreground");
+        }
+        lines << "";
+        lines << tr("Background:") << adaptiveDescriptor.backgroundRef;
+        if (!adaptiveDescriptor.backgroundPath.isEmpty()) {
+            lines << Path::display(adaptiveDescriptor.backgroundPath);
+        } else if (adaptiveDescriptor.backgroundColor.isValid()) {
+            lines << adaptiveDescriptor.backgroundColor.name(QColor::HexArgb).toUpper();
+        } else {
+            lines << tr("Not resolved");
+        }
     }
     if (!adaptiveDescriptor.monochromeRef.isEmpty() || adaptiveDescriptor.monochromeRenderable) {
         lines << "";
@@ -450,6 +481,12 @@ QString Icon::getToolTip() const
     }
     lines << "";
     lines << tr("Write-back:");
+    if (hasReplacementBackground()) {
+        lines << tr("Mode: replace foreground and background")
+              << Path::display(adaptiveDescriptor.fullForegroundPath)
+              << Path::display(adaptiveDescriptor.fullBackgroundPath);
+        return lines.join("\n");
+    }
     lines << tr("Mode: foreground-only replacement");
     if (!adaptiveDescriptor.usesCustomForeground() && !adaptiveDescriptor.foregroundPath.isEmpty()) {
         lines << tr("Target: existing bitmap foreground");
@@ -469,15 +506,15 @@ QString Icon::getToolTip() const
     return lines.join("\n");
 }
 
-QPixmap Icon::getPixmap()
+QPixmap Icon::getPixmap() const
 {
-    return pixmapFx;
+    return hasReplacementBackground() ? replacementLayers.preview : pixmapFx;
 }
 
 QPixmap Icon::getThemedPixmap() const
 {
     return adaptiveDescriptor.monochromePreview.isNull()
-            ? pixmapFx
+            ? getPixmap()
             : adaptiveDescriptor.monochromePreview;
 }
 
@@ -556,6 +593,8 @@ void Icon::setCorners(qreal radius)
 
 void Icon::applyEffects()
 {
+    // A subsequent manual edit makes this Legacy size independent again.
+    linkedLegacy = false;
     pixmapFx = pixmap;
 
     // Apply color overlay:
@@ -602,64 +641,46 @@ void Icon::applyEffects()
     if (isFlipX) { pixmapFx = pixmapFx.transformed(QTransform().scale(-1, 1)); }
     if (isFlipY) { pixmapFx = pixmapFx.transformed(QTransform().scale(1, -1)); }
     if (angle) { pixmapFx = pixmapFx.transformed(QTransform().rotate(angle)); }
+    if (hasReplacementBackground()) {
+        replacementLayers = AdaptiveIcon::composeReplacement(pixmapFx, replacementBackground, previewSize);
+    }
 }
 
-bool Icon::saveBitmapDrawable() const
+QByteArray Icon::patchedAdaptiveXml(const QByteArray &original) const
 {
     QDomDocument doc;
-    QDomElement bitmap = doc.createElement("bitmap");
-    bitmap.setAttribute("xmlns:android", "http://schemas.android.com/apk/res/android");
-    bitmap.setAttribute("android:src", xmlDrawableDescriptor.replacementRef);
-    bitmap.setAttribute("android:gravity", "fill");
-    doc.appendChild(bitmap);
-    const QByteArray xml = doc.toByteArray();
-    QSaveFile file(xmlDrawableDescriptor.xmlPath);
-    return file.open(QFile::WriteOnly) && file.write(xml) == xml.size() && file.commit();
-}
-
-bool Icon::patchAdaptiveForeground() const
-{
-    QFile file(adaptiveDescriptor.xmlPath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        qWarning().noquote() << "Error: Could not open adaptive icon XML:" << Path::display(adaptiveDescriptor.xmlPath);
-        return false;
+    if (!doc.setContent(original)) return {};
+    auto root = doc.documentElement();
+    if (root.tagName() != "adaptive-icon") return {};
+    if (!root.hasAttribute("xmlns:android")) {
+        root.setAttribute("xmlns:android", "http://schemas.android.com/apk/res/android");
     }
 
-    QTextStream in(&file);
-    setUtf8Encoding(in);
-    QDomDocument doc;
-    if (!doc.setContent(in.readAll())) {
-        qWarning().noquote() << "Error: Could not parse adaptive icon XML:" << Path::display(adaptiveDescriptor.xmlPath);
-        return false;
+    if (hasReplacementBackground()) {
+        // Replace entire nodes: old inset/bitmap children must not compete with the new layers.
+        const auto setLayer = [&](const QString &tag, const QString &path) {
+            auto layer = doc.createElement(tag);
+            layer.setAttribute("android:drawable", drawableRef(path));
+            auto old = root.firstChildElement(tag);
+            if (old.isNull()) root.appendChild(layer);
+            else root.replaceChild(layer, old);
+        };
+        setLayer("background", adaptiveDescriptor.fullBackgroundPath);
+        setLayer("foreground", adaptiveDescriptor.fullForegroundPath);
+    } else {
+        if (!adaptiveDescriptor.needsXmlPatch()) return {};
+        auto target = root.firstChildElement("foreground");
+        if (target.isNull()) {
+            target = doc.createElement("foreground");
+            root.appendChild(target);
+        }
+        // Keep inline inset geometry without leaving a second drawable inside the layer.
+        while (target.firstChildElement().tagName() == "inset") {
+            target.removeAttribute("android:drawable");
+            target = target.firstChildElement();
+        }
+        while (!target.firstChild().isNull()) target.removeChild(target.firstChild());
+        target.setAttribute("android:drawable", adaptiveDescriptor.customForegroundRef);
     }
-    file.close();
-
-    QDomElement root = doc.documentElement();
-    if (root.tagName() != "adaptive-icon") {
-        return false;
-    }
-
-    QDomElement foreground = root.firstChildElement("foreground");
-    if (foreground.isNull()) {
-        foreground = doc.createElement("foreground");
-        root.appendChild(foreground);
-    }
-    // Keep an inline inset's geometry, but never leave a second drawable inside the replaced layer.
-    QDomElement target = foreground;
-    while (target.firstChildElement().tagName() == "inset") {
-        target.removeAttribute("android:drawable");
-        target = target.firstChildElement();
-    }
-    while (!target.firstChild().isNull()) target.removeChild(target.firstChild());
-    target.setAttribute("android:drawable", adaptiveDescriptor.customForegroundRef);
-    qDebug().noquote() << "Adaptive icon XML foreground patched:" << Path::display(adaptiveDescriptor.xmlPath) << "->" << adaptiveDescriptor.customForegroundRef;
-
-    QSaveFile output(adaptiveDescriptor.xmlPath);
-    if (!output.open(QFile::WriteOnly)) {
-        qWarning().noquote() << "Error: Could not save adaptive icon XML:" << Path::display(adaptiveDescriptor.xmlPath);
-        return false;
-    }
-
-    const QByteArray xml = doc.toByteArray(4);
-    return output.write(xml) == xml.size() && output.commit();
+    return doc.toByteArray(4);
 }
