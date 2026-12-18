@@ -1,6 +1,23 @@
 # Version History
 
 
+## 3.0.3
+* Keep the existing APK until Pack APK has finished all requested steps and can replace the file atomically.
+* Verify the final signature with apksigner and check alignment with zipalign when the corresponding options are enabled.
+* Stop on packing, signing, alignment or write errors instead of saving or uploading an incomplete APK. Keep the current file open for retry after failure or cancellation.
+* Confirm overwriting an existing APK when the editor adds the .apk extension.
+* Open APKs and render icon previews in the background so the window stays responsive during loading.
+* Check up to two split APKs at a time and show the number processed. Cancel loading and open another APK without waiting for the old results.
+* Reuse the current APK's resource index, XML and bitmaps when loading disabled launcher icons. Keep the current selection if loading is cancelled.
+* Windows: fix missing hover highlights on the title bar buttons after dismissing a menu by clicking the title bar.
+* Preview adaptive monochrome icons with automatic, light, dark or custom foreground and background colors. Icons without a usable monochrome layer keep their normal colors.
+* Added Teardrop, Hexagon and Octagon preview masks. Remember the preview mode, palette, custom colors and mask between sessions.
+* Export Preview saves the displayed icon as a PNG with the selected colors and mask. Save Icon and Pack APK still use the unmasked, untinted artwork.
+* Updated all 12 translations, including XML and adaptive icon replacement, APK verification, monochrome palettes, masks and preview export.
+* Switching languages now updates the Icons tree and preview tooltips without reopening the APK or losing the selected icon and expanded branches.
+* Verify the release tag, version, architecture, About commit and version history before publishing all eight packages with SHA256SUMS.
+
+
 ## 3.0.2
 * Added replacement of standalone XML/vector launcher icons for applications, activities and activity aliases, including round icons.
 * Show standalone XML icons in separate branches and preview the new artwork before replacing it with density-specific PNGs.

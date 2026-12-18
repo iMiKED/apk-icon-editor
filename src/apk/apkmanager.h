@@ -13,14 +13,16 @@ public:
     ~ApkManager();
 
 public slots:
-    void unpack(QString filename, QString temp, QString apktool, bool smali);
-    void pack(Apk::File *apk, QString temp);
+    void unpack(QString filename, QString temp, QString apktool, bool smali, bool disabled = false);
+    void loadDisabled();
+    void pack(Apk::File *apk, const QString &temp, const QString &output);
     void cancel();
     void close();
 
 signals:
     void unpacked(Apk::File *apk) const;
-    void packed(Apk::File *apk, bool success, QString message, QString details) const;
+    void disabledLoaded() const;
+    void packed(Apk::File *apk, QString message) const;
     void loading(short percentage, QString text = QString()) const;
     void error(QString title, QString text, QString details);
 

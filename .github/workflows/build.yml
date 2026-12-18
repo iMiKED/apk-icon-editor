@@ -8,14 +8,30 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   QT_VERSION: 6.8.3
-  APP_VERSION: 3.0.2
+  APP_VERSION: 3.0.3
 
 jobs:
+  preflight:
+    name: Check release metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check versions, changelogs and release notes
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python3 setup/verify_release.py "$APP_VERSION" "${args[@]}"
+      - name: Test release checks
+        run: python3 -B -m unittest discover -b -s src/tests/test_release
+
   desktop:
+    needs: preflight
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -77,6 +93,7 @@ jobs:
         if: matrix.target == 'windows'
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: apk-icon-editor-reborn-${{ env.APP_VERSION }}-win64
           path: apk-icon-editor-reborn_${{ env.APP_VERSION }}_win64.zip
 
@@ -86,15 +103,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential debhelper devscripts dh-make qt6-base-dev qt6-tools-dev-tools qt6-image-formats-plugins zlib1g-dev default-jdk-headless zipalign
 
-      - name: Test icon variants and version comparison
+      - name: Test icon variants, APK output and version comparison
         if: matrix.target == 'linux'
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          for project in test_iconvariants test_version; do
+          for project in test_iconvariants test_apkoutput test_version; do
             mkdir -p "$RUNNER_TEMP/$project"
             cd "$RUNNER_TEMP/$project"
-            qmake6 "$GITHUB_WORKSPACE/src/tests/$project/$project.pro"
+            qmake6 "$GITHUB_WORKSPACE/src/tests/$project/$project.pro" "DEFINES+=CI"
             make -j2
             "./$project"
           done
@@ -115,6 +132,7 @@ jobs:
         if: matrix.target == 'linux'
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: apk-icon-editor-reborn-${{ env.APP_VERSION }}-linux
           path: |
             apk-icon-editor-reborn_${{ env.APP_VERSION }}_linux-x86_64.tar.gz
@@ -148,12 +166,14 @@ jobs:
         if: matrix.target == 'macos'
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: apk-icon-editor-reborn-${{ env.APP_VERSION }}_macos-${{ matrix.macos_arch }}
           path: |
             setup/macosx/build/apk-icon-editor-reborn_${{ env.APP_VERSION }}_macos-${{ matrix.macos_arch }}.app.zip
             setup/macosx/build/apk-icon-editor-reborn_${{ env.APP_VERSION }}_macos-${{ matrix.macos_arch }}.dmg
 
   rpm:
+    needs: preflight
     name: Linux RPM on Fedora
     runs-on: ubuntu-24.04
     steps:
@@ -165,50 +185,92 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work fedora:40 bash -lc '
             dnf install -y git gzip rpm-build qt6-qtbase-devel qt6-qttools-devel gcc-c++ make zlib-devel java-17-openjdk-devel hicolor-icon-theme &&
             git config --global --add safe.directory /work &&
-            ./setup/linux/rpm/build.sh
+            ./setup/linux/rpm/build.sh &&
+            for package in setup/linux/rpm/build/RPMS/*/*.rpm; do
+              expected=$(rpm -qp --qf "%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm" "$package") || exit 1
+              test "${package##*/}" = "$expected" || exit 1
+            done
           '
 
       - name: Upload RPM artifacts
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: apk-icon-editor-reborn-${{ env.APP_VERSION }}-rpm
           path: setup/linux/rpm/build/RPMS/**/*.rpm
 
-  release:
-    name: Upload release assets
+  verify:
+    name: Verify all release packages
     needs: [desktop, rpm]
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout release notes
-        uses: actions/checkout@v4
-
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - name: Install archive readers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools 7zip
+      - uses: actions/download-artifact@v4
         with:
+          pattern: apk-icon-editor-reborn-*
           path: dist
-          merge-multiple: true
+      - name: Check packages and generate SHA256SUMS
+        run: python3 setup/verify_release.py "$APP_VERSION" --packages dist --output verified
+      - name: Save checksums for test builds
+        if: github.event_name != 'push' || github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHA256SUMS
+          path: verified/SHA256SUMS
+          if-no-files-found: error
+      - name: Pass only verified files to the publisher
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: verified/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
 
-      - name: Upload assets to GitHub Release
+  release:
+    name: Publish verified release
+    needs: verify
+    if: github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: verified
+      - name: Publish packages and checksums
+        working-directory: verified
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          notes_file="docs/release-notes/${GITHUB_REF_NAME}.md"
-          notes_args=(--notes "Automated release build.")
-          release_args=()
+          set -euo pipefail
+          sha256sum --strict --check SHA256SUMS
+          mapfile -t files < <(cut -d ' ' -f 3 SHA256SUMS)
+          [[ "${#files[@]}" == 8 ]]
+          remote_commit=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [[ "$remote_commit" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME no longer points to the verified commit."
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::Release $GITHUB_REF_NAME already exists. Refusing to overwrite it."
+            exit 1
+          fi
+          args=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            release_args+=(--prerelease)
+            args+=(--prerelease)
           fi
-          if [ -f "$notes_file" ]; then
-            notes_args=(--notes-file "$notes_file")
-          fi
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" "${release_args[@]}" --title "$GITHUB_REF_NAME" "${notes_args[@]}"
-          gh release delete-asset "$GITHUB_REF_NAME" "apk-icon-editor-reborn-3.0.0-0.beta1.fc40.x86_64.rpm" -y || true
-          gh release delete-asset "$GITHUB_REF_NAME" "apk-icon-editor-3.0.0-0.beta1.fc40.src.rpm" -y || true
-          gh release delete-asset "$GITHUB_REF_NAME" "apk-icon-editor_3.0.0.beta1-1_amd64.deb" -y || true
-          gh release delete-asset "$GITHUB_REF_NAME" "apk-icon-editor_3.0.0-beta1.app.zip" -y || true
-          gh release delete-asset "$GITHUB_REF_NAME" "apk-icon-editor_3.0.0-beta1.dmg" -y || true
-          mapfile -d '' files < <(find dist -type f -print0)
-          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          # With assets attached, gh uploads to a draft before making the release public.
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file "../docs/release-notes/$GITHUB_REF_NAME.md" "${args[@]}" \
+            "${files[@]}" SHA256SUMS

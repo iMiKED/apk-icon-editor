@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>Auteurs</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>Bevat lokale wijzigingen</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>De APK is succesvol ingepakt!</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>De APK is succesvol ingepakt maar wel met de volgende waarschuwingen:</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>%1 is mislukt. De APK is niet opgeslagen.</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>De APK is &lt;b&gt;niet gesigneerd&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>Er wordt al een andere APK ingepakt.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>De APK is &lt;b&gt;niet geoptimaliseerd&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>De wijzigingen aan de pictogrammen konden niet worden opgeslagen.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>Het signeren van een APK vereist een Java Runtime Environment.</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>De oude handtekeningbestanden konden niet worden verwijderd.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>De tekstbronnen konden niet worden opgeslagen.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>APK opslaan...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>Uitlijning van APK controleren...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>Handtekening van APK verifiëren...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>%1 is mislukt. De APK is niet opgeslagen. Kies apksigner onder ‘Herinpakken’ en probeer het opnieuw.</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>%1 heeft geen geldige APK opgeleverd.</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Doel: aangepaste bitmap-voorgrond</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>Startpictogram uit XML-afbeelding</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Bron:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Hoofdtag:</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>Gerenderde XML-afbeelding</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Modus: alleen voorbeeld en export</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>Bron uit een gesplitste APK (alleen-lezen)</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>Oudere bitmapvariant</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Modus: voorgrond en achtergrond vervangen</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>Samengestelde XML-lagen met binnenmarges volgens AOSP</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
       <translation>U probeert een ongelding of niet-ondersteund pictogram te laden.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Dit is een adaptief XML-pictogram. Pictogram vervangen werkt alleen de voorgrondlaag bij; de achtergrondlaag uit de APK blijft behouden.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Adaptief pictogram vervangen</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Herschalen?</translation>
     </message>
@@ -1190,6 +1240,80 @@ Wilt u deze downloaden?</translation>
       <source>APK has been modified. Discard changes?</source>
       <translation>De APK is aangepast. Wilt u de wijzigingen verwerpen?</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Voorbeeld exporteren...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Monochroom palet</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Automatisch</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Aangepast</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Voorgrondkleur...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Achtergrondkleur...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Druppel</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Zeshoek</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Achthoek</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>Pictogram uit XML-afbeelding</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Dit XML-pictogram gebruikt bronnen uit gesplitste APK’s. U kunt het voorbeeld bekijken en het pictogram exporteren, maar niet vervangen.</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Niet alle lagen van het adaptieve pictogram konden worden vervangen. Controleer of de bronnen uit gesplitste APK’s alleen-lezen zijn.</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Voorbeeld exporteren</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Bestaand PNG-bestand vervangen?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Kan het voorbeeld niet exporteren naar:
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Bestaande APK vervangen?
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Android-activiteiten</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Wilt u deze downloaden?</translation>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>Updateserver retourneerde HTTP %1.</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>XML-pictogram vervangen</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>Adaptief pictogram vervangen</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>Huidig pictogram</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Nieuw pictogram</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>Nieuwe voorgrond</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>Pixeldichtheden:</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 varianten</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Voor deze vermelding in de launcher wordt per pixeldichtheid een PNG gebruikt in plaats van de XML-afbeelding. De oorspronkelijke XML en de andere vermeldingen blijven ongewijzigd.</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>Vervangen</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>Alleen voorgrond</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Volledig pictogram</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Huidige behouden</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>Origineel behouden</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Achtergrondkleur kiezen</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Afbeelding...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Achtergrondafbeelding verwijderen</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>Achtergrond:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Achtergrondafbeelding kiezen</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>De achtergrondafbeelding kon niet worden geladen.</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>Ook oudere bitmapvarianten bijwerken</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>Geen oudere varianten</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>De oudere varianten bevatten alleen-lezenbronnen uit gesplitste APK’s</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>Oudere varianten: %1 bestanden worden bijgewerkt</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>Oudere varianten: %1 bestanden blijven ongewijzigd</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>Adaptieve XML</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>Bitmap - oudere versie</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>Adaptief voorbeeld niet beschikbaar</translation>
     </message>
   </context>
 </TS>

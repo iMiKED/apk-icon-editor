@@ -5,6 +5,7 @@
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
 #include <QHeaderView>
+#include <QSignalBlocker>
 #include <QHBoxLayout>
 #include <QContextMenuEvent>
 #include <QIcon>
@@ -13,6 +14,7 @@
 #include <QMenuBar>
 #include <QMouseEvent>
 #include <QFileDialog>
+#include <QSaveFile>
 #include <QMimeData>
 #include <QPaintEvent>
 #include <QRegularExpression>
@@ -182,13 +184,16 @@ protected:
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:
-            hovered = true;
-            update();
+            setHovered(true);
+            break;
+        case QEvent::MouseMove:
+            // The first move after a popup closes can arrive without Enter.
+            setHovered(rect().contains(static_cast<QMouseEvent *>(event)->pos()));
             break;
         case QEvent::Leave:
         case QEvent::HoverLeave:
-            hovered = false;
-            update();
+        case QEvent::Hide:
+            setHovered(false);
             break;
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonRelease:
@@ -250,6 +255,13 @@ protected:
     }
 
 private:
+    void setHovered(bool value)
+    {
+        if (hovered == value) return;
+        hovered = value;
+        update();
+    }
+
     TitleButtonKind kind;
     bool hovered = false;
 };
@@ -1161,6 +1173,15 @@ void MainWindow::init_core()
     onedrive->setIcon(QPixmap(":/gfx/clouds/onedrive.png"));
 }
 
+static QAction *addPreviewChoice(QMenu *menu, QActionGroup *group, int value)
+{
+    auto *action = new QAction(group);
+    action->setCheckable(true);
+    action->setData(value);
+    menu->addAction(action);
+    return action;
+}
+
 void MainWindow::init_gui()
 {
     qDebug() << "Screen DPI:" << Gui::Screen::dpi();
@@ -1204,6 +1225,7 @@ void MainWindow::init_gui()
     menuIcon = new QMenu(this);
     menuView = new QMenu(this);
     menuAdaptivePreviewMode = new QMenu(this);
+    menuMonochromePalette = new QMenu(this);
     menuPreviewShape = new QMenu(this);
     menuSett = new QMenu(this);
     menuHelp = new QMenu(this);
@@ -1229,6 +1251,7 @@ void MainWindow::init_gui()
     iconActions = new QActionGroup(this);
     actIconOpen = new QAction(iconActions);
     actIconSave = new QAction(iconActions);
+    actExportPreview = new QAction(iconActions);
     menuIconAdd = new QMenu(this);
     actIconRemove = new QAction(iconActions);
     actIconScale = new QAction(iconActions);
@@ -1242,25 +1265,24 @@ void MainWindow::init_gui()
     actViewDisabledLaunchers = new QAction(this);
     actViewDisabledLaunchers->setCheckable(true);
     adaptivePreviewModeActions = new QActionGroup(this);
-    adaptivePreviewModeActions->setExclusive(true);
-    actAdaptivePreviewNormal = new QAction(adaptivePreviewModeActions);
-    actAdaptivePreviewThemed = new QAction(adaptivePreviewModeActions);
-    foreach (QAction *action, adaptivePreviewModeActions->actions()) {
-        action->setCheckable(true);
-        menuAdaptivePreviewMode->addAction(action);
-    }
-    actAdaptivePreviewNormal->setChecked(true);
+    actAdaptivePreviewNormal = addPreviewChoice(menuAdaptivePreviewMode, adaptivePreviewModeActions, DrawArea::AdaptivePreviewNormal);
+    actAdaptivePreviewThemed = addPreviewChoice(menuAdaptivePreviewMode, adaptivePreviewModeActions, DrawArea::AdaptivePreviewThemed);
+    monochromePaletteActions = new QActionGroup(this);
+    actPaletteAutomatic = addPreviewChoice(menuMonochromePalette, monochromePaletteActions, DrawArea::PaletteAutomatic);
+    actPaletteLight = addPreviewChoice(menuMonochromePalette, monochromePaletteActions, DrawArea::PaletteLight);
+    actPaletteDark = addPreviewChoice(menuMonochromePalette, monochromePaletteActions, DrawArea::PaletteDark);
+    actPaletteCustom = addPreviewChoice(menuMonochromePalette, monochromePaletteActions, DrawArea::PaletteCustom);
+    menuMonochromePalette->addSeparator();
+    actMonochromeForeground = menuMonochromePalette->addAction(QString());
+    actMonochromeBackground = menuMonochromePalette->addAction(QString());
     previewShapeActions = new QActionGroup(this);
-    previewShapeActions->setExclusive(true);
-    actPreviewShapeNone = new QAction(previewShapeActions);
-    actPreviewShapeCircle = new QAction(previewShapeActions);
-    actPreviewShapeRoundedSquare = new QAction(previewShapeActions);
-    actPreviewShapeSquircle = new QAction(previewShapeActions);
-    foreach (QAction *action, previewShapeActions->actions()) {
-        action->setCheckable(true);
-        menuPreviewShape->addAction(action);
-    }
-    actPreviewShapeNone->setChecked(true);
+    actPreviewShapeNone = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeNone);
+    actPreviewShapeCircle = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeCircle);
+    actPreviewShapeRoundedSquare = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeRoundedSquare);
+    actPreviewShapeSquircle = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeSquircle);
+    actPreviewShapeTeardrop = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeTeardrop);
+    actPreviewShapeHexagon = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeHexagon);
+    actPreviewShapeOctagon = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeOctagon);
     actPacking = new QAction(this);
     actKeys = new QAction(this);
     menuLang = new QMenu(this);
@@ -1307,6 +1329,7 @@ void MainWindow::init_gui()
     menuView->addAction(actViewActivities);
     menuView->addAction(actViewDisabledLaunchers);
     menuView->addMenu(menuAdaptivePreviewMode);
+    menuView->addMenu(menuMonochromePalette);
     menuView->addMenu(menuPreviewShape);
     menuSett->addAction(actPacking);
     menuSett->addAction(actKeys);
@@ -1343,6 +1366,7 @@ void MainWindow::init_gui()
     actApkSave->setShortcut(QKeySequence("Ctrl+E"));
     actIconOpen->setShortcut(QKeySequence("Ctrl+R"));
     actIconSave->setShortcut(QKeySequence::Save);
+    actExportPreview->setShortcut(QKeySequence::SaveAs);
     actIconRemove->setShortcut(QKeySequence::Delete);
     actIconScale->setShortcut(QKeySequence("Ctrl+W"));
     actIconResize->setShortcut(QKeySequence("Ctrl+I"));
@@ -1662,6 +1686,7 @@ void MainWindow::init_slots()
     connect(actRecentClear, SIGNAL(triggered()), this, SLOT(recent_clear()));
     connect(actIconOpen, SIGNAL(triggered()), this, SLOT(icon_open()));
     connect(actIconSave, SIGNAL(triggered()), this, SLOT(icon_save()));
+    connect(actExportPreview, &QAction::triggered, this, [this]() { icon_exportPreview(); });
     connect(actIconRemove, SIGNAL(triggered()), this, SLOT(removeIcon()));
     connect(actIconScale, SIGNAL(triggered()), this, SLOT(icon_scale()));
     connect(actIconResize, SIGNAL(triggered()), this, SLOT(icon_resize()));
@@ -1673,22 +1698,29 @@ void MainWindow::init_slots()
     connect(actViewDisabledLaunchers, &QAction::toggled, this, [this](bool show) {
         const QPersistentModelIndex current = iconsProxy->mapToSource(listIcons->currentIndex());
         if (show && apk && apk->hasPendingDisabledLaunchers()) {
+            disabledSelection = current;
+            loadingDisabled = true;
             setIconsLoading(true);
-            apk->loadDisabledLaunchers();
-            setIconsLoading(false);
-            menuIconAdd->setEnabled(true);
-            btnAddIcon->setEnabled(true);
+            loadingDialog->setProgress(0, tr("Building icon list..."));
+            apkManager->loadDisabled();
+            return;
         }
         iconsProxy->setShowDisabledLaunchers(show);
         const QModelIndex restored = iconsProxy->mapFromSource(current);
         if (restored.isValid()) listIcons->setCurrentIndex(restored);
     });
-    connect(actAdaptivePreviewNormal, &QAction::triggered, [=]() { drawArea->setAdaptivePreviewMode(DrawArea::AdaptivePreviewNormal); });
-    connect(actAdaptivePreviewThemed, &QAction::triggered, [=]() { drawArea->setAdaptivePreviewMode(DrawArea::AdaptivePreviewThemed); });
-    connect(actPreviewShapeNone, &QAction::triggered, [=]() { drawArea->setPreviewShape(DrawArea::PreviewShapeNone); });
-    connect(actPreviewShapeCircle, &QAction::triggered, [=]() { drawArea->setPreviewShape(DrawArea::PreviewShapeCircle); });
-    connect(actPreviewShapeRoundedSquare, &QAction::triggered, [=]() { drawArea->setPreviewShape(DrawArea::PreviewShapeRoundedSquare); });
-    connect(actPreviewShapeSquircle, &QAction::triggered, [=]() { drawArea->setPreviewShape(DrawArea::PreviewShapeSquircle); });
+    connect(adaptivePreviewModeActions, &QActionGroup::triggered, this, [this](QAction *action) {
+        drawArea->setAdaptivePreviewMode(static_cast<DrawArea::AdaptivePreviewMode>(action->data().toInt()));
+    });
+    connect(monochromePaletteActions, &QActionGroup::triggered, this, [this](QAction *action) {
+        drawArea->setMonochromePalette(static_cast<DrawArea::MonochromePalette>(action->data().toInt()));
+        actAdaptivePreviewThemed->trigger();
+    });
+    connect(actMonochromeForeground, &QAction::triggered, this, [this]() { chooseMonochromeColor(true); });
+    connect(actMonochromeBackground, &QAction::triggered, this, [this]() { chooseMonochromeColor(false); });
+    connect(previewShapeActions, &QActionGroup::triggered, this, [this](QAction *action) {
+        drawArea->setPreviewShape(static_cast<DrawArea::PreviewShape>(action->data().toInt()));
+    });
     connect(actPacking, SIGNAL(triggered()), toolDialog, SLOT(open()));
     connect(actKeys, SIGNAL(triggered()), keyManager, SLOT(open()));
     connect(actThemeSystem, &QAction::triggered, [=]() { setTheme(THEME_SYSTEM); });
@@ -1739,11 +1771,19 @@ void MainWindow::init_slots()
     connect(listIcons->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::setCurrentIcon);
     connect(btnApplyAppName, SIGNAL(clicked()), this, SLOT(applyAppName()));
     connect(apkManager, SIGNAL(loading(short, QString)), loadingDialog, SLOT(setProgress(short, QString)));
-    connect(apkManager, SIGNAL(error(QString, QString, QString)), this, SLOT(error(QString, QString, QString)));
     connect(apkManager, SIGNAL(error(QString, QString, QString)), loadingDialog, SLOT(accept()));
-    connect(apkManager, SIGNAL(packed(Apk::File*, bool, QString, QString)), this, SLOT(apk_packed(Apk::File*, bool, QString, QString)));
+    connect(apkManager, &ApkManager::error, this, [this]() {
+        if (!apk) apk_close();
+    });
+    connect(apkManager, SIGNAL(error(QString, QString, QString)), this, SLOT(error(QString, QString, QString)));
+    connect(apkManager, &ApkManager::disabledLoaded, this, [this]() { finishDisabledLoad(true); });
+    connect(apkManager, &ApkManager::packed, this, &MainWindow::apk_packed);
     connect(apkManager, SIGNAL(unpacked(Apk::File*)), this, SLOT(apk_unpacked(Apk::File*)));
     connect(loadingDialog, SIGNAL(rejected()), apkManager, SLOT(cancel()));
+    connect(loadingDialog, &QDialog::rejected, this, [this]() {
+        if (loadingDisabled) finishDisabledLoad(false);
+        else if (!apk) apk_close();
+    });
     connect(toolDialog, &ToolDialog::accepted, [=]() { checkReqs(); });
     connect(keyManager, SIGNAL(success(QString, QString)), this, SLOT(success(QString, QString)));
     connect(keyManager, SIGNAL(warning(QString, QString)), this, SLOT(warning(QString, QString)));
@@ -1780,6 +1820,28 @@ void MainWindow::settings_load()
     actAutoUpdate->setChecked(Settings::get_update());
     actViewActivities->setChecked(Settings::get_activities());
     actViewDisabledLaunchers->setChecked(Settings::get_disabled_launchers());
+
+    const QVariantMap preview = Settings::get_preview();
+    MonochromeColors colors;
+    const QColor foreground(preview.value("foreground").toString());
+    const QColor background(preview.value("background").toString());
+    if (foreground.isValid()) colors.foreground = foreground;
+    if (background.isValid()) colors.background = background;
+    setCustomMonochromeColors(colors);
+    auto restoreChoice = [&preview](QActionGroup *group, const QString &key) {
+        const int value = preview.value(key).toInt();
+        for (auto *action : group->actions()) {
+            if (action->data().toInt() == value) {
+                action->trigger();
+                return;
+            }
+        }
+        group->actions().first()->trigger();
+    };
+    // Choosing a palette also enables themed mode. Restore the user's mode last.
+    restoreChoice(monochromePaletteActions, "palette");
+    restoreChoice(previewShapeActions, "shape");
+    restoreChoice(adaptivePreviewModeActions, "mode");
 
     // Recent List:
 
@@ -1885,6 +1947,7 @@ void MainWindow::setLanguage(QString lang)
     actNoRecent->setText(tr("No Recent Files"));
     actIconOpen->setText(tr("Replace &Icon"));
     actIconSave->setText(tr("&Save Icon"));
+    actExportPreview->setText(tr("Export Preview..."));
     actIconRemove->setText(tr("Remove Icon"));
     actIconScale->setText(tr("Scale to &Fit"));
     actIconResize->setText(tr("&Resize Icon"));
@@ -1893,16 +1956,26 @@ void MainWindow::setLanguage(QString lang)
     actIconClone->setText(tr("Apply to All"));
     menuIconAdd->setTitle(tr("&Add Icon"));
     btnAddIcon->setToolTip(tr("&Add Icon").remove('&'));
-    actViewActivities->setText("Android Activities");
+    actViewActivities->setText(tr("Android Activities"));
     actViewDisabledLaunchers->setText(tr("Show disabled launcher icons"));
     menuAdaptivePreviewMode->setTitle(tr("Adaptive Icon Preview Mode"));
     actAdaptivePreviewNormal->setText(tr("Normal"));
     actAdaptivePreviewThemed->setText(tr("Themed Monochrome"));
+    menuMonochromePalette->setTitle(tr("Monochrome Palette"));
+    actPaletteAutomatic->setText(tr("Automatic"));
+    actPaletteLight->setText(tr("Light"));
+    actPaletteDark->setText(tr("Dark"));
+    actPaletteCustom->setText(tr("Custom"));
+    actMonochromeForeground->setText(tr("Foreground Color..."));
+    actMonochromeBackground->setText(tr("Background Color..."));
     menuPreviewShape->setTitle(tr("Adaptive Icon Preview Shape"));
     actPreviewShapeNone->setText(tr("No Mask"));
     actPreviewShapeCircle->setText(tr("Circle"));
     actPreviewShapeRoundedSquare->setText(tr("Rounded Square"));
     actPreviewShapeSquircle->setText(tr("Squircle"));
+    actPreviewShapeTeardrop->setText(tr("Teardrop"));
+    actPreviewShapeHexagon->setText(tr("Hexagon"));
+    actPreviewShapeOctagon->setText(tr("Octagon"));
     actIconBackground->setText(tr("Preview Background &Color"));
     actPacking->setText(tr("&Repacking"));
     actKeys->setText(tr("Key Manager"));
@@ -1934,6 +2007,7 @@ void MainWindow::setLanguage(QString lang)
     toolDialog->retranslate();
     keyManager->retranslate();
     about->retranslate();
+    listIcons->viewport()->update();
 }
 
 void MainWindow::setTheme(QString theme)
@@ -2125,6 +2199,7 @@ void MainWindow::updateIconActions(Icon *icon)
     actIconRemove->setEnabled(editable && !icon->isAdaptiveIcon() && !icon->isXmlDrawableIcon() && !icon->isDisabledLauncher());
     actIconOpen->setEnabled(editable);
     actIconSave->setEnabled(icon);
+    actExportPreview->setEnabled(icon);
     actIconScale->setEnabled(bitmapTools);
     actIconResize->setEnabled(bitmapTools);
     actIconRevert->setEnabled(bitmapTools);
@@ -2144,11 +2219,32 @@ void MainWindow::setIconsLoading(bool loading)
 {
     iconsStack->setCurrentWidget(loading ? iconsStack->widget(1) : listIcons);
     devices->setEnabled(!loading);
+    actViewDisabledLaunchers->setEnabled(!loading);
     if (loading) {
         menuIconAdd->setEnabled(false);
         btnAddIcon->setEnabled(false);
         setCurrentIcon(QModelIndex());
     }
+}
+
+void MainWindow::finishDisabledLoad(bool completed)
+{
+    loadingDisabled = false;
+    if (completed) {
+        iconsProxy->setShowDisabledLaunchers(true);
+        loadingDialog->accept();
+    } else {
+        const QSignalBlocker blocker(actViewDisabledLaunchers);
+        actViewDisabledLaunchers->setChecked(false);
+    }
+    setIconsLoading(false);
+    menuIconAdd->setEnabled(true);
+    btnAddIcon->setEnabled(true);
+    const QModelIndex restored = iconsProxy->mapFromSource(disabledSelection);
+    disabledSelection = QModelIndex();
+    const QModelIndex index = restored.isValid() ? restored : iconsProxy->defaultIcon();
+    if (listIcons->currentIndex() == index) setCurrentIcon(index);
+    else listIcons->setCurrentIndex(index);
 }
 
 void MainWindow::enableUpload(bool enable)
@@ -2167,34 +2263,20 @@ void MainWindow::upload(Cloud *uploader, QString filename)
     loop.exec(); // Block execution until cloud upload is finished.
 }
 
-void MainWindow::apk_packed(Apk::File *apk, bool isSuccess, QString text, QString details)
+void MainWindow::apk_packed(Apk::File *apk, QString text)
 {
     loadingDialog->accept();
     const QString FILENAME = apk->getFilePath();
+    currentPath = QFileInfo(FILENAME).absolutePath();
     setActiveApk(FILENAME);
 
-    const bool UPLOAD_TO_DROPBOX  = checkDropbox->isChecked();
-    const bool UPLOAD_TO_GDRIVE   = checkGDrive->isChecked();
-    const bool UPLOAD_TO_ONEDRIVE = checkOneDrive->isChecked();
-
-    if (isSuccess) {
-        if (checkUpload->isChecked()) {
-            if (UPLOAD_TO_DROPBOX)  upload(dropbox, FILENAME);
-            if (UPLOAD_TO_GDRIVE)   upload(gdrive, FILENAME);
-            if (UPLOAD_TO_ONEDRIVE) upload(onedrive, FILENAME);
-        }
-        uploadDialog->accept();
-        success(NULL, text, details);
+    if (checkUpload->isChecked()) {
+        if (checkDropbox->isChecked()) upload(dropbox, FILENAME);
+        if (checkGDrive->isChecked()) upload(gdrive, FILENAME);
+        if (checkOneDrive->isChecked()) upload(onedrive, FILENAME);
     }
-    else {
-        warning(NULL, text, details);
-        if (checkUpload->isChecked()) {
-            if (UPLOAD_TO_DROPBOX)  upload(dropbox, FILENAME);
-            if (UPLOAD_TO_GDRIVE)   upload(gdrive, FILENAME);
-            if (UPLOAD_TO_ONEDRIVE) upload(onedrive, FILENAME);
-        }
-        uploadDialog->accept();
-    }
+    uploadDialog->accept();
+    success(QString(), text, QString());
 }
 
 void MainWindow::apk_unpacked(Apk::File *apk)
@@ -2204,7 +2286,6 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 
     // Set models:
 
-    if (actViewDisabledLaunchers->isChecked()) apk->loadDisabledLaunchers();
     iconsProxy->setSourceModel(&apk->iconsModel);
     tableManifest->setModel(&apk->manifestModel);
     tableTitles->setModel(&apk->titlesModel);
@@ -2336,6 +2417,13 @@ bool MainWindow::icon_open(QString filename)
     }
 }
 
+static QString iconExportName(const QString &apkPath, const Icon &icon, const QSize &size)
+{
+    QString base = QFileInfo(apkPath).completeBaseName();
+    if (icon.isDisabledLauncher()) base += "-" + icon.getResourceRef().section('/', -1);
+    return QString("%1-%2x%3").arg(base).arg(size.width()).arg(size.height());
+}
+
 bool MainWindow::icon_save(QString filename)
 {
     Icon *icon = drawArea->getIcon();
@@ -2346,15 +2434,41 @@ bool MainWindow::icon_save(QString filename)
     if (filename.isEmpty()) {
         const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
         const QSize size = icon->isDisabledLauncher() ? icon->getPixmap().size() : device->getIconSize(*icon).size;
-        QString base = QFileInfo(currentApk).completeBaseName();
-        if (icon->isDisabledLauncher()) base += "-" + icon->getResourceRef().section('/', -1);
-        filename = QString("%1-%2x%3").arg(base).arg(size.width()).arg(size.height());
+        filename = iconExportName(currentApk, *icon, size);
         filename = QFileDialog::getSaveFileName(this, tr("Save Icon"), filename, Image::Formats::saveDialogFilter());
         if (filename.isEmpty()) {
             return false;
         }
     }
     return icon->save(filename);
+}
+
+bool MainWindow::icon_exportPreview(QString filename)
+{
+    const QPixmap preview = drawArea->previewPixmap();
+    if (preview.isNull()) return false;
+
+    const QString title = tr("Export Preview");
+    if (filename.isEmpty()) {
+        const QString name = iconExportName(currentApk, *drawArea->getIcon(), preview.size()) + "-preview.png";
+        filename = QFileDialog::getSaveFileName(this, title, name, "PNG (*.png)");
+        if (filename.isEmpty()) return false;
+    }
+    if (!filename.endsWith(".png", Qt::CaseInsensitive)) {
+        filename += ".png";
+        if (QFileInfo::exists(filename) && QMessageBox::question(this, title,
+                tr("Replace the existing PNG?\n%1").arg(Path::display(filename)),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+            return false;
+        }
+    }
+
+    QSaveFile file(filename);
+    if (!file.open(QIODevice::WriteOnly) || !preview.save(&file, "PNG") || !file.commit()) {
+        error(title, tr("Could not export the preview to:\n%1").arg(Path::display(filename)), file.errorString());
+        return false;
+    }
+    return true;
 }
 
 bool MainWindow::icon_scale()
@@ -2403,6 +2517,28 @@ bool MainWindow::icon_revert()
     if (result) setWindowModified(true);
     drawArea->repaint();
     return result;
+}
+
+void MainWindow::setCustomMonochromeColors(const MonochromeColors &colors)
+{
+    drawArea->setCustomColors(colors);
+    QPixmap swatch(16, 16);
+    swatch.fill(colors.foreground);
+    actMonochromeForeground->setIcon(QIcon(swatch));
+    swatch.fill(colors.background);
+    actMonochromeBackground->setIcon(QIcon(swatch));
+}
+
+void MainWindow::chooseMonochromeColor(bool foreground)
+{
+    MonochromeColors colors = drawArea->customMonochromeColors();
+    QColor &target = foreground ? colors.foreground : colors.background;
+    const auto *action = foreground ? actMonochromeForeground : actMonochromeBackground;
+    const QColor selected = QColorDialog::getColor(target, this, action->text());
+    if (!selected.isValid()) return;
+    target = selected;
+    setCustomMonochromeColors(colors);
+    actPaletteCustom->trigger();
 }
 
 bool MainWindow::setPreviewColor()
@@ -2472,16 +2608,14 @@ bool MainWindow::apk_open(QString filename)
 
     // Unpacking:
 
-    loadingDialog->setProgress(20, QApplication::translate("Apk::Unpacker", "Unpacking APK..."));
-    QApplication::processEvents();
-
     const QString destination = Settings::get_temp() + "/apk-icon-editor-reborn/";
     const QString apktool = Settings::get_apktool();
     const bool smali = Settings::get_smali();
     apk_close();
     setIconsLoading(true);
     tabIcons->setEnabled(true);
-    apkManager->unpack(filename, destination, apktool, smali);
+    loadingDialog->setProgress(0, QApplication::translate("Apk::Unpacker", "Unpacking APK..."));
+    apkManager->unpack(filename, destination, apktool, smali, actViewDisabledLaunchers->isChecked());
 
     return true;
 }
@@ -2497,6 +2631,16 @@ bool MainWindow::apk_save(QString filename)
         }
     }
 
+    // The native dialog only confirms overwriting the name it returned.
+    if (!filename.endsWith(".apk", Qt::CaseInsensitive)) {
+        filename += ".apk";
+        if (QFileInfo::exists(filename) && QMessageBox::question(this, tr("Pack APK"),
+                tr("Replace the existing APK?\n%1").arg(Path::display(filename)),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+            return false;
+        }
+    }
+
     // Fetch KeyStore properties:
 
     QString alias = Settings::get_alias();
@@ -2504,25 +2648,26 @@ bool MainWindow::apk_save(QString filename)
     QString pass_alias = Settings::get_alias_pass();
 
     const bool USING_KEYSTORE = Settings::get_use_keystore();
-    if (USING_KEYSTORE) {
+    if (Settings::get_sign() && USING_KEYSTORE) {
         const QPixmap PIXMAP_KEY(":/gfx/actions/key.png");
         if (pass_store.isEmpty()) {
             pass_store = Dialogs::getPassword(tr("Enter the KeyStore password:"), "", PIXMAP_KEY, this);
+            if (pass_store.isEmpty()) return false;
         }
         if (alias.isEmpty()) {
             alias = Dialogs::getString(tr("Enter the alias:"), "", PIXMAP_KEY, this);
+            if (alias.isEmpty()) return false;
         }
         if (pass_alias.isEmpty()) {
             pass_alias = Dialogs::getPassword(tr("Enter the alias password:"), "", PIXMAP_KEY, this);
+            if (pass_alias.isEmpty()) return false;
         }
     }
 
     // Saving APK:
 
-    currentPath = QFileInfo(filename).absolutePath();
     loadingDialog->setProgress(0);
 
-    apk->setFilePath(filename);
     apk->setApktool(Settings::get_apktool());
     apk->setSmali(Settings::get_smali());
     apk->setSign(Settings::get_sign());
@@ -2532,7 +2677,7 @@ bool MainWindow::apk_save(QString filename)
     apk->setFileKeystore(Settings::get_keystore(), alias, pass_store, pass_alias);
     apk->setKeystore(USING_KEYSTORE);
 
-    apkManager->pack(apk, Settings::get_temp() + "/apk-icon-editor-reborn/");
+    apkManager->pack(apk, Settings::get_temp() + "/apk-icon-editor-reborn/", filename);
     return true;
 }
 
@@ -2544,8 +2689,8 @@ void MainWindow::apk_explore()
 
 void MainWindow::apk_close()
 {
+    if (loadingDisabled) loadingDialog->reject();
     apk = nullptr;
-    apkManager->close();
 
     setWindowTitle(QString());
     setWindowModified(false);
@@ -2554,6 +2699,7 @@ void MainWindow::apk_close()
     iconsProxy->setSourceModel(NULL);
     tableManifest->setModel(NULL);
     tableTitles->setModel(NULL);
+    apkManager->close();
 
     tabIcons->setEnabled(false);
     tabTranslations->setEnabled(false);
@@ -2892,9 +3038,30 @@ bool MainWindow::startFramelessResize(const QPoint &globalPos)
     return false;
 }
 
+#ifdef Q_OS_WIN
+static bool isTitleBarCaption(const QWidget *bar, const QPoint &globalPos)
+{
+    if (!bar) return false;
+    const QPoint pos = bar->mapFromGlobal(globalPos);
+    return bar->rect().contains(pos) && !qobject_cast<QToolButton *>(bar->childAt(pos));
+}
+#endif
+
 bool MainWindow::eventFilter(QObject *object, QEvent *event)
 {
     QWidget *eventWidget = qobject_cast<QWidget *>(object);
+#ifdef Q_OS_WIN
+    if (event->type() == QEvent::MouseButtonPress && eventWidget
+            && eventWidget == QApplication::activePopupWidget()) {
+        const auto *press = static_cast<QMouseEvent *>(event);
+        // Windows delivers the release on HTCAPTION outside Qt's client area.
+        // Replaying the dismissing press there would leave Qt tracking the label.
+        if (!eventWidget->rect().contains(press->pos())
+                && isTitleBarCaption(customTitleBar, press->globalPosition().toPoint())) {
+            eventWidget->setAttribute(Qt::WA_NoMouseReplay);
+        }
+    }
+#endif
     if (eventWidget && (eventWidget == this || isAncestorOf(eventWidget))) {
         switch (event->type()) {
         case QEvent::Enter:
@@ -3032,15 +3199,9 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, long *r
             }
         }
 
-        if (customTitleBar) {
-            const QPoint titlePos = customTitleBar->mapFromGlobal(globalPos);
-            if (customTitleBar->rect().contains(titlePos)) {
-                QWidget *child = customTitleBar->childAt(titlePos);
-                if (!qobject_cast<QToolButton *>(child)) {
-                    *result = HTCAPTION;
-                    return true;
-                }
-            }
+        if (isTitleBarCaption(customTitleBar, globalPos)) {
+            *result = HTCAPTION;
+            return true;
         }
     }
     return QMainWindow::nativeEvent(eventType, message, result);
@@ -3065,6 +3226,14 @@ void MainWindow::closeEvent(QCloseEvent *event)
     Settings::set_update(actAutoUpdate->isChecked());
     Settings::set_activities(actViewActivities->isChecked());
     Settings::set_disabled_launchers(actViewDisabledLaunchers->isChecked());
+    const MonochromeColors colors = drawArea->customMonochromeColors();
+    Settings::set_preview({
+        {"mode", adaptivePreviewModeActions->checkedAction()->data()},
+        {"palette", monochromePaletteActions->checkedAction()->data()},
+        {"shape", previewShapeActions->checkedAction()->data()},
+        {"foreground", colors.foreground.name()},
+        {"background", colors.background.name()}
+    });
     Settings::set_path(currentPath);
     Settings::set_geometry(saveGeometry());
     Settings::set_splitter(splitter->saveState());

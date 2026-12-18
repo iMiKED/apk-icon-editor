@@ -10,6 +10,7 @@
 #include "resourceresolver.h"
 #include <QDomDocument>
 #include <QSet>
+#include <memory>
 
 namespace Apk {
 
@@ -17,15 +18,22 @@ namespace Apk {
 
     public:
         explicit File(const QString &contentsPath, const QStringList &splitContentsPaths = QStringList());
+        struct Preparation;
+        using Prepared = std::shared_ptr<Preparation>;
+        static Prepared prepare(const QString &path, const QStringList &splits, Qt::LayoutDirection direction, bool disabled);
+        explicit File(Prepared data);
         ~File();
 
         bool saveIcons(QString *failedPath = nullptr);
-        void saveTitles();
+        bool saveTitles(QString *failedPath = nullptr);
         void removeFiles();
 
         bool addIcon(Icon::Type type);
         void removeIcon(Icon *icon);
-        bool hasPendingDisabledLaunchers() const { return !disabledLaunchers.isEmpty(); }
+        bool hasPendingDisabledLaunchers() const { return bool(pending); }
+        Prepared disabledRequest() const;
+        static void prepareDisabled(const Prepared &request);
+        void applyDisabled(const Prepared &request);
         void loadDisabledLaunchers();
 
         QString getFilePath() const;
@@ -63,25 +71,15 @@ namespace Apk {
 
     private:
         QString getIconPath(Icon::Type type);
-        QString replacementName(const ResourceResolver &resolver, const QString &xmlPath, const QString &suffix = {});
-        QList<Icon *> loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
-        QList<Icon *> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole);
-        bool isAdaptiveLayerResource(const QString &resourceType, const QString &resourceName) const;
-        bool isBaseResourcePath(const QString &path) const;
-        bool isSplitResourcePath(const QString &path) const;
-        void applySplitResourcePolicy(AdaptiveIconDescriptor *descriptor) const;
+        void addPreparedIcons(const Prepared &data);
 
         QString filePath;     ///< APK filename.
         QString contentsPath; ///< Path to APK contents directory.
-        QStringList splitContentsPaths; ///< Read-only decoded split APK resource roots.
-        QSet<QString> adaptiveLayerRefs;
-        QSet<QString> reservedDrawableNames;
-        QMap<QString, QPair<QString, QString>> adaptiveLayerNames;
         QSet<QString> appliedDrawableRefs;
-        QList<Manifest::IconEntry> disabledLaunchers;
+        Prepared pending;
 
         QIcon thumbnail;
-        Manifest *manifest;
+        std::unique_ptr<Manifest> manifest;
 
         bool isApksigner;     ///< If \c true, apksigner is used instead of signapk / jarsigner.
         bool isSmali;         ///< If \c true, decompile "classes.dex" (only in Apktool mode).

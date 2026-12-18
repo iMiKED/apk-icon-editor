@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>Autori</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>Include modificări locale</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>APK impachetat cu succes!</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>APK impachetat cu urmatoarele atentionari:</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>Execuția %1 a eșuat. APK-ul nu a fost salvat.</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;nu este semnat&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>O altă operație de împachetare este încă în curs.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;nu este optimizat&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>Nu s-au putut salva modificările pictogramelor.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>Semnarea APK necesita Java Runtime Environment.</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>Nu s-au putut elimina fișierele vechii semnături.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Nu s-au putut salva resursele de text.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>Se salvează APK-ul...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>Se verifică alinierea APK-ului...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>Se verifică semnătura APK-ului...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>Execuția %1 a eșuat. APK-ul nu a fost salvat. Selectează apksigner în „Reimpachetare” și încearcă din nou.</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>%1 nu a generat un APK valid.</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Țintă: prim-plan bitmap personalizat</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>Pictogramă de lansare dintr-o resursă grafică XML</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Resursă:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Etichetă rădăcină:</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>Resursă grafică XML redată</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Mod: doar previzualizare și export</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>Resursă dintr-un APK divizat disponibilă doar în citire</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>Variantă bitmap veche</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Mod: înlocuire prim-plan și fundal</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>Straturi XML combinate cu margini interioare conform AOSP</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
       <translation>Incercati sa incarcati o icoana nevalida sau neacceptata.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Aceasta este o pictogramă XML adaptivă. Înlocuirea pictogramei va actualiza doar stratul de prim-plan; stratul de fundal din APK va fi păstrat.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Înlocuire pictogramă adaptivă</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Redimensionati?</translation>
     </message>
@@ -1190,6 +1240,80 @@ Descarcati?</translation>
       <source>APK has been modified. Discard changes?</source>
       <translation>APK a fost modificat. Renuntati la Modificari?</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Exportă previzualizarea...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Paletă monocromă</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Automată</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Personalizată</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Culoare prim-plan...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Culoare fundal...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Picătură</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Hexagon</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Octogon</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>Pictogramă dintr-o resursă grafică XML</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Această pictogramă XML folosește resurse din APK-uri divizate. O poți previzualiza și exporta, dar nu o poți înlocui.</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Nu s-au putut înlocui toate straturile pictogramei adaptive. Verifică dacă există resurse doar în citire în APK-urile divizate.</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Exportă previzualizarea</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Înlocuiești fișierul PNG existent?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Nu s-a putut exporta previzualizarea în fișierul:
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Înlocuiești APK-ul existent?
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Activități Android</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Descarcati?</translation>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>Serverul de actualizare a returnat HTTP %1.</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>Înlocuire pictogramă XML</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>Înlocuire pictogramă adaptivă</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>Pictograma actuală</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Pictograma nouă</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>Prim-plan nou</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>Densități:</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 variante</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Pentru această intrare din lansator se va folosi câte un PNG pentru fiecare densitate în locul resursei grafice XML. Fișierul XML original și celelalte intrări vor rămâne neschimbate.</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>Înlocuiește</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>Doar prim-planul</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Pictograma întreagă</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Păstrează fundalul actual</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>Păstrează fundalul original</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Alege culoarea de fundal</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Imagine...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Elimină imaginea de fundal</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>Fundal:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Alege imaginea de fundal</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Nu s-a putut încărca imaginea de fundal.</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>Actualizează și variantele bitmap vechi</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>Nu există variante vechi</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>Variantele vechi includ resurse doar în citire din APK-uri divizate</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>Variante vechi: se vor actualiza %1 fișiere</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>Variante vechi: %1 fișiere rămân neschimbate</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>XML adaptiv</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>Bitmap - versiune veche</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>Previzualizarea adaptivă nu este disponibilă</translation>
     </message>
   </context>
 </TS>

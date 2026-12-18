@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>Yazarlar</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>Yerel değişiklikler içerir</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>APK başarıyla paketlendi!</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>APK dosyası şu hatalarla paketlendi:</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>%1 başarısız oldu. APK kaydedilmedi.</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;imzalanmadı&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>Başka bir paketleme işlemi hâlâ devam ediyor.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;optimize edilmedi&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>Simge değişiklikleri kaydedilemedi.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>APK imzalamak için Java Runtime Environment gerekmektedir.</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>Eski imza dosyaları kaldırılamadı.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Metin kaynakları kaydedilemedi.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>APK kaydediliyor...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>APK hizalaması denetleniyor...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>APK imzası doğrulanıyor...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>%1 başarısız oldu. APK kaydedilmedi. Yeniden Paketleme bölümünde apksigner’ı seçip tekrar deneyin.</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>%1 geçerli bir APK oluşturamadı.</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Hedef: özel bitmap ön planı</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>XML çiziminden oluşturulan başlatıcı simgesi</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Kaynak:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Kök etiketi:</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>İşlenmiş XML çizimi</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Mod: yalnızca önizleme ve dışa aktarma</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>Salt okunur bölünmüş APK kaynağı</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>Eski bit eşlemli sürüm</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Mod: ön planı ve arka planı değiştir</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>AOSP kurallarına göre iç boşluklarla birleştirilen XML katmanları</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
       <translation>Geçersiz veya desteklenmeyen bir simge yüklemeye çalışıyorsunuz.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Bu bir uyarlanabilir XML simgesidir. Simgeyi Değiştir yalnızca ön plan katmanını günceller; APK içindeki arka plan katmanı korunur.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Uyarlanabilir simge değiştirme</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Boyutlandırılsın mı?</translation>
     </message>
@@ -1190,6 +1240,80 @@ Download?</source>
       <source>APK has been modified. Discard changes?</source>
       <translation>APK değiştirildi. Değişiklikler silinsin mi?</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Önizlemeyi dışa aktar...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Tek renkli palet</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Otomatik</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Özel</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Ön plan rengi...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Arka plan rengi...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Damla</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Altıgen</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Sekizgen</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>XML çizim simgesi</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Bu XML simgesi bölünmüş APK kaynaklarını kullanıyor. Simgeyi önizleyebilir ve dışa aktarabilirsiniz ancak değiştiremezsiniz.</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Uyarlanabilir simgenin tüm katmanları değiştirilemedi. Bölünmüş APK kaynaklarının salt okunur olup olmadığını denetleyin.</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Önizlemeyi dışa aktar</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Mevcut PNG dosyası değiştirilsin mi?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Önizleme şu dosyaya aktarılamadı:
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Mevcut APK değiştirilsin mi?
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Android etkinlikleri</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Download?</source>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>Güncelleme sunucusu HTTP %1 döndürdü.</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>XML simgesini değiştir</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>Uyarlanabilir simge değiştirme</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>Mevcut simge</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Yeni simge</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>Yeni ön plan</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>Piksel yoğunlukları:</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 farklı boyut</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Bu başlatıcı girdisinde XML çizimi yerine her piksel yoğunluğu için bir PNG kullanılacak. Özgün XML ve diğer girdiler değişmeyecek.</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>Değiştir</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>Yalnızca ön plan</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Simgenin tamamı</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Mevcut olanı koru</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>Özgün olanı koru</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Arka plan rengini seç</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Resim...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Arka plan resmini kaldır</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>Arka plan:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Arka plan resmini seç</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Arka plan resmi yüklenemedi.</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>Eski bit eşlemli sürümleri de güncelle</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>Eski sürüm yok</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>Eski sürümler, bölünmüş APK’lardan salt okunur kaynaklar içeriyor</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>Eski sürümler: %1 dosya güncellenecek</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>Eski sürümler: %1 dosya değişmeden kalacak</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>Uyarlanabilir XML</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>Bit eşlem - eski sürüm</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>Uyarlanabilir önizleme kullanılamıyor</translation>
     </message>
   </context>
 </TS>

@@ -2,6 +2,7 @@
 #include "globals.h"
 #include <QDir>
 #include <QFontDatabase>
+#include <QMutex>
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 #include <QTextCodec>
 #endif
@@ -109,6 +110,8 @@ void Application::initFonts() const
 
 void Application::msgHandler(QtMsgType type, const QMessageLogContext &, const QString &msg)
 {
+    static QMutex mutex;
+    QMutexLocker lock(&mutex);
     QTextStream stream(log);
     const QString TIME = QTime::currentTime().toString("HH:mm:ss.zzz");
     QString line;
@@ -157,5 +160,6 @@ bool Application::event(QEvent *event)
 Application::~Application()
 {
     delete window;
+    qInstallMessageHandler(nullptr);
     delete log;
 }

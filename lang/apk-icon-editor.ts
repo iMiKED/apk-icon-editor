@@ -116,6 +116,42 @@
 <context>
     <name>Apk::Packer</name>
     <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Another packing operation is still running.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not remove old signature files.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Could not save icon changes.</source>
       <translation type="unfinished"></translation>
     </message>
@@ -153,26 +189,6 @@
         <location line="+6"/>
         <location line="+4"/>
         <source>APK successfully packed!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>APK packed with following warnings:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Signing APK requires Java Runtime Environment.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -550,6 +566,10 @@
         <source>Target: custom bitmap foreground</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>composed XML layers with AOSP-style layer inset</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>InputDialog</name>
@@ -692,6 +712,11 @@ Check your JDK installation and PATH environment variable.</source>
 <context>
     <name>MainWindow</name>
     <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
       <translation type="unfinished"></translation>
     </message>
@@ -810,6 +835,56 @@ Check your JDK installation and PATH environment variable.</source>
     </message>
     <message>
         <source>Squircle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monochrome Palette</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Foreground Color...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background Color...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Teardrop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hexagon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Octagon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Preview...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace the existing PNG?
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not export the preview to:
+%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1103,17 +1178,7 @@ Check your JDK installation and PATH environment variable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-44"/>
-        <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Adaptive Icon Replacement</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+20"/>
+        <location line="-20"/>
         <source>Resize?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1233,6 +1298,10 @@ Download?</source>
     <message>
         <location line="+1"/>
         <source>APK has been modified. Discard changes?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android Activities</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

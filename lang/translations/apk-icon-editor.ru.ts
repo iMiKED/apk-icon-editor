@@ -116,6 +116,42 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>Ошибка на этапе «%1». APK не сохранён. Выберите apksigner в окне «Переупаковка» и повторите попытку.</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>Ошибка на этапе «%1». APK не сохранён.</translation>
+    </message>
+    <message>
+      <source>Another packing operation is still running.</source>
+      <translation>Предыдущая упаковка APK ещё не завершена.</translation>
+    </message>
+    <message>
+      <source>Could not remove old signature files.</source>
+      <translation>Не удалось удалить файлы старой подписи.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Не удалось сохранить строковые ресурсы.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>Сохранение APK...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>Проверка выравнивания APK...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>Проверка подписи APK...</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>На этапе «%1» не удалось получить корректный APK.</translation>
+    </message>
+    <message>
       <source>Could not save icon changes.</source>
       <translation>Не удалось сохранить изменения иконок.</translation>
     </message>
@@ -154,26 +190,6 @@
       <location line="+4"/>
       <source>APK successfully packed!</source>
       <translation>APK успешно упакован!</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>APK упакован с предупреждениями:</translation>
-    </message>
-    <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;не подписан&lt;/b&gt;;</translation>
-    </message>
-    <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;не оптимизирован&lt;/b&gt;;</translation>
-    </message>
-    <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>Для подписи APK необходим Java Runtime Environment.</translation>
     </message>
   </context>
   <context>
@@ -550,6 +566,10 @@
       <source>Target: custom bitmap foreground</source>
       <translation>Цель: пользовательский bitmap переднего слоя</translation>
     </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>Слои XML с отступами по правилам AOSP</translation>
+    </message>
   </context>
   <context>
     <name>InputDialog</name>
@@ -693,6 +713,12 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Заменить существующий APK?
+%1</translation>
+    </message>
+    <message>
       <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
       <translation>Не удалось заменить все слои адаптивной иконки. Проверьте, не используются ли ресурсы сплитов только для чтения.</translation>
     </message>
@@ -813,6 +839,58 @@ Check your JDK installation and PATH environment variable.</source>
     <message>
       <source>Squircle</source>
       <translation>Суперэллипс</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Палитра монохромной иконки</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Автоматическая</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Пользовательская</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Цвет переднего плана...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Цвет фона...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Капля</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Шестиугольник</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Восьмиугольник</translation>
+    </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Экспорт предпросмотра...</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Экспорт предпросмотра</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Заменить существующий PNG-файл?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Не удалось экспортировать предпросмотр в файл:
+%1</translation>
     </message>
     <message>
       <location line="+1"/>
@@ -1105,17 +1183,7 @@ Check your JDK installation and PATH environment variable.</source>
       <translation>Вы пытаетесь загрузить иконку неверного формата.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Это адаптивная XML-иконка. Replace Icon обновит только передний слой; фоновый слой из APK будет сохранён.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Замена адаптивной иконки</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Изменить размер?</translation>
     </message>
@@ -1241,6 +1309,10 @@ Download?</source>
       <location line="+1"/>
       <source>APK has been modified. Discard changes?</source>
       <translation>APK был изменён. Отклонить изменения?</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Компоненты Activity в Android</translation>
     </message>
   </context>
   <context>

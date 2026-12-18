@@ -55,6 +55,21 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.3
+All 12 translations now cover icon replacement, APK verification and preview export. Switch languages in **Settings > Language** without reopening the APK. The **Icons** tree keeps its selection and expanded branches.
+
+Use **View > Monochrome Palette** to follow the app theme, choose **Light** or **Dark**, or set custom colors. **View > Adaptive Icon Preview Shape** adds **Teardrop**, **Hexagon** and **Octagon**. If the APK has no usable monochrome layer, the mask still works on the regular adaptive icon.
+
+**Icon > Export Preview** saves a PNG with the current colors and mask, without the workspace grid. **Save Icon** and **Pack APK** ignore these preview settings.
+
+Opening an APK now runs in the background, including split checks and icon rendering. The progress dialog shows how many split APKs have been checked. You can cancel and open another file. Cancelling **Show disabled launcher icons** keeps the current APK and its selected icon.
+
+**Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save. Cancelling or encountering an error leaves the previous file intact and does not start a cloud upload. Correct the problem and pack again without reopening the original APK.
+
+On Windows, the title bar buttons now highlight on hover immediately after you dismiss the window menu.
+
+See the [3.0.3 release notes](docs/release-notes/v3.0.3.md).
+
 ## Version 3.0.2
 Previews and PNG exports now show outlined details in standalone vector icons and adaptive layers, even on paths with no visible fill. The renderer respects stroke width, caps, joins, fill rules, opacity, vector tints and path trimming. Fills and strokes can use inline or referenced linear, radial and sweep gradients. Vectors marked `autoMirrored` flip horizontally when opened in a right-to-left layout.
 
@@ -155,6 +170,8 @@ GitHub Actions are prepared to build the following packages:
 - macOS Intel x86_64 app ZIP and DMG.
 - macOS Apple Silicon arm64 app ZIP and DMG.
 
+Download `SHA256SUMS` alongside your package to verify it. Compare the matching line with `Get-FileHash .\<package> -Algorithm SHA256` in PowerShell, `sha256sum <package>` on Linux or `shasum -a 256 <package>` on macOS.
+
 ## Requirements
 #### Recommended:
 - [JDK 64-bit 17](https://adoptium.net/temurin/releases/) (or later) or another current JDK available in `PATH`.
@@ -164,7 +181,9 @@ GitHub Actions are prepared to build the following packages:
 - Install a full JDK instead of a JRE so `java` and `javac` are available in `PATH`.
 
 ## Build
-GitHub Actions can build release artifacts for Windows, Linux, Fedora/RHEL RPM, macOS Intel, and macOS Apple Silicon from `.github/workflows/build.yml`. Pushes and pull requests publish workflow artifacts; tag pushes matching `v*` also upload those artifacts to the matching GitHub Release.
+The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.3`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
+
+Run `python3 setup/verify_release.py 3.0.3 --tag v3.0.3` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
 
 #### Windows
 - Install Qt 6.8.3 with the `msvc2022_64` component.

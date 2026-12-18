@@ -1,29 +1,14 @@
 #include "androidvectorrenderer.h"
 #include "resourceref.h"
 #include <QConicalGradient>
-#include <QFile>
-#include <QGuiApplication>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPen>
 #include <QRadialGradient>
 #include <QRegularExpression>
-#include <QTextStream>
 #include <QtMath>
 #include <algorithm>
 #include <cmath>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-#include <QStringConverter>
-#endif
-
-static void setUtf8Encoding(QTextStream &stream)
-{
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    stream.setEncoding(QStringConverter::Utf8);
-#else
-    stream.setCodec("UTF-8");
-#endif
-}
 
 AndroidVectorRenderer::Parser::Parser(const QString &pathData)
     : data(pathData)
@@ -175,34 +160,21 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
     return path;
 }
 
-QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QString &filePath, const QSize &size)
+QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QString &filePath, const QSize &size)
 {
-    QFile file(filePath);
-    if (!size.isValid() || !file.open(QFile::ReadOnly | QFile::Text)) {
-        return QPixmap();
-    }
-
-    QTextStream stream(&file);
-    setUtf8Encoding(stream);
-    QDomDocument doc;
-    if (!doc.setContent(stream.readAll())) {
-        return QPixmap();
-    }
-
-    const QDomElement root = doc.documentElement();
-    return render(resolver, root, size);
+    return render(resolver, resolver.xmlRoot(filePath), size);
 }
 
-QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size)
+QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size)
 {
     if (root.tagName() != "vector" || size.isEmpty()) {
-        return QPixmap();
+        return QImage();
     }
 
     const qreal viewportWidth = numberAttr(root, "viewportWidth", size.width());
     const qreal viewportHeight = numberAttr(root, "viewportHeight", size.height());
     if (viewportWidth <= 0 || viewportHeight <= 0) {
-        return QPixmap();
+        return QImage();
     }
 
     QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
@@ -229,11 +201,11 @@ QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QD
         const QBrush tint = resolveBrush(resolver, root, "tint");
         if (tint.style() == Qt::SolidPattern) applyTint(canvas, tint.color(), stringAttr(root, "tintMode"));
     }
-    if (QGuiApplication::layoutDirection() == Qt::RightToLeft) {
+    if (resolver.layoutDirection() == Qt::RightToLeft) {
         const auto mirrored = stringAttr(root, "autoMirrored");
         if (mirrored == "true" || mirrored == "1") canvas = canvas.mirrored(true, false);
     }
-    return QPixmap::fromImage(canvas);
+    return canvas;
 }
 
 void AndroidVectorRenderer::applyTint(QImage &image, const QColor &color, const QString &mode)
@@ -435,10 +407,7 @@ QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, con
     const auto xml = resolver.resolveXml(ref);
     if (!xml.found) return {};
 
-    QFile file(xml.filePath);
-    QDomDocument doc;
-    if (!file.open(QFile::ReadOnly) || !doc.setContent(file.readAll())) return {};
-    const QDomElement root = doc.documentElement();
+    const QDomElement root = resolver.xmlRoot(xml.filePath);
     if (root.tagName() == "gradient") return gradientBrush(resolver, root);
     if (root.tagName() == "selector") {
         // A static launcher preview uses the default (unqualified) state.

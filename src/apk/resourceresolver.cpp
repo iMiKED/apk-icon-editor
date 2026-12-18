@@ -6,28 +6,19 @@
 #include <QFile>
 #include <QImageReader>
 #include <QRegularExpression>
-#include <QTextStream>
 #include <QDebug>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-#include <QStringConverter>
-#endif
-
-static void setUtf8Encoding(QTextStream &stream)
-{
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    stream.setEncoding(QStringConverter::Utf8);
-#else
-    stream.setCodec("UTF-8");
-#endif
-}
+#include <QGuiApplication>
+#include <QThread>
+#include <QXmlStreamReader>
 
 static QString keyForRef(const ResourceRef &ref)
 {
     return ref.type() + "/" + ref.name();
 }
 
-ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths)
-    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath)))
+ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths,
+                                   const QString &labelKey, Qt::LayoutDirection direction)
+    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))), direction(direction)
 {
     contentsPaths << this->contentsPath;
     foreach (const QString &path, extraContentsPaths) {
@@ -36,8 +27,8 @@ ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringLis
             contentsPaths << clean;
         }
     }
-    loadValues();
-    loadResourceTableAliases();
+    indexResources(labelKey);
+    if (!QThread::currentThread()->isInterruptionRequested()) loadResourceTableAliases();
 }
 
 QList<ResourceResolver::Candidate> ResourceResolver::candidates(const ResourceRef &ref, Icon::Type preferredType) const
@@ -84,34 +75,10 @@ QList<ResourceResolver::Candidate> ResourceResolver::bitmapCandidatesByName(cons
         return result;
     }
 
-    foreach (const QString &root, contentsPaths) {
-        const QString resRoot = QDir::cleanPath(root + "/res");
-        QDirIterator dirs(resRoot, QDir::Dirs | QDir::NoDotAndDotDot);
-        while (dirs.hasNext()) {
-            const QFileInfo dirInfo(dirs.next());
-            const QString dirName = dirInfo.fileName();
-            const QStringList parts = dirName.split('-');
-            const QString resourceType = parts.first();
-            if (resourceType != "mipmap" && resourceType != "drawable") {
-                continue;
-            }
-
-            QDir dir(dirInfo.filePath());
-            const QFileInfoList files = dir.entryInfoList(QDir::Files);
-            foreach (const QFileInfo &file, files) {
-                if (file.completeBaseName() != name || (!isBitmapExtension(file.suffix()) && !QImageReader(file.filePath()).canRead())) {
-                    continue;
-                }
-
-                Candidate candidate;
-                candidate.filePath = QDir::cleanPath(file.filePath());
-                candidate.dirName = dirName;
-                candidate.qualifiers = parts.mid(1);
-                candidate.extension = file.suffix().toLower();
-                candidate.type = typeFromQualifiers(candidate.qualifiers);
-                candidate.isBitmap = isBitmapExtension(candidate.extension) || QImageReader(file.filePath()).canRead();
+    for (const auto &prefix : {QString("@drawable/"), QString("@mipmap/")}) {
+        for (const auto &candidate : fileCandidates(ResourceRef(prefix + name))) {
+            if (candidate.isBitmap && paths.value(prefix.mid(1) + name).contains(candidate.filePath))
                 result.append(candidate);
-            }
         }
     }
 
@@ -300,88 +267,100 @@ QString ResourceResolver::qualifierForType(Icon::Type type)
     }
 }
 
-void ResourceResolver::loadValues()
+Qt::LayoutDirection ResourceResolver::layoutDirection() const
 {
-    foreach (const QString &root, contentsPaths) {
-        QDirIterator it(QDir::cleanPath(root + "/res"), QStringList() << "*.xml", QDir::Files, QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-            const QFileInfo info(it.next());
-            if (info.dir().dirName().split('-').first() == "values") {
-                parseValuesFile(info.filePath());
+    return direction == Qt::LayoutDirectionAuto ? QGuiApplication::layoutDirection() : direction;
+}
+
+QDomElement ResourceResolver::xmlRoot(const QString &path) const
+{
+    if (path.isEmpty()) return {};
+    trackResource(path);
+    if (auto *cached = documents.object(path)) return cached->documentElement();
+    QFile file(path);
+    QDomDocument doc;
+    if (!file.open(QIODevice::ReadOnly) || !doc.setContent(&file)) return {};
+    documents.insert(path, new QDomDocument(doc));
+    return doc.documentElement();
+}
+
+QImage ResourceResolver::image(const QString &path) const
+{
+    if (path.isEmpty()) return {};
+    trackResource(path);
+    if (auto *cached = images.object(path)) return *cached;
+    const QImage result = QImage(path).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    images.insert(path, new QImage(result), 1 + result.sizeInBytes() / 1024);
+    return result;
+}
+
+void ResourceResolver::indexResources(const QString &labelKey)
+{
+    for (const QString &root : std::as_const(contentsPaths)) {
+        QDirIterator dirs(root + "/res", QDir::Dirs | QDir::NoDotAndDotDot);
+        while (dirs.hasNext()) {
+            if (QThread::currentThread()->isInterruptionRequested()) return;
+            const QString dir = dirs.next();
+            const QString type = dirs.fileName().section('-', 0, 0);
+            QDirIterator files(dir, QDir::Files);
+            while (files.hasNext()) {
+                if (QThread::currentThread()->isInterruptionRequested()) return;
+                const QString path = files.next();
+                const QFileInfo file = files.fileInfo();
+                if (type == "values") {
+                    if (file.suffix() == "xml") parseValuesFile(path, root == contentsPath ? labelKey : QString());
+                    continue;
+                }
+                paths[type + "/" + file.completeBaseName()].append(path);
+                if (root == contentsPath && isBitmapExtension(file.suffix())) bitmaps.append(path);
             }
         }
     }
 }
 
-void ResourceResolver::parseValuesFile(const QString &filePath)
+void ResourceResolver::parseValuesFile(const QString &filePath, const QString &labelKey)
 {
     QFile file(filePath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return;
-    }
+    if (!file.open(QIODevice::ReadOnly)) return;
 
-    QTextStream stream(&file);
-    setUtf8Encoding(stream);
-    QDomDocument doc;
-    if (!doc.setContent(stream.readAll())) {
-        return;
-    }
-
-    QDomElement resources = doc.firstChildElement("resources");
+    // Most values files are translations or styles. Read only the entries
+    // relevant to drawable aliases, colors and the application label.
+    QXmlStreamReader xml(&file);
+    if (!xml.readNextStartElement() || xml.name() != QLatin1String("resources")) return;
     const QStringList qualifiers = QFileInfo(filePath).dir().dirName().split('-').mid(1);
-    QDomElement node = resources.firstChildElement();
-    while (!node.isNull()) {
-        const QString tag = node.tagName();
-        const QString name = node.attribute("name");
-        if (!name.isEmpty()) {
-            if (tag == "drawable" || node.attribute("type") == "drawable") declaredDrawables.insert(name);
-            const QString text = node.text().trimmed();
-            const QString key = tag + "/" + name;
-            if (tag == "color") {
-                if (text.startsWith('@')) {
-                    AliasCandidate alias;
-                    alias.value = text;
-                    alias.qualifiers = qualifiers;
-                    alias.filePath = QDir::cleanPath(filePath);
-                    aliases[key].append(alias);
-                } else {
-                    QColor color(text);
-                    if (color.isValid()) {
-                        ColorCandidate candidate;
-                        candidate.color = color;
-                        candidate.qualifiers = qualifiers;
-                        candidate.filePath = QDir::cleanPath(filePath);
-                        colors[key].append(candidate);
-                    }
-                }
-            } else if ((tag == "drawable" || tag == "mipmap") && text.startsWith('@')) {
-                AliasCandidate alias;
-                alias.value = text;
-                alias.qualifiers = qualifiers;
-                alias.filePath = QDir::cleanPath(filePath);
-                aliases[key].append(alias);
-            } else if (tag == "item") {
-                const QString type = node.attribute("type");
-                const QString itemKey = type + "/" + name;
-                if (!type.isEmpty() && text.startsWith('@')) {
-                    AliasCandidate alias;
-                    alias.value = text;
-                    alias.qualifiers = qualifiers;
-                    alias.filePath = QDir::cleanPath(filePath);
-                    aliases[itemKey].append(alias);
-                } else if (type == "color") {
-                    QColor color(text);
-                    if (color.isValid()) {
-                        ColorCandidate candidate;
-                        candidate.color = color;
-                        candidate.qualifiers = qualifiers;
-                        candidate.filePath = QDir::cleanPath(filePath);
-                        colors[itemKey].append(candidate);
-                    }
-                }
-            }
+    while (xml.readNextStartElement()) {
+        if (QThread::currentThread()->isInterruptionRequested()) return;
+        const auto tag = xml.name();
+        const bool item = tag == QLatin1String("item");
+        const auto attributes = xml.attributes();
+        const auto type = item ? attributes.value("type") : tag;
+        if (tag == QLatin1String("drawable") || attributes.value("type") == QLatin1String("drawable")) {
+            const QString name = attributes.value("name").toString();
+            if (!name.isEmpty()) declaredDrawables.insert(name);
         }
-        node = node.nextSiblingElement();
+        if (!labelKey.isEmpty() && tag == QLatin1String("string") && attributes.value("name") == labelKey) {
+            xml.readNext();
+            const QString value = xml.isCharacters() ? xml.text().toString() : QString();
+            appTitles.append({filePath, value});
+            while (!xml.atEnd() && !(xml.isEndElement() && xml.name() == QLatin1String("string"))) xml.readNext();
+            continue;
+        }
+        if (type.isEmpty() || (!item && type != QLatin1String("color") && type != QLatin1String("drawable")
+                && type != QLatin1String("mipmap"))) {
+            xml.skipCurrentElement();
+            continue;
+        }
+        const QString name = attributes.value("name").toString();
+        const QString key = type.toString() + "/" + name;
+        const bool colorEntry = type == QLatin1String("color");
+        const QString text = xml.readElementText(QXmlStreamReader::IncludeChildElements).trimmed();
+        if (name.isEmpty()) continue;
+        if (text.startsWith('@')) {
+            aliases[key].append({text, qualifiers, filePath});
+        } else if (colorEntry) {
+            const QColor color(text);
+            if (color.isValid()) colors[key].append({color, qualifiers, filePath});
+        }
     }
 }
 
@@ -389,6 +368,7 @@ void ResourceResolver::loadResourceTableAliases()
 {
     foreach (const QString &root, contentsPaths) {
         const QString tablePath = QDir::cleanPath(root + "/resources.arsc");
+        if (QThread::currentThread()->isInterruptionRequested()) return;
         const ResourceArsc::Table table = ResourceArsc::readTable(tablePath);
         foreach (const ResourceArsc::Alias &tableAlias, table.aliases) {
             AliasCandidate alias;
@@ -452,44 +432,20 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
     if (cached != fileCache.cend()) return cached.value();
     QList<Candidate> result = tableFiles.value(key);
 
-    foreach (const QString &root, contentsPaths) {
-        const QString resRoot = QDir::cleanPath(root + "/res");
-        QDirIterator dirs(resRoot, QDir::Dirs | QDir::NoDotAndDotDot);
-        while (dirs.hasNext()) {
-            const QFileInfo dirInfo(dirs.next());
-            const QString dirName = dirInfo.fileName();
-            const QStringList parts = dirName.split('-');
-            if (parts.first() != ref.type()) {
-                continue;
-            }
-
-            QDir dir(dirInfo.filePath());
-            const QFileInfoList files = dir.entryInfoList(QDir::Files);
-            foreach (const QFileInfo &file, files) {
-                if (file.completeBaseName() != ref.name()) {
-                    continue;
-                }
-
-                Candidate candidate;
-                candidate.filePath = QDir::cleanPath(file.filePath());
-                candidate.dirName = dirName;
-                candidate.qualifiers = parts.mid(1);
-                candidate.extension = file.suffix().toLower();
-                candidate.type = typeFromQualifiers(candidate.qualifiers);
-                candidate.isBitmap = isBitmapExtension(candidate.extension) || QImageReader(file.filePath()).canRead();
-                candidate.isXml = candidate.extension == "xml";
-                bool exists = false;
-                foreach (const Candidate &existing, result) {
-                    if (existing.filePath == candidate.filePath) {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists) {
-                    result.append(candidate);
-                }
-            }
-        }
+    for (const QString &path : paths.value(key)) {
+        const auto matches = [&path](const Candidate &entry) { return entry.filePath == path; };
+        if (std::any_of(result.cbegin(), result.cend(), matches)) continue;
+        const QFileInfo file(path);
+        Candidate candidate;
+        candidate.filePath = path;
+        candidate.dirName = file.dir().dirName();
+        candidate.qualifiers = candidate.dirName.split('-').mid(1);
+        candidate.extension = file.suffix().toLower();
+        candidate.type = typeFromQualifiers(candidate.qualifiers);
+        candidate.isXml = candidate.extension == "xml";
+        candidate.isBitmap = isBitmapExtension(candidate.extension)
+                || (!candidate.isXml && QImageReader(path).canRead());
+        result.append(candidate);
     }
     fileCache.insert(key, result);
     return result;

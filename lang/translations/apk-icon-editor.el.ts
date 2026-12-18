@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>Δημιουργοί</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>Περιλαμβάνει τοπικές αλλαγές</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>Επιτυχής Συμπίεση του APK!</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>Το APK συμπιεστηκε με τις ακόλουθες προειδοποιήσεις:</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>Απέτυχε η εκτέλεση του %1. Το APK δεν αποθηκεύτηκε.</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>Το APK &lt;b&gt;δεν έχει υπογραφεί&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>Μια άλλη διαδικασία συμπίεσης βρίσκεται ήδη σε εξέλιξη.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>Το APK &lt;b&gt;δεν έχει βελτιστοποιηθεί&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση των αλλαγών στα εικονίδια.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>Η υπογραφή του APK απαιτεί το Java Runtime Environment.</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>Δεν ήταν δυνατή η κατάργηση των παλιών αρχείων υπογραφής.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση των πόρων κειμένου.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>Αποθήκευση APK...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>Έλεγχος ευθυγράμμισης του APK...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>Επαλήθευση υπογραφής του APK...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>Απέτυχε η εκτέλεση του %1. Το APK δεν αποθηκεύτηκε. Επιλέξτε apksigner στη «Συμπίεση» και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>Το %1 δεν δημιούργησε έγκυρο APK.</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Στόχος: προσαρμοσμένο προσκήνιο bitmap</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>Εικονίδιο εκκίνησης από γραφικό XML</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Πόρος:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Ριζική ετικέτα:</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>Απεικόνιση γραφικού XML</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Λειτουργία: μόνο προεπισκόπηση και εξαγωγή</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>Πόρος τμήματος APK μόνο για ανάγνωση</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>Παλαιά παραλλαγή bitmap</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Λειτουργία: αντικατάσταση προσκηνίου και φόντου</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>Σύνθεση επιπέδων XML με εσωτερικά περιθώρια κατά το πρότυπο AOSP</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ Check your JDK installation and PATH environment variable.</source>
       <translation>Προσπαθείτε να φορτώσετε άκυρο ή μη υποστηριζόμενο εικονίδιο.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Αυτό είναι προσαρμοστικό εικονίδιο XML. Η αντικατάσταση εικονιδίου θα ενημερώσει μόνο το επίπεδο προσκηνίου· το φόντο από το APK θα διατηρηθεί.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Αντικατάσταση προσαρμοστικού εικονιδίου</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Αλλαγή μεγέθους;</translation>
     </message>
@@ -1190,6 +1240,80 @@ Download?</source>
       <source>APK has been modified. Discard changes?</source>
       <translation>Το APK έχει τροποποιηθεί. Να απορριφθούν οι αλλαγές;</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Εξαγωγή προεπισκόπησης...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Μονόχρωμη παλέτα</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Αυτόματη</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Προσαρμοσμένη</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Χρώμα προσκηνίου...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Χρώμα φόντου...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Σταγόνα</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Εξάγωνο</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Οκτάγωνο</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>Εικονίδιο από γραφικό XML</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Αυτό το εικονίδιο XML χρησιμοποιεί πόρους από τμήματα APK. Μπορείτε να το δείτε σε προεπισκόπηση και να το εξαγάγετε, αλλά όχι να το αντικαταστήσετε.</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Δεν ήταν δυνατή η αντικατάσταση όλων των επιπέδων του προσαρμοστικού εικονιδίου. Ελέγξτε αν τα τμήματα APK περιέχουν πόρους μόνο για ανάγνωση.</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Εξαγωγή προεπισκόπησης</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Να αντικατασταθεί το υπάρχον PNG;
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Δεν ήταν δυνατή η εξαγωγή της προεπισκόπησης στο αρχείο:
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Να αντικατασταθεί το υπάρχον APK;
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Δραστηριότητες Android</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Download?</source>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>Ο διακομιστής ενημέρωσης επέστρεψε HTTP %1.</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>Αντικατάσταση εικονιδίου XML</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>Αντικατάσταση προσαρμοστικού εικονιδίου</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>Τρέχον εικονίδιο</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Νέο εικονίδιο</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>Νέο προσκήνιο</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>Πυκνότητες:</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 παραλλαγές</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Η συγκεκριμένη καταχώριση του εκκινητή θα χρησιμοποιεί ένα PNG ανά πυκνότητα αντί για το γραφικό XML. Το αρχικό XML και οι άλλες καταχωρίσεις θα παραμείνουν αμετάβλητα.</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>Αντικατάσταση</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>Μόνο προσκήνιο</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Ολόκληρο το εικονίδιο</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Διατήρηση τρέχοντος</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>Διατήρηση αρχικού</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Επιλογή χρώματος φόντου</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Εικόνα...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Αφαίρεση εικόνας φόντου</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>Φόντο:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Επιλογή εικόνας φόντου</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Δεν ήταν δυνατή η φόρτωση της εικόνας φόντου.</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>Ενημέρωση και των παλαιών παραλλαγών bitmap</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>Δεν υπάρχουν παλαιές παραλλαγές</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>Οι παλαιές παραλλαγές περιέχουν πόρους μόνο για ανάγνωση από τμήματα APK</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>Παλαιές παραλλαγές: θα ενημερωθούν %1 αρχεία</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>Παλαιές παραλλαγές: %1 αρχεία χωρίς αλλαγές</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>Προσαρμοστικό XML</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>Bitmap - παλαιά έκδοση</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>Η προσαρμοστική προεπισκόπηση δεν είναι διαθέσιμη</translation>
     </message>
   </context>
 </TS>

@@ -2,7 +2,11 @@
 #define APKPACKER_H
 
 #include "apkfile.h"
+#include "apkoutput.h"
 #include <QProcess>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <memory>
 
 namespace Apk {
 
@@ -12,35 +16,37 @@ namespace Apk {
 
     public:
         explicit Packer(QObject *parent = 0);
+        ~Packer() override;
 
-        void pack(Apk::File *apk, QString temp);
+        void pack(Apk::File *file, const QString &temp, const QString &destination);
         void cancel();
 
         void saveAppTitle(QString contents, QString title) const;
         void saveAppVersion(QString contents, QString code, QString name) const;
         bool saveStrings(QList<Apk::String> strings) const;
 
-        void sign(Apk::File *apk, QString apkPath);
-        void zipalign(Apk::File *apk, QString apkPath);
-
     private:
-        void signWithPem(Apk::File *apk, QString apkPath);
-        void signWithKeystore(Apk::File *apk, QString apkPath);
-        void finalize(Apk::File *apk, QString apkPath) const;
-        void startApktoolBuild(const QString &apktoolPath, const QString &contents, const QString &output, const QString &frameworks);
+        enum Step { Build, Align, Sign, VerifySignature, VerifyAlignment };
+        void runNext();
+        void toolFinished(int code, QProcess::ExitStatus status);
+        void writeNext();
+        void fail(const QString &message, const QString &details);
+        void reset();
         bool removeMissingAndroidManifestAttributes(const QString &manifestPath, const QString &errorText) const;
         bool removeAndroidManifestAttributes(const QString &manifestPath, const QStringList &names, const QString &reason) const;
 
-        QProcess *apktool;
-        QProcess *zipaligner;
-        QProcess *signer;
-
-        QString signError;
-        QString alignError;
+        Apk::File *apk = nullptr;
+        QString outputPath, frameworks, packagePath, nextPath, stepName;
+        QList<Step> steps;
+        std::unique_ptr<QTemporaryDir> work;
+        std::unique_ptr<OutputFile> output;
+        QProcess process;
+        QTimer writeTimer;
+        bool cancelled = false;
         bool retriedMissingManifestAttributes = false;
 
     signals:
-        void packed(Apk::File *apk, bool success, QString message, QString details = QString()) const;
+        void packed(Apk::File *apk, QString message) const;
         void loading(short percentage, QString text = QString()) const;
         void error(QString message, QString details = QString()) const;
     };

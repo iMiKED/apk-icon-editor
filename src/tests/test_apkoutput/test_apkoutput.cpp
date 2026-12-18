@@ -1,0 +1,416 @@
+#include "apkpacker.h"
+#include "apkunpacker.h"
+#include <QtEndian>
+#include <QtTest>
+
+namespace {
+
+QByteArray sampleZip()
+{
+    // Small ZIP containing only AndroidManifest.xml with <manifest/>.
+    return QByteArray::fromBase64(
+        "UEsDBBQAAAAIAAGJkl3tN8mLEwAAAAsAAAATAAAAQW5kcm9pZE1hbmlmZXN0LnhtbLLJTczLTEstLtG3AwAAAP//"
+        "AwBQSwECFAAUAAAACAABiZJd7TfJixMAAAALAAAAEwAAAAAAAAAAAAAAAAAAAAAAQW5kcm9pZE1hbmlmZXN0Lnht"
+        "bFBLBQYAAAAAAQABAEEAAABEAAAAAAA=");
+}
+
+bool writeFile(const QString &path, const QByteArray &bytes)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.flush();
+}
+
+QByteArray readFile(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+}
+
+class TestApkOutput : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void createAndReplace()
+    {
+        QTemporaryDir dir;
+        const QString source = dir.filePath("staged.apk");
+        const QString target = dir.filePath("new app.apk");
+        for (const QByteArray &comment : {QByteArray(), QByteArray(65535, 'a')}) {
+            QByteArray zip = sampleZip();
+            qToLittleEndian<quint16>(comment.size(), zip.data() + zip.size() - 2);
+            zip.append(comment);
+            QVERIFY(writeFile(source, zip));
+            Apk::OutputFile output(source, target);
+            QCOMPARE(output.writeNext(), Apk::OutputFile::Saved);
+            QCOMPARE(readFile(target), zip);
+        }
+    }
+
+    void rejectBadInput()
+    {
+        QTemporaryDir dir;
+        const QString source = dir.filePath("staged.apk");
+        const QString target = dir.filePath("result.apk");
+        QVERIFY(writeFile(target, "previous"));
+        auto noDirectory = sampleZip();
+        noDirectory.remove(noDirectory.indexOf("PK\x01\x02"), 65);
+        for (const QByteArray &bad : {QByteArray(), QByteArray(""), QByteArray("not an APK"), noDirectory,
+                                      sampleZip().chopped(1), sampleZip() + "unclaimed bytes"}) {
+            if (!bad.isNull()) QVERIFY(writeFile(source, bad));
+            QVERIFY(!Apk::OutputFile::isPackage(source));
+            Apk::OutputFile output(source, target);
+            QCOMPARE(output.writeNext(), Apk::OutputFile::Failed);
+            QCOMPARE(readFile(target), "previous");
+        }
+    }
+
+    void invalidDestination()
+    {
+        QTemporaryDir dir;
+        const QString source = dir.filePath("staged.apk");
+        QVERIFY(writeFile(source, sampleZip()));
+        for (const auto &target : {dir.path(), dir.filePath("missing/output.apk")}) {
+            Apk::OutputFile output(source, target);
+            QCOMPARE(output.writeNext(), Apk::OutputFile::Failed);
+            QVERIFY(!output.errorString().isEmpty());
+        }
+        QCOMPARE(readFile(source), sampleZip());
+    }
+
+    void interruptedCopy()
+    {
+        QTemporaryDir dir;
+        const QString source = dir.filePath("staged.apk");
+        const QString target = dir.filePath("result.apk");
+        QVERIFY(writeFile(target, "previous"));
+        QByteArray zip = sampleZip();
+        zip.insert(zip.indexOf("PK\x01\x02"), QByteArray(2 * 1024 * 1024, 'x'));
+        qToLittleEndian<quint32>(zip.indexOf("PK\x01\x02"), zip.data() + zip.size() - 6);
+        QVERIFY(writeFile(source, zip));
+        {
+            Apk::OutputFile output(source, target);
+            QCOMPARE(output.writeNext(), Apk::OutputFile::More);
+            QCOMPARE(readFile(target), "previous");
+            // Cancelling the task drops the uncommitted output.
+        }
+        QCOMPARE(readFile(target), "previous");
+        {
+            Apk::OutputFile output(source, target);
+            QCOMPARE(output.writeNext(), Apk::OutputFile::More);
+            QVERIFY(QFile::resize(source, 0));
+            QCOMPARE(output.writeNext(), Apk::OutputFile::Failed);
+        }
+        QCOMPARE(readFile(target), "previous");
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden).size(), 2);
+        QVERIFY(writeFile(source, zip));
+        Apk::OutputFile retry(source, target);
+        QCOMPARE(retry.writeNext(), Apk::OutputFile::More);
+        QCOMPARE(retry.writeNext(), Apk::OutputFile::More);
+        QCOMPARE(retry.writeNext(), Apk::OutputFile::Saved);
+        QCOMPARE(readFile(target), zip);
+    }
+
+    void titleWriteFailure()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.filePath("res/values")));
+        const QString path = dir.filePath("res/values/strings.xml");
+        QVERIFY(writeFile(dir.filePath("AndroidManifest.xml"),
+            "<manifest><application label=\"@string/app\"/></manifest>"));
+        QVERIFY(writeFile(path, "<resources><string name=\"app\">Title</string><string name=\"other\">Other</string></resources>"));
+        Apk::File file(dir.path());
+        auto &titles = file.titlesModel;
+        QCOMPARE(titles.rowCount(), 1);
+        QCOMPARE(titles.index(0, 0).data().toString(), "Title");
+        titles.applyToAll("Reborn & Co");
+        QVERIFY(QFile::rename(path, path + ".bak"));
+        QVERIFY(QDir().mkdir(path));
+        QString failed;
+        QVERIFY(!titles.save(&failed));
+        QCOMPARE(failed, path);
+        QVERIFY(QDir().rmdir(path));
+        QVERIFY(QFile::rename(path + ".bak", path));
+        QVERIFY(titles.save());
+        QVERIFY(readFile(path).contains("Reborn &amp; Co"));
+        QVERIFY(readFile(path).contains(">Other</string>"));
+    }
+
+    void disabledIconReadsSavedBitmap()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.filePath("res/drawable")));
+        QVERIFY(writeFile(dir.filePath("AndroidManifest.xml"),
+            "<manifest><application icon=\"@drawable/main\">"
+            "<activity name=\".Winter\" enabled=\"false\" icon=\"@drawable/winter\">"
+            "<intent-filter><action name=\"android.intent.action.MAIN\"/>"
+            "<category name=\"android.intent.category.LAUNCHER\"/></intent-filter>"
+            "</activity></application></manifest>"));
+        QVERIFY(writeFile(dir.filePath("res/drawable/winter.xml"),
+            "<bitmap xmlns:android=\"http://schemas.android.com/apk/res/android\" android:src=\"@drawable/main\"/>"));
+        QPixmap icon(48, 48);
+        icon.fill(Qt::red);
+        QVERIFY(icon.save(dir.filePath("res/drawable/main.png")));
+        Apk::File file(dir.path());
+        QCOMPARE(file.iconsModel.rowCount(), 1);
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        icon.fill(Qt::blue);
+        QVERIFY(file.iconsModel.first()->replace(icon));
+        QVERIFY(file.saveIcons());
+        file.loadDisabledLaunchers();
+        QVERIFY(file.iconsModel.last()->isDisabledLauncher());
+        QCOMPARE(file.iconsModel.last()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
+    }
+
+    void disabledLaunchersAfterCancel()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.filePath("res/drawable-mdpi")));
+        const QByteArray manifest =
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"test\">"
+            "<application android:icon=\"@drawable/main\" android:label=\"@string/app\">"
+            "<activity android:name=\".Winter\" android:enabled=\"false\" android:icon=\"@drawable/winter\">"
+            "<intent-filter>"
+            "<action android:name=\"android.intent.action.MAIN\"/>"
+            "<category android:name=\"android.intent.category.LAUNCHER\"/>"
+            "</intent-filter>"
+            "</activity>"
+            "</application>"
+            "</manifest>";
+        QVERIFY(writeFile(dir.filePath("AndroidManifest.xml"), manifest));
+        QImage icon(48, 48, QImage::Format_ARGB32);
+        icon.fill(Qt::red);
+        QVERIFY(icon.save(dir.filePath("res/drawable-mdpi/main.png")));
+        icon.fill(Qt::blue);
+        QVERIFY(icon.save(dir.filePath("res/drawable-mdpi/winter.png")));
+
+        Apk::File file(dir.path());
+        QCOMPARE(file.iconsModel.rowCount(), 1);
+        const QPersistentModelIndex current = file.iconsModel.index(0, 0);
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        Apk::Unpacker unpacker;
+        QSignalSpy finished(&unpacker, &Apk::Unpacker::disabledLoaded);
+        unpacker.loadDisabled(&file);
+        unpacker.cancel();
+        QCOMPARE(file.iconsModel.rowCount(), 1);
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        unpacker.loadDisabled(&file);
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(!file.hasPendingDisabledLaunchers());
+        QCOMPARE(current, file.iconsModel.index(0, 0));
+        QCOMPARE(file.iconsModel.rowCount(), 2);
+        auto *winter = static_cast<Icon *>(file.iconsModel.index(1, 0).internalPointer());
+        QCOMPARE(winter->thread(), qApp->thread());
+        QVERIFY(winter->isDisabledLauncher());
+        QCOMPARE(winter->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
+
+        Apk::File eager(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, true));
+        QVERIFY(!eager.hasPendingDisabledLaunchers());
+        QCOMPARE(eager.iconsModel.rowCount(), file.iconsModel.rowCount());
+    }
+
+    void cancelAndReopen_data()
+    {
+        QTest::addColumn<QString>("input");
+        QTest::addColumn<int>("cancelAt");
+        QTest::newRow("building icons") << qEnvironmentVariable("PACK_TEST_APK") << 84;
+        QTest::newRow("checking splits") << qEnvironmentVariable("SPLIT_TEST_APK") << 72;
+    }
+
+    void cancelAndReopen()
+    {
+        QFETCH(QString, input);
+        QFETCH(int, cancelAt);
+        const auto jar = qEnvironmentVariable("APKTOOL_JAR");
+        const auto next = qEnvironmentVariable("PACK_TEST_APK");
+        if (input.isEmpty() || jar.isEmpty() || next.isEmpty())
+            QSKIP("Set APKTOOL_JAR, PACK_TEST_APK and optionally SPLIT_TEST_APK");
+        QTemporaryDir dir;
+        const auto other = dir.filePath("second.apk");
+        QVERIFY(QFile::copy(next, other));
+        const auto root = dir.filePath("apk");
+        const auto frameworks = dir.filePath("framework");
+        Apk::Unpacker unpacker;
+        QSignalSpy errors(&unpacker, &Apk::Unpacker::error);
+        std::unique_ptr<Apk::File> result;
+        bool restarted = false;
+        int completions = 0;
+        connect(&unpacker, &Apk::Unpacker::unpacked, this, [&](Apk::File *file) {
+            ++completions;
+            result.reset(file);
+        });
+        connect(&unpacker, &Apk::Unpacker::loading, this, [&](short stage) {
+            if (stage != cancelAt || restarted) return;
+            restarted = true;
+            unpacker.cancel();
+            unpacker.unpack(dir.filePath("superseded.apk"), root, jar, frameworks, false);
+            unpacker.unpack(other, root, jar, frameworks, false);
+        });
+        unpacker.unpack(input, root, jar, frameworks, false);
+        QTRY_VERIFY_WITH_TIMEOUT(result || !errors.isEmpty(), 120000);
+        QVERIFY(errors.isEmpty());
+        QVERIFY(restarted);
+        QCOMPARE(completions, 1);
+        QCOMPARE(result->getFilePath(), other);
+        QCOMPARE(result->iconsModel.thread(), qApp->thread());
+        QVERIFY(result->iconsModel.rowCount() > 0);
+    }
+
+    void packAndRetry()
+    {
+        const QString original = qEnvironmentVariable("PACK_TEST_APK");
+        const QString jar = qEnvironmentVariable("APKTOOL_JAR");
+        if (original.isEmpty() || jar.isEmpty())
+            QSKIP("Set PACK_TEST_APK and APKTOOL_JAR and deploy signer and zipalign for integration testing");
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.filePath("decoded");
+        const QString target = dir.filePath("packed app.apk");
+        const QString signer = Path::Data::shared() + "signer/";
+        QProcess decode;
+        decode.start(Apk::getJavaPath(JRE), {"-jar", jar, "d", original, "-s", "-o", root,
+                                             "-p", dir.filePath("framework")});
+        QVERIFY(decode.waitForFinished(120000));
+        QVERIFY2(decode.exitCode() == 0, decode.readAllStandardError().constData());
+        Apk::File file(root);
+        file.setFilePath(original);
+        file.setApktool(jar);
+        file.setSign(true);
+        file.setZipalign(true);
+        file.setApksigner(true);
+        file.setKeystore(false);
+        file.setFilePemPk8(signer + "missing.pem", signer + "key.pk8");
+        Apk::Packer packer;
+        QSignalSpy errors(&packer, &Apk::Packer::error);
+        QSignalSpy saved(&packer, &Apk::Packer::packed);
+        QList<short> stages;
+        connect(&packer, &Apk::Packer::loading, this, [&](short stage) { stages.append(stage); });
+
+        QVERIFY(writeFile(target, "previous"));
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        QCOMPARE(errors.size(), 1);
+        QCOMPARE(stages.last(), 80);
+        QCOMPARE(saved.size(), 0);
+        QCOMPARE(readFile(target), "previous");
+        QCOMPARE(file.getFilePath(), original);
+        errors.clear();
+
+        file.setFilePemPk8(signer + "certificate.pem", signer + "key.pk8");
+        for (const int check : {85, 90}) {
+            // Damage the intermediate file just before each external verifier runs.
+            auto corrupt = connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
+                if (stage != check) return;
+                const auto paths = QDir(dir.path()).entryList({"pack-*"}, QDir::Dirs);
+                QCOMPARE(paths.size(), 1);
+                const QString signedPath = dir.filePath(paths.first() + "/signed.apk");
+                QVERIFY(writeFile(signedPath, check == 85 ? sampleZip() : QByteArray("not a ZIP")));
+            });
+            packer.pack(&file, dir.path(), target);
+            QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+            disconnect(corrupt);
+            QCOMPARE(errors.size(), 1);
+            QCOMPARE(stages.last(), check);
+            QCOMPARE(saved.size(), 0);
+            QCOMPARE(readFile(target), "previous");
+            QCOMPARE(file.getFilePath(), original);
+            errors.clear();
+        }
+
+        auto cancel = connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
+            if (stage == 95) packer.cancel();
+        });
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(stages.last() == 95 || !errors.isEmpty(), 120000);
+        disconnect(cancel);
+        QVERIFY(errors.isEmpty());
+        QCOMPARE(saved.size(), 0);
+        QCOMPARE(readFile(target), "previous");
+        QCOMPARE(file.getFilePath(), original);
+
+        stages.clear();
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        if (!errors.isEmpty()) QFAIL(errors.first().last().toByteArray().constData());
+        QCOMPARE(saved.size(), 1);
+        QCOMPARE(stages, QList<short>({20, 30, 40, 60, 80, 85, 90, 95, 100}));
+        QCOMPARE(file.getFilePath(), target);
+        QVERIFY(Apk::OutputFile::isPackage(target));
+        QVERIFY(QDir(dir.path()).entryList({"pack-*"}, QDir::Dirs).isEmpty());
+
+        file.setSign(false);
+        file.setZipalign(false);
+        stages.clear();
+        saved.clear();
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        QCOMPARE(saved.size(), 1);
+        QCOMPARE(stages, QList<short>({20, 30, 40, 95, 100}));
+        QVERIFY(Apk::OutputFile::isPackage(target));
+
+        const QString store = dir.filePath("temporary.jks");
+        const QString password = QUuid::createUuid().toString(QUuid::Id128);
+        QProcess keytool;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("TEST_KEY_PASSWORD", password);
+        keytool.setProcessEnvironment(environment);
+        keytool.start("keytool", {"-genkeypair", "-alias", "temporary", "-keystore", store,
+                                  "-storetype", "JKS", "-keyalg", "RSA", "-dname", "CN=Test",
+                                  "-storepass:env", "TEST_KEY_PASSWORD", "-keypass:env", "TEST_KEY_PASSWORD"});
+        QVERIFY(keytool.waitForFinished());
+        QVERIFY2(keytool.exitCode() == 0, keytool.readAllStandardError().constData());
+        file.setSign(true);
+        file.setZipalign(true);
+        file.setKeystore(true);
+        file.setFileKeystore(store, "temporary", password, password);
+        saved.clear();
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        if (!errors.isEmpty()) QFAIL(errors.first().last().toByteArray().constData());
+        QCOMPARE(saved.size(), 1);
+        const auto verified = readFile(target);
+        QVERIFY(!verified.isEmpty());
+
+        // Change only the isolated test fixture. A successful jarsigner exit
+        // does not imply that v1 is sufficient for a modern target SDK.
+        auto &model = file.manifestModel;
+        const auto targetSdk = model.index(ManifestModel::TargetSdk, 0);
+        file.setApksigner(false);
+        if (model.data(targetSdk).toInt() >= 30) {
+            saved.clear();
+            packer.pack(&file, dir.path(), target);
+            QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+            QCOMPARE(errors.size(), 1);
+            QCOMPARE(stages.last(), 85);
+            QCOMPARE(saved.size(), 0);
+            QCOMPARE(readFile(target), verified);
+            errors.clear();
+        }
+        QVERIFY(model.setData(model.index(ManifestModel::MinimumSdk, 0), 24));
+        QVERIFY(model.setData(targetSdk, 28));
+        saved.clear();
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        if (!errors.isEmpty()) QFAIL(errors.first().last().toByteArray().constData());
+        QCOMPARE(saved.size(), 1);
+        QVERIFY(Apk::OutputFile::isPackage(target));
+
+        const auto legacy = readFile(target);
+        file.setKeystore(false);
+        file.setFilePemPk8(signer + "missing.pem", signer + "key.pk8");
+        saved.clear();
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        QCOMPARE(errors.size(), 1);
+        QCOMPARE(stages.last(), 60);
+        QVERIFY(errors.first().first().toString().contains("apksigner"));
+        QCOMPARE(saved.size(), 0);
+        QCOMPARE(readFile(target), legacy);
+    }
+};
+
+QTEST_MAIN(TestApkOutput)
+#include "test_apkoutput.moc"

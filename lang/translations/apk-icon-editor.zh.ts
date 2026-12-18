@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>作者</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>包含本地更改</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>APK 打包成功！</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>APK 已打包但出现以下错误：</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>%1 失败。未保存 APK。</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>APK  &lt;b&gt;没有签名&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>另一项打包操作仍在进行中。</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;没有优化&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>无法保存对图标的更改。</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>APK 签名需要 Java 运行环境。</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>无法移除旧签名文件。</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>无法保存字符串资源。</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>正在保存 APK...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>正在检查 APK 对齐情况...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>正在验证 APK 签名...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>%1 失败。未保存 APK。请在“重新打包”中选择 apksigner 后重试。</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>%1 未生成有效的 APK。</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>目标: 自定义位图前景</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>使用 XML 可绘制资源的启动图标</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>资源：</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>根标签：</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>渲染后的 XML 可绘制资源</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>模式：仅预览和导出</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>拆分 APK 中的只读资源</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>旧版位图</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>模式：替换前景和背景</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>按 AOSP 规则应用图层内边距后合成的 XML 图层</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ Check your JDK installation and PATH environment variable.</source>
       <translation>您正在试图加载无效或不支持的图标。</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>这是自适应 XML 图标。替换图标只会更新前景层；APK 中的背景层会被保留。</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>自适应图标替换</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>是否调整尺寸？</translation>
     </message>
@@ -1190,6 +1240,80 @@ Download?</source>
       <source>APK has been modified. Discard changes?</source>
       <translation>APK 已被修改。是否丢弃修改？</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>导出预览...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>单色调色板</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>自动</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>自定义</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>前景颜色...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>背景颜色...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>水滴形</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>六边形</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>八边形</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>XML 可绘制资源图标</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>此 XML 图标使用拆分 APK 中的资源。您可以预览和导出该图标，但不能替换它。</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>无法替换自适应图标的所有图层。请检查拆分 APK 中是否有只读资源。</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>导出预览</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>是否替换现有的 PNG 文件？
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>无法将预览导出到以下文件：
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>是否替换现有的 APK？
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Android 活动</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Download?</source>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>更新服务器返回 HTTP %1。</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>替换 XML 图标</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>自适应图标替换</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>当前图标</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>新图标</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>新前景</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>屏幕密度：</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 个变体</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>此启动器条目将为每种屏幕密度使用一个 PNG 文件来替代 XML 可绘制资源。原始 XML 和其他条目保持不变。</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>替换</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>仅替换前景</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>整个图标</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>保留当前背景</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>保留原始背景</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>选择背景颜色</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>图片...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>移除背景图片</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>背景:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>选择背景图片</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>无法加载背景图片。</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>同时更新旧版位图</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>没有旧版位图</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>旧版位图包含来自拆分 APK 的只读资源</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>旧版位图：将更新 %1 个文件</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>旧版位图：%1 个文件保持不变</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>自适应 XML</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>位图 - 旧版</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>无法预览自适应图标</translation>
     </message>
   </context>
 </TS>

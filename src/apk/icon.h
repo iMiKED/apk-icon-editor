@@ -22,6 +22,11 @@ struct AdaptiveLayers {
     QPixmap preview;
 };
 
+struct MonochromeColors {
+    QColor foreground = QColor(60, 64, 67);
+    QColor background = QColor(232, 234, 237);
+};
+
 struct AdaptiveIconDescriptor {
     QString resourceRef;
     QString xmlPath;
@@ -33,9 +38,7 @@ struct AdaptiveIconDescriptor {
     QString monochromeRef;
     QString monochromePath;
     QColor monochromeColor;
-    bool monochromeRenderable = false;
-    QPixmap monochromePreview;
-    QString previewSource;
+    QImage monochromeMask;
     QString previewPath;
     QString customForegroundRef;
     QString fullForegroundPath;
@@ -112,6 +115,7 @@ public:
     };
 
     explicit Icon(QString filename, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
+    Icon(QString filename, const QImage &image, const LegacyIconDescriptor &descriptor, Type type, Scope scope, EntryRole entryRole);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const AdaptiveIconDescriptor &adaptiveDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     explicit Icon(QString filename, const QPixmap &pixmap, const QStringList &saveTargets, const XmlDrawableIconDescriptor &xmlDrawableDescriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
@@ -134,7 +138,7 @@ public:
     QString getTitle() const;                       ///< Returns the user-friendly icon title.
     QString getToolTip() const;
     QPixmap getPixmap() const;                      ///< Returns the icon with the applied visual effects.
-    QPixmap getThemedPixmap() const;                ///< Returns the themed monochrome icon preview if available.
+    QPixmap getThemedPixmap(const MonochromeColors &colors = {}) const;
     bool hasThemedPixmap() const;                   ///< Returns whether themed monochrome preview is available.
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;

@@ -33,11 +33,11 @@ private:
         QList<Node *> children;
         QPersistentModelIndex source;
         QPersistentModelIndex previewSource;
-        QString title;
         bool expanded = false;
         ~Node() { qDeleteAll(children); }
     };
     void rebuild();
+    QString headerTitle(const Node *item) const;
     Node *node(const QModelIndex &index) const;
     QModelIndex nodeIndex(Node *node) const;
     Node root;

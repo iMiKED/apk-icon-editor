@@ -1,10 +1,9 @@
 #include "apkpacker.h"
-#include "apkunpacker.h"
 #include "globals.h"
-#include <QApplication>
-#include <QDir>
 #include <QDebug>
+#include <QDir>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTextStream>
 #include <QtXml/QDomDocument>
 
@@ -12,103 +11,106 @@ using Apk::Packer;
 
 Packer::Packer(QObject *parent) : QObject(parent)
 {
-    apktool = new QProcess(this);
-    zipaligner = new QProcess(this);
-    signer = new QProcess(this);
+    connect(&process, &QProcess::finished, this, &Packer::toolFinished);
+    connect(&process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError reason) {
+        if (reason != QProcess::FailedToStart) return; // Other failures report finished().
+        if (cancelled) reset();
+        else fail(tr("%1 failed. APK was not saved.").arg(stepName), process.errorString());
+    });
+    connect(&writeTimer, &QTimer::timeout, this, &Packer::writeNext);
 }
 
-void Packer::pack(Apk::File *apk, QString temp)
+Packer::~Packer()
 {
-    apktool->disconnect();
-    zipaligner->disconnect();
-    signer->disconnect();
+    process.disconnect(this);
+    if (process.state() != QProcess::NotRunning) {
+        process.kill();
+        process.waitForFinished();
+    }
+}
 
-    signError.clear();
-    alignError.clear();
+void Packer::pack(Apk::File *file, const QString &temp, const QString &destination)
+{
+    if (apk) {
+        emit error(tr("Another packing operation is still running."));
+        return;
+    }
+    apk = file;
+    cancelled = false;
     retriedMissingManifestAttributes = false;
-
-    const QString APKTOOL = QDir::fromNativeSeparators(apk->getApktool());
-    const QString TEMPAPK = temp + "/packed/temp.zip";
-    const QString CONTENTS = QDir::fromNativeSeparators(apk->getContentsPath());
-    // Save icons:
-
-    emit loading(20, tr("Saving PNG icons..."));
-    QString failedPath;
-    if (!apk->saveIcons(&failedPath)) {
-        qWarning().noquote() << "Packing stopped: could not save" << Path::display(failedPath);
-        emit error(tr("Could not save icon changes."), Path::display(failedPath));
+    outputPath = destination;
+    const QDir root(QDir::fromNativeSeparators(temp));
+    frameworks = root.filePath("framework");
+    if (!root.mkpath(".")) {
+        fail(tr("Could not create output APK file."), Path::display(temp));
+        return;
+    }
+    work.reset(new QTemporaryDir(root.filePath("pack-XXXXXX")));
+    if (!work->isValid()) {
+        fail(tr("Could not create output APK file."), work->errorString());
         return;
     }
 
-    // Clear temporary intermediate files:
+    emit loading(20, tr("Saving PNG icons..."));
+    if (cancelled) return;
+    QString failedPath;
+    if (!apk->saveIcons(&failedPath)) {
+        fail(tr("Could not save icon changes."), Path::display(failedPath));
+        return;
+    }
 
-    QDir(CONTENTS + "/META-INF").removeRecursively();
-    QFile::remove(temp + "/packed/temp.zip");
-    QFile::remove(temp + "/packed/temp.zip.signed");
-    QFile::remove(temp + "/packed/temp.zip.aligned");
-
-    // Save application name, version and strings:
-
+    const QString contents = apk->getContentsPath();
+    QDir metadata(contents + "/META-INF");
+    if (metadata.exists() && !metadata.removeRecursively()) {
+        fail(tr("Could not remove old signature files."), Path::display(metadata.path()));
+        return;
+    }
     emit loading(30, tr("Saving string resources..."));
-    apk->saveTitles();
-    removeAndroidManifestAttributes(
-                CONTENTS + "/AndroidManifest.xml",
-                QStringList() << "zygotePreloadNativeLib" << "nativeService",
-                "pre-build compatibility cleanup");
+    if (cancelled) return;
+    if (!apk->saveTitles(&failedPath)) {
+        fail(tr("Could not save string resources."), Path::display(failedPath));
+        return;
+    }
+    removeAndroidManifestAttributes(contents + "/AndroidManifest.xml",
+                                    { "zygotePreloadNativeLib", "nativeService" },
+                                    "pre-build compatibility cleanup");
 
-    // Pack APK (Apktool):
+    // v2/v3 signatures must be applied after alignment. Check the final bytes
+    // for both signing workflows, never an intermediate package.
+    steps << Build;
+    if (apk->getSign() && !apk->getApksigner()) steps << Sign;
+    if (apk->getZipalign()) steps << Align;
+    if (apk->getSign() && apk->getApksigner()) steps << Sign;
+    if (apk->getSign()) steps << VerifySignature;
+    if (apk->getZipalign()) steps << VerifyAlignment;
+    runNext();
+}
 
-    emit loading(40, tr("Packing APK..."));
+void Packer::reset()
+{
+    writeTimer.stop();
+    process.setProcessEnvironment(QProcessEnvironment());
+    output.reset();
+    work.reset();
+    steps.clear();
+    packagePath.clear();
+    apk = nullptr;
+}
 
-    connect(apktool, static_cast<void(QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), [=](int code, QProcess::ExitStatus) {
-        const int QPROCESS_KILL_CODE = 62097;
-        switch (code) {
-            case 0: {
-                apk->getApksigner() ? zipalign(apk, TEMPAPK) : sign(apk, TEMPAPK);
-                break;
-            }
-#ifdef Q_OS_OSX
-            case 9:
-#endif
-            case QPROCESS_KILL_CODE:
-                qDebug() << "Packing cancelled by user.";
-                return;
-            default: {
-                const QString errorText = apktool->readAllStandardError().replace("\r\n", "\n");
-                if (!retriedMissingManifestAttributes && removeMissingAndroidManifestAttributes(CONTENTS + "/AndroidManifest.xml", errorText)) {
-                    retriedMissingManifestAttributes = true;
-                    qDebug() << "Retrying Apktool build after removing unsupported Android manifest attributes.";
-                    startApktoolBuild(APKTOOL, CONTENTS, TEMPAPK, temp + "/framework/");
-                    return;
-                }
-                qDebug() << errorText;
-                emit error(Apk::ERROR.arg("Apktool"), errorText);
-                break;
-            }
-        }
-    });
-
-    connect(apktool, static_cast<void(QProcess::*)(QProcess::ProcessError)>(&QProcess::errorOccurred), [=](QProcess::ProcessError processError) {
-        if (processError == QProcess::FailedToStart) {
-            if (isJavaInstalled()) {
-                const QString errorText = apktool->errorString();
-                qDebug() << "Error starting Apktool";
-                qDebug() << "Error:" << errorText;
-                emit error(Apk::ERRORSTART.arg("Apktool"), errorText);
-            } else {
-                emit error(Apk::NOJAVA + "<br>" + Apk::GETJAVA);
-            }
-        }
-    });
-
-    startApktoolBuild(APKTOOL, CONTENTS, TEMPAPK, temp + "/framework/");
+void Packer::fail(const QString &message, const QString &details)
+{
+    qWarning().noquote() << message << Path::display(outputPath);
+    reset();
+    emit error(message, details);
 }
 
 void Packer::cancel()
 {
-    apktool->kill();
-    signer->kill();
-    zipaligner->kill();
+    if (!apk) return;
+    cancelled = true;
+    qDebug() << "Packing cancelled by user.";
+    if (process.state() == QProcess::NotRunning) reset();
+    else process.kill();
 }
 
 void Packer::saveAppTitle(QString contents, QString title) const
@@ -186,84 +188,152 @@ bool Packer::saveStrings(QList<Apk::String> strings) const
     return result;
 }
 
-void Packer::sign(Apk::File *apk, QString apkPath)
+void Packer::runNext()
 {
-    if (!apk->getSign()) {
-        apk->getApksigner() ? finalize(apk, apkPath) : zipalign(apk, apkPath);
+    if (steps.isEmpty()) {
+        output.reset(new OutputFile(packagePath, outputPath));
+        writeTimer.start(0);
+        emit loading(95, tr("Saving APK..."));
         return;
     }
 
-    qDebug() << "Signing...";
-    emit loading(apk->getApksigner() ? 80 : 60, tr("Signing APK..."));
-
-    apk->getKeystore()
-        ? signWithKeystore(apk, apkPath)
-        : signWithPem(apk, apkPath);
-}
-
-void Packer::signWithPem(Apk::File *apk, QString apkPath)
-{
-    const QString pem = apk->getFilePem();
-    const QString pk8 = apk->getFilePk8();
-    const bool isApksigner = apk->getApksigner();
-    const QString apkDest = apkPath + ".signed"; // Separate output file for signapk.jar
-
-    connect(signer, static_cast<void(QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), [=](int code, QProcess::ExitStatus) {
-        const int QPROCESS_KILL_CODE = 62097;
-        switch (code) {
-            case 0: {
-                if (!isApksigner) {
-                    QFile::remove(apkPath);
-                    QFile::rename(apkDest, apkPath);
-                }
-                break;
-            }
-#ifdef Q_OS_OSX
-            case 9:
-#endif
-            case QPROCESS_KILL_CODE:
-                qDebug() << "Signing cancelled by user.";
-                return;
-            default: {
-                signError = signer->readAllStandardError().replace("\r\n", "\n");
-                if (signError.isEmpty()) signError = signer->readAllStandardOutput().replace("\r\n", "\n");
-                qDebug() << "Signer exit code:" << signer->exitCode();
-                qDebug() << signError;
-                break;
-            }
-        }
-        isApksigner ? finalize(apk, apkPath) : zipalign(apk, apkPath);
-    });
-
-    connect(signer, static_cast<void(QProcess::*)(QProcess::ProcessError)>(&QProcess::errorOccurred), [=](QProcess::ProcessError processError) {
-        if (processError == QProcess::FailedToStart) {
-            signError = signer->errorString();
-            qDebug() << "Error starting signer";
-            qDebug() << "Error:" << signError;
-            QFile::remove(apkDest);
-            isApksigner ? finalize(apk, apkPath) : zipalign(apk, apkPath);
-        }
-    });
-
-    const QString java = getJavaPath(JRE);
+    QString program = getJavaPath(JRE);
+    if (program.isEmpty()) program = "java";
     QStringList args;
-    if (isApksigner) {
-        args << "-jar" << Path::Data::shared() + "signer/apksigner.jar"
-             << "sign"
-             << "--v1-signing-enabled" << "true"
-             << "--v2-signing-enabled" << "true"
-             << "--v3-signing-enabled" << "true"
-             << "--key" << pk8 << "--cert" << pem << apkPath;
-    } else {
-        args << "-jar" << Path::Data::shared() + "signer/signapk.jar"
-             << pem << pk8 << apkPath << apkDest;
+    const QString signer = Path::Data::shared() + "signer/apksigner.jar";
+    const QString zipalign = QStandardPaths::findExecutable("zipalign", { Path::App::dir() });
+    nextPath.clear();
+    short progress = 0;
+    QString label;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    switch (steps.first()) {
+    case Build:
+        stepName = "Apktool";
+        label = tr("Packing APK...");
+        progress = 40;
+        nextPath = work->filePath(retriedMissingManifestAttributes ? "rebuilt.apk" : "built.apk");
+        args << "-jar" << QDir::fromNativeSeparators(apk->getApktool()) << "b" << apk->getContentsPath()
+             << "-f" << "-o" << nextPath << "-p" << frameworks;
+        break;
+    case Align:
+    case VerifyAlignment:
+        program = zipalign.isEmpty() ? "zipalign" : zipalign;
+        if (steps.first() == Align) {
+            stepName = "zipalign";
+            label = tr("Optimizing APK...");
+            progress = apk->getApksigner() ? 60 : 80;
+            nextPath = work->filePath("aligned.apk");
+            args << "-f" << "4" << packagePath << nextPath;
+        } else {
+            stepName = "zipalign -c";
+            label = tr("Checking APK alignment...");
+            progress = 90;
+            args << "-c" << "4" << packagePath;
+        }
+        break;
+    case Sign:
+        progress = apk->getApksigner() ? 80 : 60;
+        label = tr("Signing APK...");
+        nextPath = work->filePath("signed.apk");
+        if (apk->getKeystore()) {
+            environment.insert("AIE_STORE_PASSWORD", apk->getPassKeystore());
+            environment.insert("AIE_KEY_PASSWORD", apk->getPassAlias());
+        }
+        if (apk->getApksigner()) {
+            stepName = "apksigner";
+            args << "-jar" << signer << "sign" << "--v1-signing-enabled" << "true"
+                 << "--v2-signing-enabled" << "true" << "--v3-signing-enabled" << "true";
+            if (apk->getKeystore()) {
+                args << "--ks" << apk->getFileKeystore() << "--ks-key-alias" << apk->getAlias()
+                     << "--ks-pass" << "env:AIE_STORE_PASSWORD" << "--key-pass" << "env:AIE_KEY_PASSWORD";
+            } else {
+                args << "--key" << apk->getFilePk8() << "--cert" << apk->getFilePem();
+            }
+            args << "--out" << nextPath << packagePath;
+        } else if (apk->getKeystore()) {
+            program = stepName = "jarsigner";
+            args << "-keystore" << apk->getFileKeystore()
+                 << "-storepass:env" << "AIE_STORE_PASSWORD" << "-keypass:env" << "AIE_KEY_PASSWORD"
+                 << "-signedjar" << nextPath << packagePath << apk->getAlias();
+        } else {
+            stepName = "signapk";
+            args << "-jar" << Path::Data::shared() + "signer/signapk.jar"
+                 << apk->getFilePem() << apk->getFilePk8() << packagePath << nextPath;
+        }
+        break;
+    case VerifySignature:
+        stepName = "apksigner verify";
+        label = tr("Verifying APK signature...");
+        progress = 85;
+        args << "-jar" << signer << "verify" << packagePath;
+        break;
     }
-    signer->start(java.isEmpty() ? "java" : java, args);
+
+    qDebug().noquote() << "Packing:" << stepName;
+    emit loading(progress, label);
+    if (cancelled) return;
+    process.setProcessEnvironment(environment);
+    process.start(program, args);
 }
 
-void Packer::startApktoolBuild(const QString &apktoolPath, const QString &contents, const QString &output, const QString &frameworks)
+void Packer::toolFinished(int code, QProcess::ExitStatus status)
 {
-    apktool->start("java", QStringList() << "-jar" << apktoolPath << "b" << contents << "-f" << "-o" << output << "-p" << frameworks);
+    const QByteArray stderrBytes = process.readAllStandardError();
+    const QByteArray stdoutBytes = process.readAllStandardOutput();
+    if (cancelled) {
+        reset();
+        return;
+    }
+    if (status != QProcess::NormalExit || code != 0) {
+        const QString errorText = QString::fromUtf8(stderrBytes.isEmpty() ? stdoutBytes : stderrBytes)
+                                      .replace("\r\n", "\n").trimmed();
+        if (steps.first() == Build && status == QProcess::NormalExit && !retriedMissingManifestAttributes
+                && removeMissingAndroidManifestAttributes(apk->getContentsPath() + "/AndroidManifest.xml", errorText)) {
+            retriedMissingManifestAttributes = true;
+            qDebug() << "Retrying Apktool build after removing unsupported Android manifest attributes.";
+            runNext();
+            return;
+        }
+        qWarning().noquote() << stepName << "exit code:" << code;
+        const bool legacySigner = (steps.first() == VerifySignature || steps.first() == Sign)
+                                  && !apk->getApksigner();
+        const QString message = legacySigner
+            ? tr("%1 failed. APK was not saved. Select apksigner in Repacking and try again.").arg(stepName)
+            : tr("%1 failed. APK was not saved.").arg(stepName);
+        fail(message, errorText.isEmpty() ? process.errorString() : errorText);
+        return;
+    }
+
+    if (!nextPath.isEmpty()) {
+        if (!OutputFile::isPackage(nextPath)) {
+            fail(tr("%1 did not produce a valid APK.").arg(stepName), Path::display(nextPath));
+            return;
+        }
+        if (!packagePath.isEmpty()) QFile::remove(packagePath);
+        packagePath = nextPath;
+    }
+    steps.removeFirst();
+    runNext();
+}
+
+void Packer::writeNext()
+{
+    switch (output->writeNext()) {
+    case OutputFile::More:
+        return;
+    case OutputFile::Failed:
+        fail(tr("Could not create output APK file."), Path::display(outputPath) + "\n" + output->errorString());
+        return;
+    case OutputFile::Saved:
+        break;
+    }
+
+    auto *saved = apk;
+    saved->setFilePath(outputPath);
+    reset();
+    emit loading(100, tr("APK successfully packed!"));
+    qDebug() << "Done.\n";
+    emit packed(saved, tr("APK successfully packed!"));
 }
 
 bool Packer::removeMissingAndroidManifestAttributes(const QString &manifestPath, const QString &errorText) const
@@ -346,159 +416,4 @@ bool Packer::removeAndroidManifestAttributes(const QString &manifestPath, const 
 
     qDebug().noquote() << QString("Removed unsupported Android manifest attributes (%1): %2").arg(reason, names.join(", "));
     return true;
-}
-
-void Packer::signWithKeystore(Apk::File *apk, QString apkPath)
-{
-    const QString keystore = apk->getFileKeystore();
-    const QString alias = apk->getAlias();
-    const QString passKeystore = apk->getPassKeystore();
-    const QString passAlias = apk->getPassAlias();
-    const bool isApksigner = apk->getApksigner();
-
-    connect(signer, static_cast<void(QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), [=](int code, QProcess::ExitStatus) {
-        const int QPROCESS_KILL_CODE = 62097;
-        switch (code) {
-            case 0: {
-                break;
-            }
-#ifdef Q_OS_OSX
-            case 9:
-#endif
-            case QPROCESS_KILL_CODE:
-                qDebug() << "Signing cancelled by user.";
-                return;
-            default: {
-                signError = signer->readAllStandardError().replace("\r\n", "\n");
-                if (signError.isEmpty()) signError = signer->readAllStandardOutput().replace("\r\n", "\n");
-                qDebug() << "Signer exit code:" << signer->exitCode();
-                qDebug() << signError;
-                break;
-            }
-        }
-        isApksigner ? finalize(apk, apkPath) : zipalign(apk, apkPath);
-    });
-
-    connect(signer, static_cast<void(QProcess::*)(QProcess::ProcessError)>(&QProcess::errorOccurred), [=](QProcess::ProcessError processError) {
-        if (processError == QProcess::FailedToStart) {
-            signError = signer->errorString();
-            qDebug() << "Error starting signer";
-            qDebug() << "Error:" << signError;
-            isApksigner ? finalize(apk, apkPath) : zipalign(apk, apkPath);
-        }
-    });
-
-    qDebug() << "Packing...";
-    QStringList args;
-    if (isApksigner) {
-        args << "-jar" << Path::Data::shared() + "signer/apksigner.jar"
-             << "sign"
-             << "--v1-signing-enabled" << "true"
-             << "--v2-signing-enabled" << "true"
-             << "--v3-signing-enabled" << "true"
-             << "--ks" << keystore << "--ks-key-alias" << alias
-             << "--ks-pass" << QString("pass:%1").arg(passKeystore)
-             << "--key-pass" << QString("pass:%1").arg(passAlias)
-             << apkPath;
-        const QString java = getJavaPath(JRE);
-        signer->start(java.isEmpty() ? "java" : java, args);
-    } else {
-        args << "-verbose" << "-sigalg" << "SHA1withRSA" << "-digestalg" << "SHA1"
-             << "-keystore" << keystore << apkPath << "-storepass" << passKeystore
-             << "-keypass" << passAlias << alias;
-        signer->start("jarsigner", args);
-    }
-}
-
-void Packer::zipalign(Apk::File *apk, QString apkPath)
-{
-    if (!apk->getZipalign()) {
-        apk->getApksigner() ? sign(apk, apkPath) : finalize(apk, apkPath);
-        return;
-    }
-
-    qDebug() << "Optimizing...";
-    emit loading(apk->getApksigner() ? 60 : 80, tr("Optimizing APK..."));
-
-    const QString apkDest(apkPath + ".aligned");
-
-    connect(zipaligner, static_cast<void(QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), [=](int code, QProcess::ExitStatus) {
-        const int QPROCESS_KILL_CODE = 62097;
-        switch (code) {
-            case 0: {
-                QFile::remove(apkPath);
-                QFile::rename(apkDest, apkPath);
-                break;
-            }
-#ifdef Q_OS_OSX
-            case 9:
-#endif
-            case QPROCESS_KILL_CODE:
-                qDebug() << "Alignment cancelled by user.";
-                QFile::remove(apkDest);
-                return;
-            default: {
-                alignError = zipaligner->readAllStandardError().replace("\r\n", "\n");
-                qDebug() << "Zipalign exit code:" << zipaligner->exitCode();
-                qDebug() << alignError;
-                QFile::remove(apkDest);
-                break;
-            }
-        }
-        apk->getApksigner() ? sign(apk, apkPath) : finalize(apk, apkPath);
-    });
-
-    connect(zipaligner, static_cast<void(QProcess::*)(QProcess::ProcessError)>(&QProcess::errorOccurred), [=](QProcess::ProcessError processError) {
-        if (processError == QProcess::FailedToStart) {
-            alignError = zipaligner->errorString();
-            qDebug() << "Error starting Zipalign";
-            qDebug() << "Error:" << alignError;
-            apk->getApksigner() ? sign(apk, apkPath) : finalize(apk, apkPath);
-        }
-    });
-
-    zipaligner->start("zipalign", QStringList() << "-f" << "4" << apkPath << apkDest);
-}
-
-void Packer::finalize(Apk::File *apk, QString apkPath) const
-{
-    // Move APK to destination:
-
-    QString output = apk->getFilePath();
-    QFileInfo fi(apk->getFilePath());
-    QString suffix = fi.suffix();
-    if (suffix.toLower() != "apk") {
-        output += ".apk";
-    }
-    QFile::remove(output);
-    if (!QFile::rename(apkPath, output)) {
-        emit error(tr("Could not create output APK file."));
-        return;
-    }
-
-    // Done:
-
-    emit loading(100, tr("APK successfully packed!"));
-    qDebug() << "Done.\n";
-
-    if (signError.isNull() && alignError.isNull()) {
-        emit packed(apk, true, tr("APK successfully packed!"));
-    } else {
-        QString brief(tr("APK packed with following warnings:"));
-        QString descriptive;
-        if (!signError.isNull()) {
-            brief += "<br>&bull; " + tr("APK is <b>not signed</b>;");
-            descriptive += "----- APK not signed -----\n";
-            descriptive += signError + "\n\n";
-        }
-        if (!alignError.isNull()) {
-            brief += "<br>&bull; " + tr("APK is <b>not optimized</b>;");
-            descriptive += "----- APK not optimized -----\n";
-            descriptive += alignError + "\n\n";
-        }
-        if (!isJavaInstalled()) {
-            brief += "<hr>" + tr("Signing APK requires Java Runtime Environment.") + "<br>" + Apk::GETJAVA;
-        }
-        emit packed(apk, false, brief, descriptive);
-    }
 }

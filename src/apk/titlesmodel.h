@@ -17,9 +17,9 @@ public:
     explicit TitlesModel(QObject *parent = 0) : QAbstractTableModel(parent) {}
     ~TitlesModel();
 
-    void add(const QString &filepath, const QString &key);
+    void add(const QString &filepath, const QString &key, const QString &value);
     void applyToAll(const QString &value);
-    bool save() const;
+    bool save(QString *failedPath = nullptr) const;
 
     bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) Q_DECL_OVERRIDE;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const Q_DECL_OVERRIDE;
