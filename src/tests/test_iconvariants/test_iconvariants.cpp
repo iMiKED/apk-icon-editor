@@ -19,6 +19,7 @@
 #include "androidvectorrenderer.h"
 #include "iconsproxy.h"
 #include "adaptivereplacementdialog.h"
+#include "drawarea.h"
 
 class TestDecorationDelegate : public DecorationDelegate
 {
@@ -1017,6 +1018,115 @@ private slots:
         AdaptiveReplacementDialog next(source, solid(Qt::blue), 7, apk.iconsModel.legacyAlternatives(source));
         QVERIFY(!next.updateLegacy());
         QVERIFY(!next.replacementBackground().isValid());
+    }
+
+    void monochromePalettes()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        write(xml, read(xml).replace("</adaptive-icon>",
+                  "<monochrome android:drawable='@drawable/mono'/></adaptive-icon>"));
+        QImage layer(288, 288, QImage::Format_ARGB32_Premultiplied);
+        layer.fill(Qt::transparent);
+        QPainter painter(&layer);
+        painter.fillRect(120, 96, 72, 96, Qt::red);
+        painter.fillRect(96, 96, 24, 96, QColor(0, 0, 255, 128));
+        painter.end();
+        const auto mono = dir.filePath("res/drawable/mono.png");
+        QVERIFY(layer.save(mono));
+        const auto originalXml = read(xml);
+        const auto originalMono = read(mono);
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QVERIFY(!icons.isEmpty());
+        auto *icon = icons.last();
+        QVERIFY(icon->hasThemedPixmap());
+        const auto original = icon->getPixmap().toImage();
+        DrawArea area;
+        QVERIFY(area.previewPixmap().isNull());
+        area.setIcon(icon);
+        QCOMPARE(area.previewPixmap().toImage(), original);
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewThemed);
+        area.setBackground(Qt::yellow);
+        area.setPalette(QPalette(Qt::white));
+        const auto light = area.previewPixmap().toImage();
+        QCOMPARE(light.size(), QSize(192, 192));
+        QCOMPARE(light.pixelColor(96, 96), QColor("#3c4043"));
+        QCOMPARE(light.pixelColor(0, 0), QColor("#e8eaed"));
+        area.setPalette(QPalette(Qt::black));
+        const auto dark = area.previewPixmap().toImage();
+        QCOMPARE(dark.pixelColor(96, 96), light.pixelColor(0, 0));
+        QCOMPARE(dark.pixelColor(0, 0), light.pixelColor(96, 96));
+        area.setMonochromePalette(DrawArea::PaletteLight);
+        QCOMPARE(area.previewPixmap().toImage(), light);
+        area.setMonochromePalette(DrawArea::PaletteDark);
+        area.setPalette(QPalette(Qt::white));
+        QCOMPARE(area.previewPixmap().toImage(), dark);
+        area.setMonochromePalette(DrawArea::PaletteCustom);
+        area.setCustomColors({Qt::white, Qt::black});
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        const auto custom = area.previewPixmap().toImage();
+        QCOMPARE(custom.pixelColor(96, 96), QColor(Qt::white));
+        QCOMPARE(custom.pixelColor(12, 96), QColor(Qt::black));
+        QCOMPARE(custom.pixelColor(60, 96), QColor(128, 128, 128));
+        QCOMPARE(custom.pixelColor(0, 0).alpha(), 0);
+        const auto normal = dir.filePath("original.png");
+        QVERIFY(icon->save(normal));
+        QCOMPARE(QImage(normal).convertToFormat(original.format()), original);
+        QVERIFY(!icon->isModified());
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(xml), originalXml);
+        QCOMPARE(read(mono), originalMono);
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewNormal);
+        area.setPreviewShape(DrawArea::PreviewShapeNone);
+        QCOMPARE(area.previewPixmap().toImage(), original);
+    }
+
+    void adaptivePreviewMasks()
+    {
+        DrawArea area;
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewThemed);
+        AdaptiveIconDescriptor descriptor;
+        descriptor.xmlPath = "launcher.xml";
+        descriptor.usesReadOnlySplitResources = true;
+        Icon icon("launcher.xml", solid(Qt::red), {}, descriptor);
+        QVERIFY(!icon.hasThemedPixmap());
+        area.setIcon(&icon);
+        QCOMPARE(area.previewPixmap().toImage(), icon.getPixmap().toImage());
+        QList<QImage> previews;
+        for (auto shape : {DrawArea::PreviewShapeCircle, DrawArea::PreviewShapeRoundedSquare,
+                           DrawArea::PreviewShapeSquircle, DrawArea::PreviewShapeTeardrop,
+                           DrawArea::PreviewShapeHexagon, DrawArea::PreviewShapeOctagon}) {
+            area.setPreviewShape(shape);
+            const auto preview = area.previewPixmap().toImage();
+            QCOMPARE(preview.size(), QSize(192, 192));
+            QCOMPARE(preview.pixelColor(96, 96), QColor(Qt::red));
+            QCOMPARE(preview.pixelColor(0, 0).alpha(), 0);
+            QCOMPARE(preview.pixelColor(191, 0).alpha(), shape == DrawArea::PreviewShapeTeardrop ? 255 : 0);
+            QVERIFY(!previews.contains(preview));
+            previews << preview;
+        }
+        Icon legacy("launcher.png", solid(Qt::green), {});
+        area.setIcon(&legacy);
+        QCOMPARE(area.previewPixmap().toImage(), legacy.getPixmap().toImage());
+    }
+
+    void emptyMonochromeUsesNormalPreview()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        write(xml, read(xml).replace("</adaptive-icon>",
+                  "<monochrome android:drawable='@drawable/empty'/></adaptive-icon>"));
+        QVERIFY(solid(Qt::transparent).save(dir.filePath("res/drawable/empty.png")));
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QVERIFY(!icons.isEmpty());
+        for (auto *icon : icons) {
+            QVERIFY(!icon->hasThemedPixmap());
+            QCOMPARE(icon->getThemedPixmap().toImage(), icon->getPixmap().toImage());
+        }
     }
 
     void fullAdaptiveReplacement()

@@ -22,6 +22,11 @@ struct AdaptiveLayers {
     QPixmap preview;
 };
 
+struct MonochromeColors {
+    QColor foreground = QColor(60, 64, 67);
+    QColor background = QColor(232, 234, 237);
+};
+
 struct AdaptiveIconDescriptor {
     QString resourceRef;
     QString xmlPath;
@@ -33,8 +38,7 @@ struct AdaptiveIconDescriptor {
     QString monochromeRef;
     QString monochromePath;
     QColor monochromeColor;
-    bool monochromeRenderable = false;
-    QImage monochromePreview;
+    QImage monochromeMask;
     QString previewSource;
     QString previewPath;
     QString customForegroundRef;
@@ -135,7 +139,7 @@ public:
     QString getTitle() const;                       ///< Returns the user-friendly icon title.
     QString getToolTip() const;
     QPixmap getPixmap() const;                      ///< Returns the icon with the applied visual effects.
-    QPixmap getThemedPixmap() const;                ///< Returns the themed monochrome icon preview if available.
+    QPixmap getThemedPixmap(const MonochromeColors &colors = {}) const;
     bool hasThemedPixmap() const;                   ///< Returns whether themed monochrome preview is available.
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;

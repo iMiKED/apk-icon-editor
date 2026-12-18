@@ -75,6 +75,9 @@ public slots:
     /// Displays the "Save Icon" dialog if the \c filename is not specified.
     bool icon_save(QString filename = QString());
 
+    /// Exports the current preview with its palette and mask, without changing the icon.
+    bool icon_exportPreview(QString filename = QString());
+
     /// Resizes the current icon to the specified \c size.
     /// Displays the "Resize Icon" dialog if the \c size is not specified.
     bool icon_resize(QSize size = QSize());
@@ -210,6 +213,8 @@ private:
     void setIconsLoading(bool loading); ///< Shows or hides the icon list loading state.
     void finishDisabledLoad(bool completed);
     void updateIconActions(Icon *icon);
+    void setCustomMonochromeColors(const MonochromeColors &colors);
+    void chooseMonochromeColor(bool foreground);
     Qt::Edges framelessResizeEdgesAt(const QPoint &globalPos) const; ///< Returns frameless window resize edges.
     void updateFramelessResizeCursor(const QPoint &globalPos); ///< Updates cursor over frameless resize edges.
     void clearFramelessResizeCursor(); ///< Restores cursor after leaving frameless resize edges.
@@ -282,6 +287,7 @@ private:
     QMenu *menuIconAdd;
     QMenu *menuView;
     QMenu *menuAdaptivePreviewMode;
+    QMenu *menuMonochromePalette;
     QMenu *menuPreviewShape;
     QMenu *menuSett;
     QMenu *menuHelp;
@@ -303,6 +309,7 @@ private:
     QActionGroup *iconActions;
     QAction *actIconOpen;
     QAction *actIconSave;
+    QAction *actExportPreview;
     QAction *actIconRemove;
     QAction *actIconScale;
     QAction *actIconResize;
@@ -323,11 +330,21 @@ private:
     QActionGroup *adaptivePreviewModeActions;
     QAction *actAdaptivePreviewNormal;
     QAction *actAdaptivePreviewThemed;
+    QActionGroup *monochromePaletteActions;
+    QAction *actPaletteAutomatic;
+    QAction *actPaletteLight;
+    QAction *actPaletteDark;
+    QAction *actPaletteCustom;
+    QAction *actMonochromeForeground;
+    QAction *actMonochromeBackground;
     QActionGroup *previewShapeActions;
     QAction *actPreviewShapeNone;
     QAction *actPreviewShapeCircle;
     QAction *actPreviewShapeRoundedSquare;
     QAction *actPreviewShapeSquircle;
+    QAction *actPreviewShapeTeardrop;
+    QAction *actPreviewShapeHexagon;
+    QAction *actPreviewShapeOctagon;
     QAction *actPacking;
     QAction *actKeys;
     QAction *actTranslate;

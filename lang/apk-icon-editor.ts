@@ -854,6 +854,56 @@ Check your JDK installation and PATH environment variable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Monochrome Palette</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Foreground Color...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Background Color...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Teardrop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hexagon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Octagon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Preview...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace the existing PNG?
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not export the preview to:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+1"/>
         <location line="+26"/>
         <source>Apply to All</source>

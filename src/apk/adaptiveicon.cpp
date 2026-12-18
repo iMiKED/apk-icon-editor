@@ -6,6 +6,7 @@
 #include <QPen>
 #include <QRegularExpression>
 #include <QDebug>
+#include <algorithm>
 
 static QSize scaledSize(const QSize &size, int scale)
 {
@@ -14,69 +15,28 @@ static QSize scaledSize(const QSize &size, int scale)
 
 static const int previewOversample = 2;
 
-static QImage tintImage(const QImage &source, const QColor &color)
+static QImage monochromeMask(const QImage &layer, const QColor &color, const QRectF &layerRect,
+                             const QSize &renderSize, const QSize &finalSize)
 {
-    if (source.isNull() || !color.isValid()) {
-        return QImage();
-    }
+    if (layer.isNull() && !color.isValid()) return {};
 
-    QImage canvas(source.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-    QPainter painter(&canvas);
-    painter.drawImage(0, 0, source);
-    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-    painter.fillRect(canvas.rect(), color);
-    painter.end();
-    return canvas;
-}
-
-static QRectF themedLayerRect(const QSize &size)
-{
-    static const qreal extraInsetPercentage = 0.25;
-    const qreal insetX = size.width() * extraInsetPercentage;
-    const qreal insetY = size.height() * extraInsetPercentage;
-    return QRectF(-insetX, -insetY, size.width() + insetX * 2.0, size.height() + insetY * 2.0);
-}
-
-static QImage themedPreview(const ResourceResolver &resolver, const ResourceResolver::Value &monochrome, const QImage &monochromeOverride, const QSize &renderSize, const QSize &finalSize)
-{
-    if (!monochrome.found && monochromeOverride.isNull()) {
-        return QImage();
+    // Keep only coverage: the preview palette can change after the APK is decoded.
+    QImage mask(renderSize, QImage::Format_ARGB32_Premultiplied);
+    if (layer.isNull()) {
+        mask.fill(color);
+    } else {
+        mask.fill(Qt::transparent);
+        QPainter painter(&mask);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawImage(layerRect, layer, layer.rect());
     }
-
-    QImage maskCanvas(renderSize, QImage::Format_ARGB32_Premultiplied);
-    maskCanvas.fill(Qt::transparent);
-    QPainter maskPainter(&maskCanvas);
-    maskPainter.setRenderHint(QPainter::SmoothPixmapTransform);
-    const QRectF layerRect = themedLayerRect(renderSize);
-    const QImage layer = monochromeOverride.isNull() ? resolver.image(monochrome.filePath) : monochromeOverride;
-    if (!layer.isNull()) {
-        maskPainter.drawImage(layerRect, layer, layer.rect());
-    } else if (monochrome.color.isValid()) {
-        maskPainter.fillRect(maskCanvas.rect(), monochrome.color);
+    mask = mask.scaled(finalSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+               .convertToFormat(QImage::Format_Alpha8);
+    for (int y = 0; y < mask.height(); ++y) {
+        const uchar *row = mask.constScanLine(y);
+        if (std::any_of(row, row + mask.width(), [](uchar alpha) { return alpha != 0; })) return mask;
     }
-    maskPainter.end();
-
-    QImage mask = maskCanvas;
-    if (mask.isNull()) {
-        return QImage();
-    }
-    if (renderSize != finalSize) {
-        mask = mask.scaled(finalSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    }
-
-    const QColor background("#E8EAED");
-    const QColor foreground("#3C4043");
-    QImage canvas(finalSize, QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(background);
-    QPainter painter(&canvas);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    const QImage tinted = tintImage(mask, foreground);
-    if (!tinted.isNull()) {
-        painter.drawImage(0, 0, tinted);
-    }
-    painter.end();
-    return canvas;
+    return {};
 }
 
 static qreal dimensionAttrForSize(const QString &value, qreal reference, qreal fallback = 0.0)
@@ -163,7 +123,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     if (previewOversample > 1) {
         pixmap = pixmap.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
-    const QImage monochromePreview = themedPreview(resolver, monochrome, monochromePixmap, renderSize, size);
+    if (monochrome.isBitmap) monochromePixmap = resolver.image(monochrome.filePath);
 
     result.valid = true;
     result.image = pixmap;
@@ -181,8 +141,8 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
             : monochromeRef.original();
     result.descriptor.monochromePath = monochrome.isBitmap ? monochrome.filePath : QString();
     result.descriptor.monochromeColor = monochrome.color;
-    result.descriptor.monochromeRenderable = monochrome.found || !monochromePixmap.isNull();
-    result.descriptor.monochromePreview = monochromePreview;
+    result.descriptor.monochromeMask = monochromeMask(monochromePixmap, monochrome.color,
+                                                      adaptiveLayerRect(renderSize), renderSize, size);
     result.type = type;
     return result;
 }

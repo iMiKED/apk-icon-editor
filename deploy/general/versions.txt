@@ -10,6 +10,9 @@
 * Check up to two split APKs at a time and show the number processed. Cancel loading and open another APK without waiting for the old results.
 * Reuse the current APK's resource index, XML and bitmaps when loading disabled launcher icons. Keep the current selection if loading is cancelled.
 * Windows: fix missing hover highlights on the title bar buttons after dismissing a menu by clicking the title bar.
+* Preview adaptive monochrome icons with automatic, light, dark or custom foreground and background colors. Icons without a usable monochrome layer keep their normal colors.
+* Added Teardrop, Hexagon and Octagon preview masks. Remember the preview mode, palette, custom colors and mask between sessions.
+* Export Preview saves the displayed icon as a PNG with the selected colors and mask. Save Icon and Pack APK still use the unmasked, untinted artwork.
 
 
 ## 3.0.2

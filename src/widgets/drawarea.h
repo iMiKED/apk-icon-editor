@@ -22,12 +22,22 @@ public:
         PreviewShapeNone,
         PreviewShapeCircle,
         PreviewShapeRoundedSquare,
-        PreviewShapeSquircle
+        PreviewShapeSquircle,
+        PreviewShapeTeardrop,
+        PreviewShapeHexagon,
+        PreviewShapeOctagon
     };
 
     enum AdaptivePreviewMode {
         AdaptivePreviewNormal,
         AdaptivePreviewThemed
+    };
+
+    enum MonochromePalette {
+        PaletteAutomatic,
+        PaletteLight,
+        PaletteDark,
+        PaletteCustom
     };
 
     explicit DrawArea(QWidget *parent = 0);
@@ -55,10 +65,16 @@ public:
     void syncPaletteBackground();
 
     /// Clips adaptive icon previews to the specified launcher shape.
-    void setPreviewShape(PreviewShape shape) { previewShape = shape; repaint(); }
+    void setPreviewShape(PreviewShape shape) { previewShape = shape; update(); }
 
     /// Sets the adaptive icon preview mode.
-    void setAdaptivePreviewMode(AdaptivePreviewMode mode) { adaptivePreviewMode = mode; repaint(); }
+    void setAdaptivePreviewMode(AdaptivePreviewMode mode) { adaptivePreviewMode = mode; update(); }
+    void setMonochromePalette(MonochromePalette value) { monochromePalette = value; update(); }
+    void setCustomColors(const MonochromeColors &colors) { customColors = colors; update(); }
+    MonochromeColors customMonochromeColors() const { return customColors; }
+
+    /// The displayed icon at its own resolution, without the workspace grid or guides.
+    QPixmap previewPixmap() const;
 
     /// Returns the current icon.
     Icon *getIcon() const { return icon; }
@@ -79,6 +95,8 @@ private:
     QSize bounds;      ///< Size of the template border.
     PreviewShape previewShape; ///< Optional adaptive icon preview clipping shape.
     AdaptivePreviewMode adaptivePreviewMode; ///< Normal or themed adaptive icon preview mode.
+    MonochromePalette monochromePalette = PaletteAutomatic;
+    MonochromeColors customColors;
 
     /// Enables or disables the mouse hover widget styling.
     void setAllowHover(bool allow);

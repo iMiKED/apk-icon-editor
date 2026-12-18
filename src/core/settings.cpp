@@ -68,6 +68,7 @@ bool Settings::get_update()         { return settings->value("Update", true).toB
 bool Settings::get_upload()         { return settings->value("Upload", false).toBool(); }
 bool Settings::get_activities()     { return settings->value("Activities", false).toBool(); }
 bool Settings::get_disabled_launchers() { return settings->value("DisabledLaunchers", false).toBool(); }
+QVariantMap Settings::get_preview() { return settings->value("AdaptivePreview").toMap(); }
 QString Settings::get_last_path()   { return settings->value("Directory", "").toString(); }
 QByteArray Settings::get_geometry() { return settings->value("Geometry", 0).toByteArray(); }
 QByteArray Settings::get_splitter() { return settings->value("Splitter", 0).toByteArray(); }
@@ -155,6 +156,7 @@ void Settings::set_update(bool state)         { settings->setValue("Update", sta
 void Settings::set_upload(bool state)         { settings->setValue("Upload", state); }
 void Settings::set_activities(bool state)     { settings->setValue("Activities", state); }
 void Settings::set_disabled_launchers(bool state) { settings->setValue("DisabledLaunchers", state); }
+void Settings::set_preview(const QVariantMap &preview) { settings->setValue("AdaptivePreview", preview); }
 void Settings::set_path(QString directory)    { settings->setValue("Directory", directory); }
 void Settings::set_geometry(QByteArray value) { settings->setValue("Geometry", value); }
 void Settings::set_splitter(QByteArray value) { settings->setValue("Splitter", value); }

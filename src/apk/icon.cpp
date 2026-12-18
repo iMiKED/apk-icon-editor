@@ -472,14 +472,14 @@ QString Icon::getToolTip() const
             lines << tr("Not resolved");
         }
     }
-    if (!adaptiveDescriptor.monochromeRef.isEmpty() || adaptiveDescriptor.monochromeRenderable) {
+    if (!adaptiveDescriptor.monochromeRef.isEmpty() || hasThemedPixmap()) {
         lines << "";
         lines << tr("Monochrome:") << (adaptiveDescriptor.monochromeRef.isEmpty() ? tr("inline layer") : adaptiveDescriptor.monochromeRef);
         if (!adaptiveDescriptor.monochromePath.isEmpty()) {
             lines << Path::display(adaptiveDescriptor.monochromePath);
         } else if (adaptiveDescriptor.monochromeColor.isValid()) {
             lines << adaptiveDescriptor.monochromeColor.name(QColor::HexArgb).toUpper();
-        } else if (adaptiveDescriptor.monochromeRenderable) {
+        } else if (hasThemedPixmap()) {
             lines << tr("Vector/XML monochrome layer");
         } else {
             lines << tr("Not resolved");
@@ -518,16 +518,23 @@ QPixmap Icon::getPixmap() const
     return hasReplacementBackground() ? replacementLayers.preview : pixmapFx;
 }
 
-QPixmap Icon::getThemedPixmap() const
+QPixmap Icon::getThemedPixmap(const MonochromeColors &colors) const
 {
-    return adaptiveDescriptor.monochromePreview.isNull()
-            ? getPixmap()
-            : QPixmap::fromImage(adaptiveDescriptor.monochromePreview);
+    if (!hasThemedPixmap()) return getPixmap();
+
+    QImage image = adaptiveDescriptor.monochromeMask.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    QPainter painter(&image);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(image.rect(), colors.foreground);
+    painter.setCompositionMode(QPainter::CompositionMode_DestinationOver);
+    painter.fillRect(image.rect(), colors.background);
+    painter.end();
+    return QPixmap::fromImage(image);
 }
 
 bool Icon::hasThemedPixmap() const
 {
-    return !adaptiveDescriptor.monochromePreview.isNull();
+    return !adaptiveDescriptor.monochromeMask.isNull();
 }
 
 const QStringList &Icon::getQualifiers() const

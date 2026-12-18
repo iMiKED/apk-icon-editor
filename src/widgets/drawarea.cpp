@@ -3,7 +3,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
-#include <QDir>
+#include <QTransform>
 
 DrawArea::DrawArea(QWidget *parent) : QLabel(parent)
 {
@@ -44,8 +44,8 @@ void DrawArea::syncPaletteBackground()
 {
     if (!customBackground) {
         background = palette().color(QPalette::Window);
-        repaint();
     }
+    update();
 }
 
 void DrawArea::mousePressEvent(QMouseEvent *event)
@@ -54,6 +54,73 @@ void DrawArea::mousePressEvent(QMouseEvent *event)
         emit clicked();
     }
     event->accept();
+}
+
+static QPainterPath maskPath(DrawArea::PreviewShape shape)
+{
+    QPainterPath path;
+    const QRectF square(0, 0, 1, 1);
+    switch (shape) {
+    case DrawArea::PreviewShapeNone:
+        break;
+    case DrawArea::PreviewShapeCircle:
+        path.addEllipse(square);
+        break;
+    case DrawArea::PreviewShapeRoundedSquare:
+        path.addRoundedRect(square, 0.22, 0.22);
+        break;
+    case DrawArea::PreviewShapeSquircle:
+        path.moveTo(0.5, 0);
+        path.cubicTo(0.84, 0, 1, 0.16, 1, 0.5);
+        path.cubicTo(1, 0.84, 0.84, 1, 0.5, 1);
+        path.cubicTo(0.16, 1, 0, 0.84, 0, 0.5);
+        path.cubicTo(0, 0.16, 0.16, 0, 0.5, 0);
+        break;
+    case DrawArea::PreviewShapeTeardrop:
+        path.moveTo(1, 0);
+        path.arcTo(square, 90, 270);
+        break;
+    case DrawArea::PreviewShapeHexagon:
+        path.addPolygon({{0.5, 0}, {1, 0.25}, {1, 0.75}, {0.5, 1}, {0, 0.75}, {0, 0.25}});
+        break;
+    case DrawArea::PreviewShapeOctagon:
+        path.addPolygon({{0.293, 0}, {0.707, 0}, {1, 0.293}, {1, 0.707},
+                         {0.707, 1}, {0.293, 1}, {0, 0.707}, {0, 0.293}});
+        break;
+    }
+    path.closeSubpath();
+    return path;
+}
+
+QPixmap DrawArea::previewPixmap() const
+{
+    if (!icon) return {};
+    if (!icon->isAdaptiveIcon()) return icon->getPixmap();
+
+    QPixmap preview = icon->getPixmap();
+    if (adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap()) {
+        MonochromeColors colors;
+        if (monochromePalette == PaletteCustom) {
+            colors = customColors;
+        } else if (monochromePalette == PaletteDark
+                   || (monochromePalette == PaletteAutomatic && palette().window().color().lightness() < 128)) {
+            qSwap(colors.foreground, colors.background);
+        }
+        preview = icon->getThemedPixmap(colors);
+    }
+    if (preview.isNull() || previewShape == PreviewShapeNone) return preview;
+
+    const qreal size = qMin(preview.width(), preview.height());
+    QTransform transform;
+    transform.translate((preview.width() - size) / 2, (preview.height() - size) / 2);
+    transform.scale(size, size);
+    QPixmap masked(preview.size());
+    masked.fill(Qt::transparent);
+    QPainter painter(&masked);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.fillPath(transform.map(maskPath(previewShape)), QBrush(preview));
+    painter.end();
+    return masked;
 }
 
 void DrawArea::paintEvent(QPaintEvent *event)
@@ -72,48 +139,8 @@ void DrawArea::paintEvent(QPaintEvent *event)
         if (background == palette().color(QPalette::Window)) {
             painter.fillRect(bx + 1, by + 1, bw - 1, bh - 1, Qt::Dense7Pattern);
         }
-        const QPixmap preview = adaptivePreviewMode == AdaptivePreviewThemed
-                ? icon->getThemedPixmap()
-                : icon->getPixmap();
-        const QRectF iconBounds(width() / 2 - preview.width() / 2,
-                                height() / 2 - preview.height() / 2,
-                                preview.width(),
-                                preview.height());
-        if (icon->isAdaptiveIcon() && previewShape != PreviewShapeNone) {
-            QPainterPath clip;
-            const qreal size = qMin(iconBounds.width(), iconBounds.height());
-            const QRectF square(iconBounds.center().x() - size / 2,
-                                iconBounds.center().y() - size / 2,
-                                size,
-                                size);
-            if (previewShape == PreviewShapeCircle) {
-                clip.addEllipse(square);
-            } else if (previewShape == PreviewShapeRoundedSquare) {
-                clip.addRoundedRect(square, size * 0.22, size * 0.22);
-            } else {
-                const qreal soft = size * 0.16;
-                clip.moveTo(square.center().x(), square.top());
-                clip.cubicTo(square.right() - soft, square.top(),
-                             square.right(), square.top() + soft,
-                             square.right(), square.center().y());
-                clip.cubicTo(square.right(), square.bottom() - soft,
-                             square.right() - soft, square.bottom(),
-                             square.center().x(), square.bottom());
-                clip.cubicTo(square.left() + soft, square.bottom(),
-                             square.left(), square.bottom() - soft,
-                             square.left(), square.center().y());
-                clip.cubicTo(square.left(), square.top() + soft,
-                             square.left() + soft, square.top(),
-                             square.center().x(), square.top());
-                clip.closeSubpath();
-            }
-            painter.save();
-            painter.setClipPath(clip);
-            painter.drawPixmap(iconBounds.topLeft(), preview);
-            painter.restore();
-        } else {
-            painter.drawPixmap(iconBounds.topLeft(), preview);
-        }
+        const QPixmap preview = previewPixmap();
+        painter.drawPixmap(width() / 2 - preview.width() / 2, height() / 2 - preview.height() / 2, preview);
         painter.drawRect(bx, by, bw, bh);
         painter.setPen(Qt::lightGray);
         painter.drawRect(bx - 1, by - 1, bw + 2, bh + 2);

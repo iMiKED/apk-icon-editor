@@ -857,6 +857,58 @@ Check your JDK installation and PATH environment variable.</source>
       <translation>Суперэллипс</translation>
     </message>
     <message>
+      <source>Monochrome Palette</source>
+      <translation>Палитра монохромной иконки</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Автоматическая</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Пользовательская</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Цвет переднего плана...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Цвет фона...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Капля</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Шестиугольник</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Восьмиугольник</translation>
+    </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Экспорт предпросмотра...</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Экспорт предпросмотра</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Заменить существующий PNG-файл?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Не удалось экспортировать предпросмотр в файл:
+%1</translation>
+    </message>
+    <message>
       <location line="+1"/>
       <location line="+26"/>
       <source>Apply to All</source>
