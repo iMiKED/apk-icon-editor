@@ -111,7 +111,7 @@ jobs:
           for project in test_iconvariants test_apkoutput test_version; do
             mkdir -p "$RUNNER_TEMP/$project"
             cd "$RUNNER_TEMP/$project"
-            qmake6 "$GITHUB_WORKSPACE/src/tests/$project/$project.pro"
+            qmake6 "$GITHUB_WORKSPACE/src/tests/$project/$project.pro" "DEFINES+=CI"
             make -j2
             "./$project"
           done
