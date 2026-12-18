@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QPen>
 #include <QRadialGradient>
 #include <QRegularExpression>
 #include <QTextStream>
@@ -190,7 +191,7 @@ QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QS
 
 QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size)
 {
-    if (root.tagName() != "vector") {
+    if (root.tagName() != "vector" || size.isEmpty()) {
         return QPixmap();
     }
 
@@ -212,7 +213,52 @@ QPixmap AndroidVectorRenderer::render(const ResourceResolver &resolver, const QD
         child = child.nextSiblingElement();
     }
     painter.end();
+
+    // Apply the drawable's opacity to the composited image, not to overlapping paths.
+    const qreal alpha = qBound<qreal>(0, numberAttr(root, "alpha", 1), 1);
+    if (alpha < 1) {
+        QPainter opacity(&canvas);
+        opacity.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+        opacity.fillRect(canvas.rect(), QColor::fromRgbF(0, 0, 0, alpha));
+    }
+    const QString tint = stringAttr(root, "tint");
+    if (!tint.isEmpty()) {
+        const QBrush brush = resolveBrush(resolver, tint, canvas.rect());
+        if (brush.style() == Qt::SolidPattern) applyTint(canvas, brush.color(), stringAttr(root, "tintMode"));
+    }
     return QPixmap::fromImage(canvas);
+}
+
+void AndroidVectorRenderer::applyTint(QImage &image, const QColor &color, const QString &mode)
+{
+    if (mode == "multiply" || mode == "14") {
+        // Android's XML multiply is MODULATE, including alpha. Qt Multiply uses source-over alpha.
+        const QRgb tint = qPremultiply(color.rgba());
+        const auto product = [](int a, int b) { return (a * b + 127) / 255; };
+        for (int y = 0; y < image.height(); ++y) {
+            auto *row = reinterpret_cast<QRgb *>(image.scanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                const QRgb pixel = row[x];
+                row[x] = qRgba(product(qRed(pixel), qRed(tint)), product(qGreen(pixel), qGreen(tint)),
+                               product(qBlue(pixel), qBlue(tint)), product(qAlpha(pixel), qAlpha(tint)));
+            }
+        }
+        return;
+    }
+
+    auto blend = QPainter::CompositionMode_SourceIn;
+    if (mode == "src_over" || mode == "3") blend = QPainter::CompositionMode_SourceOver;
+    else if (mode == "src_atop" || mode == "9") blend = QPainter::CompositionMode_SourceAtop;
+    else if (mode == "screen" || mode == "15") blend = QPainter::CompositionMode_Screen;
+    else if (mode == "add" || mode == "16") blend = QPainter::CompositionMode_Plus;
+    QPainter painter(&image);
+    painter.setCompositionMode(blend);
+    painter.fillRect(image.rect(), color);
+}
+
+static Qt::FillRule fillRule(const QString &value)
+{
+    return value == "evenOdd" || value == "1" ? Qt::OddEvenFill : Qt::WindingFill;
 }
 
 void AndroidVectorRenderer::renderNode(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node)
@@ -223,7 +269,9 @@ void AndroidVectorRenderer::renderNode(const ResourceResolver &resolver, QPainte
         renderPath(resolver, painter, node);
     } else if (node.tagName() == "clip-path") {
         Parser parser(stringAttr(node, "pathData"));
-        painter->setClipPath(parser.parse(), Qt::IntersectClip);
+        QPainterPath clip = parser.parse();
+        clip.setFillRule(fillRule(stringAttr(node, "fillType")));
+        painter->setClipPath(clip, Qt::IntersectClip);
     }
 }
 
@@ -257,74 +305,113 @@ void AndroidVectorRenderer::renderPath(const ResourceResolver &resolver, QPainte
         return;
     }
 
-    const QString fillType = stringAttr(node, "fillType");
-    if (fillType == "evenOdd") {
-        path.setFillRule(Qt::OddEvenFill);
-    }
-
+    path.setFillRule(fillRule(stringAttr(node, "fillType")));
+    const QRectF bounds = path.boundingRect();
     const QString fillColor = stringAttr(node, "fillColor");
-    if (!fillColor.isEmpty() && fillColor != "@android:color/transparent" && fillColor != "#00000000") {
-        painter->fillPath(path, resolveBrush(resolver, fillColor, path.boundingRect()));
+    const QString strokeColor = stringAttr(node, "strokeColor");
+    const qreal width = numberAttr(node, "strokeWidth");
+
+    // Opacity multiplies the brush's own alpha, including the alpha at every gradient stop.
+    painter->save();
+    const qreal opacity = painter->opacity();
+    if (!fillColor.isEmpty() && fillColor != "#00000000" && fillColor != "@android:color/transparent") {
+        painter->setOpacity(opacity * qBound<qreal>(0, numberAttr(node, "fillAlpha", 1), 1));
+        painter->fillPath(path, resolveBrush(resolver, fillColor, bounds));
     }
+    if (!strokeColor.isEmpty() && width >= 0) {
+        const QString cap = stringAttr(node, "strokeLineCap");
+        const QString join = stringAttr(node, "strokeLineJoin");
+        QPen pen(resolveBrush(resolver, strokeColor, bounds), width, Qt::SolidLine, Qt::FlatCap, Qt::SvgMiterJoin);
+        if (cap == "round" || cap == "1") pen.setCapStyle(Qt::RoundCap);
+        else if (cap == "square" || cap == "2") pen.setCapStyle(Qt::SquareCap);
+        if (join == "round" || join == "1") pen.setJoinStyle(Qt::RoundJoin);
+        else if (join == "bevel" || join == "2") pen.setJoinStyle(Qt::BevelJoin);
+        pen.setMiterLimit(qMax<qreal>(0, numberAttr(node, "strokeMiterLimit", 4)));
+        painter->setOpacity(opacity * qBound<qreal>(0, numberAttr(node, "strokeAlpha", 1), 1));
+        painter->strokePath(path, pen);
+    }
+    painter->restore();
 }
 
 QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, const QString &value, const QRectF &bounds)
 {
-    if (value.startsWith('@')) {
-        ResourceResolver::Value color = resolver.resolveColor(ResourceRef(value));
-        if (color.found && color.color.isValid()) {
-            return QBrush(color.color);
-        }
+    const QColor color = resolveColor(resolver, value);
+    if (color.isValid()) return QBrush(color);
 
-        ResourceResolver::Value xml = resolver.resolveXml(ResourceRef(value));
-        if (xml.found) {
-            return gradientBrush(xml.filePath, bounds);
+    const ResourceRef ref(value);
+    if (!ref.isValid()) return {};
+    const auto xml = resolver.resolveXml(ref);
+    if (!xml.found) return {};
+
+    QFile file(xml.filePath);
+    QDomDocument doc;
+    if (!file.open(QFile::ReadOnly) || !doc.setContent(file.readAll())) return {};
+    const QDomElement root = doc.documentElement();
+    if (root.tagName() == "gradient") return gradientBrush(resolver, root, bounds);
+    if (root.tagName() == "selector") {
+        // A static launcher preview uses the default (unqualified) state.
+        auto item = root.firstChildElement("item");
+        auto selected = item;
+        for (; !item.isNull(); item = item.nextSiblingElement("item")) {
+            bool conditional = false;
+            const auto attributes = item.attributes();
+            for (int i = 0; i < attributes.size(); ++i) {
+                if (attributes.item(i).nodeName().section(':', -1).startsWith("state_")) {
+                    conditional = true;
+                    break;
+                }
+            }
+            if (!conditional) {
+                selected = item;
+                break;
+            }
+        }
+        QColor selectedColor = resolveColor(resolver, stringAttr(selected, "color"));
+        if (selectedColor.isValid()) {
+            selectedColor.setAlphaF(selectedColor.alphaF() * qBound<qreal>(0, numberAttr(selected, "alpha", 1), 1));
+            return QBrush(selectedColor);
         }
     }
-    return QBrush(parseColor(value));
+    return {};
 }
 
-QBrush AndroidVectorRenderer::gradientBrush(const QString &filePath, const QRectF &bounds)
+QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, const QDomElement &root, const QRectF &bounds)
 {
-    QFile file(filePath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return QBrush(Qt::transparent);
-    }
-
-    QTextStream stream(&file);
-    setUtf8Encoding(stream);
-    QDomDocument doc;
-    if (!doc.setContent(stream.readAll())) {
-        return QBrush(Qt::transparent);
-    }
-
-    const QDomElement root = doc.documentElement();
-    if (root.tagName() != "gradient") {
-        return QBrush(Qt::transparent);
-    }
-
-    QGradient *gradient = nullptr;
+    QGradient gradient;
     const QString type = stringAttr(root, "type");
     if (type == "radial") {
-        gradient = new QRadialGradient(numberAttr(root, "centerX", bounds.center().x()), numberAttr(root, "centerY", bounds.center().y()), numberAttr(root, "gradientRadius", qMax(bounds.width(), bounds.height()) / 2));
+        gradient = QRadialGradient(numberAttr(root, "centerX", bounds.center().x()), numberAttr(root, "centerY", bounds.center().y()),
+                                   numberAttr(root, "gradientRadius", qMax(bounds.width(), bounds.height()) / 2));
     } else {
-        gradient = new QLinearGradient(numberAttr(root, "startX", bounds.left()), numberAttr(root, "startY", bounds.top()), numberAttr(root, "endX", bounds.left()), numberAttr(root, "endY", bounds.bottom()));
+        gradient = QLinearGradient(numberAttr(root, "startX", bounds.left()), numberAttr(root, "startY", bounds.top()),
+                                   numberAttr(root, "endX", bounds.left()), numberAttr(root, "endY", bounds.bottom()));
     }
 
     QDomElement item = root.firstChildElement("item");
     while (!item.isNull()) {
-        gradient->setColorAt(numberAttr(item, "offset"), parseColor(stringAttr(item, "color")));
+        const QColor color = resolveColor(resolver, stringAttr(item, "color"));
+        if (!color.isValid()) return {};
+        gradient.setColorAt(numberAttr(item, "offset"), color);
         item = item.nextSiblingElement("item");
     }
-
-    QBrush brush(*gradient);
-    delete gradient;
-    return brush;
+    return QBrush(gradient);
 }
 
-QColor AndroidVectorRenderer::parseColor(const QString &value)
+QColor AndroidVectorRenderer::resolveColor(const ResourceResolver &resolver, const QString &value)
 {
+    if (value == "@android:color/white") return Qt::white;
+    if (value == "@android:color/black") return Qt::black;
+    if (value == "@android:color/transparent") return Qt::transparent;
+    if (value.startsWith('@')) {
+        const ResourceRef ref(value);
+        return ref.isValid() ? resolver.resolveColor(ref).color : QColor();
+    }
     QString text = value.trimmed();
+    if (text.length() == 5 && text.startsWith('#')) {
+        QString expanded("#");
+        for (const QChar ch : text.mid(1)) expanded += QString(2, ch);
+        text = expanded;
+    }
     if (text.length() == 9 && text.startsWith('#')) {
         bool ok = false;
         const uint argb = text.mid(1).toUInt(&ok, 16);
@@ -346,7 +433,7 @@ qreal AndroidVectorRenderer::numberAttr(const QDomElement &node, const QString &
     number.remove(QStringLiteral("dp"));
     bool ok = false;
     const qreal result = number.toDouble(&ok);
-    return ok ? result : fallback;
+    return ok && qIsFinite(result) ? result : fallback;
 }
 
 QString AndroidVectorRenderer::stringAttr(const QDomElement &node, const QString &name)

@@ -36,8 +36,9 @@ private:
     static void renderGroup(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node);
     static void renderPath(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node);
     static QBrush resolveBrush(const ResourceResolver &resolver, const QString &value, const QRectF &bounds);
-    static QBrush gradientBrush(const QString &filePath, const QRectF &bounds);
-    static QColor parseColor(const QString &value);
+    static QBrush gradientBrush(const ResourceResolver &resolver, const QDomElement &root, const QRectF &bounds);
+    static QColor resolveColor(const ResourceResolver &resolver, const QString &value);
+    static void applyTint(QImage &image, const QColor &color, const QString &mode);
     static qreal numberAttr(const QDomElement &node, const QString &name, qreal fallback = 0);
     static QString stringAttr(const QDomElement &node, const QString &name);
     static void arcTo(Parser *parser, const QPointF &from, qreal rx, qreal ry, qreal rotation, bool largeArc, bool sweep, const QPointF &to);

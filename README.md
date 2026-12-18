@@ -56,6 +56,8 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
 ## Version 3.0.2
+Previews and PNG exports now show outlined details in standalone vector icons and adaptive layers, even on paths with no visible fill. The renderer respects stroke width, caps, joins, fill rules, opacity and vector tints.
+
 **Replace Icon** now supports standalone XML and vector icons on applications, launcher activities and aliases, including round icons. Select a size in the **Icons** tree and confirm the preview. The editor generates one PNG per density from the imported image and updates the selected manifest entry when packing. Other entries can keep using the original XML. Icons that depend on split resources remain read-only.
 
 For **Adaptive XML**, choose **Foreground only** (default) to keep the current background, or **Entire icon** to replace both layers. Pick a background color or load an image and check the combined preview. A transparent foreground lets the background show through. **Pack APK** writes separate foreground and background PNGs for each density and updates the adaptive XML. Other icons that use the same XML follow the change. Separate XML icons that share only the original layer files are unaffected. The monochrome layer and preview mask are not applied to the new artwork.

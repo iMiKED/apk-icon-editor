@@ -15,6 +15,7 @@
 #include "decorationdelegate.h"
 #include "apkfile.h"
 #include "adaptiveicon.h"
+#include "androidvectorrenderer.h"
 #include "iconsproxy.h"
 #include "adaptivereplacementdialog.h"
 
@@ -94,7 +95,163 @@ class TestIconVariants : public QObject
         return result;
     }
 
+    static QImage vectorImage(const ResourceResolver &resolver, const QByteArray &paths, const QByteArray &attrs = {})
+    {
+        QDomDocument doc;
+        const QByteArray xml = "<vector xmlns:android='http://schemas.android.com/apk/res/android' "
+                               "android:viewportWidth='48' android:viewportHeight='48' " + attrs + ">" + paths + "</vector>";
+        if (!doc.setContent(xml)) return {};
+        return AndroidVectorRenderer::render(resolver, doc.documentElement(), QSize(48, 48)).toImage();
+    }
+
 private slots:
+    void vectorFillAndStrokeAlpha()
+    {
+        QTemporaryDir dir;
+        ResourceResolver resolver(dir.path());
+        const auto image = vectorImage(resolver,
+                "<path android:pathData='M8,8H40V26H8Z' android:fillColor='#80ff0000' android:fillAlpha='0.5'"
+                " android:strokeColor='#8000ff00' android:strokeWidth='6' android:strokeAlpha='0.25'/>"
+                "<path android:pathData='M4,36H44' android:fillColor='#00000000' android:fillAlpha='0'"
+                " android:strokeColor='@android:color/white' android:strokeWidth='4' android:strokeAlpha='0.6'/>"
+                "<path android:pathData='M4,42H44' android:strokeColor='#ffffff' android:strokeWidth='4' android:strokeAlpha='0'/>");
+        QVERIFY(!image.isNull());
+        QVERIFY(qAbs(image.pixelColor(20, 15).alpha() - 64) <= 1);
+        QVERIFY(qAbs(image.pixelColor(20, 6).alpha() - 32) <= 1);
+        QVERIFY(qAbs(image.pixelColor(20, 9).alpha() - 88) <= 1);
+        QVERIFY(qAbs(image.pixelColor(20, 36).alpha() - 153) <= 1);
+        QCOMPARE(image.pixelColor(20, 42).alpha(), 0);
+
+        const auto overlap = vectorImage(resolver,
+                "<path android:pathData='M0,0H32V48H0Z' android:fillColor='#ff0000'/>"
+                "<path android:pathData='M16,0H48V48H16Z' android:fillColor='#0000ff'/>", "android:alpha='0.5'");
+        QVERIFY(qAbs(overlap.pixelColor(8, 24).alpha() - 128) <= 1);
+        QCOMPARE(overlap.pixelColor(24, 24), overlap.pixelColor(40, 24));
+        QCOMPARE(overlap.pixelColor(24, 24).blue(), 255);
+    }
+
+    void vectorFillRules()
+    {
+        QTemporaryDir dir;
+        ResourceResolver resolver(dir.path());
+        for (const QByteArray &rule : { QByteArray(), QByteArray("nonZero"), QByteArray("evenOdd") }) {
+            const auto image = vectorImage(resolver,
+                    "<path android:pathData='M0,0H48V48H0Z M8,8H40V40H8Z' android:fillColor='#8f00' "
+                    + (rule.isEmpty() ? QByteArray() : "android:fillType='" + rule + "'") + "/>");
+            QCOMPARE(image.pixelColor(4, 4).alpha(), 136);
+            QCOMPARE(image.pixelColor(24, 24).alpha(), rule == "evenOdd" ? 0 : 136);
+        }
+    }
+
+    void vectorStrokeGeometry()
+    {
+        QTemporaryDir dir;
+        ResourceResolver resolver(dir.path());
+        const auto line = [&](const QByteArray &attrs) {
+            return vectorImage(resolver, "<path android:pathData='M16,16H32V40' android:strokeWidth='12' "
+                               "android:strokeColor='#ffffff' " + attrs + "/>");
+        };
+        const auto defaults = line({});
+        QCOMPARE(defaults.pixelColor(13, 16).alpha(), 0);
+        QCOMPARE(defaults.pixelColor(37, 10).alpha(), 255);
+        const auto round = line("android:strokeLineCap='round' android:strokeLineJoin='round'");
+        QCOMPARE(round.pixelColor(13, 16).alpha(), 255);
+        QCOMPARE(round.pixelColor(10, 10).alpha(), 0);
+        QCOMPARE(round.pixelColor(37, 10).alpha(), 0);
+        QVERIFY(round.pixelColor(35, 12).alpha() > 200);
+        const auto square = line("android:strokeLineCap='square' android:strokeLineJoin='bevel'");
+        QCOMPARE(square.pixelColor(10, 10).alpha(), 255);
+        QCOMPARE(square.pixelColor(35, 12).alpha(), 0);
+        const auto shortMiter = line("android:strokeLineJoin='miter' android:strokeMiterLimit='1'");
+        QCOMPARE(shortMiter.pixelColor(37, 10).alpha(), 0);
+
+        const auto clipped = vectorImage(resolver,
+                "<group android:scaleX='2' android:scaleY='2'><clip-path android:pathData='M0,0H12V24H0Z'/>"
+                "<path android:pathData='M0,12H24' android:strokeWidth='2.5' android:strokeColor='#ff0000'/></group>");
+        QVERIFY(clipped.pixelColor(12, 21).alpha() > 0);
+        QCOMPARE(clipped.pixelColor(12, 20).alpha(), 0);
+        QCOMPARE(clipped.pixelColor(30, 24).alpha(), 0);
+    }
+
+    void vectorHairlineAndTransparentFill()
+    {
+        QTemporaryDir dir;
+        const auto image = vectorImage(ResourceResolver(dir.path()),
+                "<group android:scaleX='3' android:scaleY='3'>"
+                "<path android:pathData='M2,4H14' android:strokeColor='#ff0000' android:strokeWidth='0'/>"
+                "<path android:pathData='M2,10H14' android:fillColor='@android:color/transparent'"
+                " android:strokeColor='#00ff00' android:strokeWidth='2'/>"
+                "</group>");
+        int coverage = 0;
+        for (int y = 9; y <= 15; ++y) coverage += image.pixelColor(24, y).alpha();
+        QVERIFY(qAbs(coverage - 255) <= 2);
+        QCOMPARE(image.pixelColor(24, 27), QColor(Qt::green));
+        QCOMPARE(image.pixelColor(24, 26).alpha(), 0);
+    }
+
+    void vectorGradientAlpha()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("res/values/colors.xml"), "<resources><color name='end'>#80ff0000</color></resources>");
+        write(dir.filePath("res/drawable/fade.xml"),
+              "<gradient xmlns:android='http://schemas.android.com/apk/res/android' android:startX='0' android:endX='48'"
+              " android:startY='0' android:endY='0'><item android:offset='0' android:color='#00000000'/>"
+              "<item android:offset='1' android:color='@color/end'/></gradient>");
+        const auto image = vectorImage(ResourceResolver(dir.path()),
+                "<path android:pathData='M0,0H48V20H0Z' android:fillColor='@drawable/fade' android:fillAlpha='0.5'/>"
+                "<path android:pathData='M0,32H48' android:strokeColor='@drawable/fade' android:strokeWidth='4' android:strokeAlpha='0.25'/>");
+        QVERIFY(qAbs(image.pixelColor(24, 10).alpha() - 33) <= 1);
+        QVERIFY(qAbs(image.pixelColor(24, 32).alpha() - 16) <= 1);
+        QVERIFY(image.pixelColor(45, 32).red() > 245);
+    }
+
+    void vectorTintModes_data()
+    {
+        QTest::addColumn<QByteArray>("mode");
+        QTest::addColumn<QRgb>("expected");
+        // Premultiplied channels for 50% red tint over 50% green.
+        QTest::newRow("default") << QByteArray() << qRgba(64, 0, 0, 64);
+        QTest::newRow("src_in") << QByteArray("src_in") << qRgba(64, 0, 0, 64);
+        QTest::newRow("src_over") << QByteArray("src_over") << qRgba(128, 64, 0, 192);
+        QTest::newRow("src_atop") << QByteArray("src_atop") << qRgba(64, 64, 0, 128);
+        QTest::newRow("multiply") << QByteArray("multiply") << qRgba(0, 0, 0, 64);
+        QTest::newRow("screen") << QByteArray("screen") << qRgba(128, 128, 0, 192);
+        QTest::newRow("add") << QByteArray("add") << qRgba(128, 128, 0, 255);
+    }
+
+    void vectorTintModes()
+    {
+        QFETCH(QByteArray, mode);
+        QFETCH(QRgb, expected);
+        QTemporaryDir dir;
+        write(dir.filePath("res/values/colors.xml"), "<resources><color name='red'>#80ff0000</color></resources>");
+        const auto image = vectorImage(ResourceResolver(dir.path()),
+                "<path android:pathData='M8,8H40V40H8Z' android:fillColor='#8000ff00'/>",
+                "android:tint='@color/red' android:tintMode='" + mode + "'").convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        const auto actual = image.pixel(24, 24);
+        QVERIFY(qAbs(qAlpha(actual) - qAlpha(expected)) <= 1);
+        QVERIFY(qAbs(qGreen(actual) - qGreen(expected)) <= 1);
+        QVERIFY(qAbs(qRed(actual) - qRed(expected)) <= 1);
+        QCOMPARE(qBlue(actual), 0);
+        if (mode == "multiply" || mode == "src_atop" || mode == "src_in" || mode.isEmpty())
+            QCOMPARE(image.pixelColor(0, 0).alpha(), 0);
+    }
+
+    void vectorTintSelector()
+    {
+        QTemporaryDir dir, split;
+        write(split.filePath("res/color/icon_tint.xml"),
+              "<selector xmlns:android='http://schemas.android.com/apk/res/android'>"
+              "<item android:state_pressed='true' android:color='#ff0000'/>"
+              "<item android:color='#00ff00' android:alpha='0.5'/></selector>");
+        ResourceResolver resolver(dir.path(), { split.path() });
+        const auto image = vectorImage(resolver, "<path android:pathData='M0,0H48V48H0Z' android:fillColor='#ffffff'/>",
+                                       "android:tint='@color/icon_tint' android:alpha='0.5'");
+        QVERIFY(resolver.usedSplitResources());
+        QCOMPARE(image.pixelColor(24, 24).green(), 255);
+        QVERIFY(qAbs(image.pixelColor(24, 24).alpha() - 64) <= 1);
+    }
+
     void adaptiveIsDefault()
     {
         QTemporaryDir dir;
@@ -1259,6 +1416,49 @@ private slots:
             QCOMPARE(image.pixelColor(image.rect().center()), QColor(Qt::blue));
             if (vector) QCOMPARE(image.size(), Device().getIconSize(icon->getType()).size);
         }
+    }
+
+    void realDomRfPreview()
+    {
+        const auto input = qEnvironmentVariable("DOMRF_APK");
+        if (input.isEmpty() || qEnvironmentVariableIsEmpty("APKTOOL_JAR"))
+            QSKIP("Set DOMRF_APK (5.12.0) and APKTOOL_JAR for the snowflake test");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto root = dir.filePath("decoded");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", dir.filePath("frameworks") }));
+        Apk::File apk(root);
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(icons.size(), 14);
+        const auto screenshots = qEnvironmentVariable("ICON_VARIANTS_SCREENSHOTS", dir.path());
+        QVERIFY(QDir().mkpath(screenshots));
+        QMap<Icon::Type, QImage> standard;
+        for (auto *icon : icons) {
+            const auto preview = icon->getPixmap().toImage();
+            QCOMPARE(preview.size(), Device().getIconSize(icon->getType()).size);
+            const bool round = icon->getEntryRole() == Icon::EntryApplicationRoundIcon;
+            const auto path = icon->getType() == Icon::Xxxhdpi
+                    ? screenshots + (round ? "/domrf-round.png" : "/domrf.png")
+                    : dir.filePath("export.png");
+            QVERIFY(icon->save(path));
+            const QImage exported(path);
+            QCOMPARE(exported.convertToFormat(QImage::Format_ARGB32), preview.convertToFormat(QImage::Format_ARGB32));
+            if (round) QCOMPARE(preview, standard.value(icon->getType()));
+            else standard.insert(icon->getType(), preview);
+        }
+        QCOMPARE(standard.size(), 7);
+        const auto large = standard.value(Icon::Xxxhdpi);
+        QCOMPARE(large.size(), QSize(192, 192));
+        // The snowflake sits to the right of the letter M. Exclude both the lettering and the snow dots.
+        int bright = 0;
+        for (int y = 43; y <= 70; ++y) {
+            for (int x = 151; x <= 175; ++x) {
+                if (large.pixelColor(x, y).red() > 100) ++bright;
+            }
+        }
+        qInfo() << "Snowflake: bright pixels in 25x28 area:" << bright;
+        QVERIFY(bright > 40 && bright < 240);
+        QVERIFY(large.pixelColor(162, 57).red() > 120);
     }
 
     void realFutubaPreview()

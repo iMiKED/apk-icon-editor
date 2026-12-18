@@ -14,6 +14,9 @@
 * Revert all sizes of an adaptive icon together with linked legacy updates while preserving independent legacy edits.
 * Roll back partial icon writes and report the affected path if saving resources or updating launcher references fails.
 * Restore original files and remove unused PNGs created by the editor when packing again after Revert Original.
+* Render VectorDrawable strokes even when the fill is transparent, including fractional widths, line caps, joins and miter limits.
+* Respect nonZero and evenOdd fill rules, separate fill and stroke opacity, and overall vector opacity in previews and exports.
+* Support vector tints and all six Android XML tint modes.
 
 ## 3.0.1
 * Added View > Show disabled launcher icons to reveal seasonal and alternate icons declared by disabled launcher activities and activity aliases.
