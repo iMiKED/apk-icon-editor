@@ -20,6 +20,7 @@
 * Render partial vector paths using trimPathStart, trimPathEnd and trimPathOffset, including curves and paths that wrap past the end.
 * Mirror vectors marked autoMirrored in right-to-left layouts.
 * Render inline and referenced linear, radial and sweep gradients on vector fills and strokes, including color stops and repeat or mirror tiling.
+* Exclude GitHub release notes from Windows, macOS and Linux packages. Version History remains available in About.
 
 ## 3.0.1
 * Added View > Show disabled launcher icons to reveal seasonal and alternate icons declared by disabled launcher activities and activity aliases.

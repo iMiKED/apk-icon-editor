@@ -64,14 +64,14 @@ For **Adaptive XML**, choose **Foreground only** (default) to keep the current b
 
 Both adaptive modes generate each size directly from the import. **Revert Original** on any adaptive size or linked Legacy bitmap restores the whole branch and its linked Legacy updates. Independent Legacy edits are preserved. Pack again in the same session to apply the restoration to a new APK. If writing the icon resources or launcher references fails, the editor rolls back that save attempt and reports the affected file.
 
-See the [3.0.2 release notes](deploy/general/release-notes/v3.0.2.md).
+See the [3.0.2 release notes](docs/release-notes/v3.0.2.md).
 
 ## Version 3.0.1
 Use **View > Show disabled launcher icons** to reveal seasonal and alternate icons declared with `android:enabled="false"` on launcher activities and aliases. This setting is independent of **Android Activities** and is off by default. Expand a component such as `LauncherNewYear` in **Icons**, select a size, then use **Save Icon** or **Replace Icon**. Editing the artwork does not enable the component or switch the default launcher.
 
 On Windows, **Settings > Language** and other submenus open faster on hover without changing the system settings.
 
-See the [3.0.1 release notes](deploy/general/release-notes/v3.0.1.md).
+See the [3.0.1 release notes](docs/release-notes/v3.0.1.md).
 
 ## Version 3.0.0
 Version `3.0.0` is the first non-beta Reborn release, using Qt 6.8 LTS, a patched Apktool 3.0.3 snapshot, and current platform packaging. Icon rendering does not require a separate `aapt2`: resources are resolved from Apktool-decoded files, values aliases, simple `resources.arsc` aliases/scalar values, and compatible read-only split APK resources stored next to the base APK. Color backgrounds, percent insets, WebP launcher layers, vector foreground previews, and standalone XML/vector launcher icon previews are rendered in-app.
@@ -84,7 +84,7 @@ Adaptive/vector previews are intended for display, replacement, export, and safe
 
 **Also update legacy bitmap alternatives** is unchecked by default. Enabling it copies the replacement to the legacy files at their existing sizes. In **Entire icon** mode these files receive the combined picture, not a transparent foreground. Selecting, previewing, exporting, or packing unchanged icons does not modify the original bitmap files. Split-resource alternatives remain read-only. Preview masks and themed monochrome mode remain independent of the Adaptive/Legacy resource selection.
 
-See [3.0.0 release notes](deploy/general/release-notes/v3.0.0.md) and the complete [version history](deploy/general/versions.txt).
+See [3.0.0 release notes](docs/release-notes/v3.0.0.md) and the complete [version history](deploy/general/versions.txt).
 
 Windows and macOS packages include the Qt WebP plugin. Linux DEB/RPM packages declare the image-format plugin dependency; the Linux TAR archive requires system Qt 6 libraries and image-format plugins.
 
