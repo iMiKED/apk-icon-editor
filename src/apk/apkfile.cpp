@@ -517,7 +517,6 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
                 descriptor.fullForegroundPath = dir + names.first + ".png";
                 descriptor.fullBackgroundPath = dir + names.second + ".png";
             }
-            descriptor.previewSource = "composed XML layers with AOSP-style layer inset";
             // Disabled launchers may share their foreground with another launcher.
             if (scope != Icon::ScopeDisabledLauncher && !descriptor.foregroundPath.isEmpty()
                     && !legacyPaths.contains(descriptor.foregroundPath)) {

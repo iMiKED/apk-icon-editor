@@ -191,26 +191,6 @@
         <source>APK successfully packed!</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location line="+2"/>
-        <source>APK packed with following warnings:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Signing APK requires Java Runtime Environment.</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>Apk::Unpacker</name>
@@ -584,6 +564,10 @@
     <message>
         <location line="+2"/>
         <source>Target: custom bitmap foreground</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>composed XML layers with AOSP-style layer inset</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1194,17 +1178,7 @@ Check your JDK installation and PATH environment variable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-44"/>
-        <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Adaptive Icon Replacement</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+20"/>
+        <location line="-20"/>
         <source>Resize?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1324,6 +1298,10 @@ Download?</source>
     <message>
         <location line="+1"/>
         <source>APK has been modified. Discard changes?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android Activities</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -54,11 +54,6 @@ void IconsProxy::rebuild()
                 if (!family) {
                     family = new Node;
                     family->parent = &root;
-                    family->title = icon->getEntryRoleTitle();
-                    if (icon->isXmlDrawableIcon() && icon->getScope() == Icon::ScopeActivity) {
-                        family->title += ": " + icon->getLauncherComponent().section('.', -1);
-                    }
-                    family->title += "\n" + icon->getResourceRef();
                     family->expanded = root.children.isEmpty();
                     root.children << family;
                     families.insert(key, family);
@@ -70,7 +65,6 @@ void IconsProxy::rebuild()
                     if (!parent) {
                         parent = new Node;
                         parent->parent = family;
-                        parent->title = icon->isAdaptiveIcon() ? tr("Adaptive XML") : tr("Bitmap - Legacy");
                         parent->expanded = icon->isAdaptiveIcon();
                         family->children << parent;
                         groups.insert(family, parent);
@@ -90,13 +84,8 @@ void IconsProxy::rebuild()
         Node *previewGroup = adaptiveGroups.value(family, legacyGroups.value(family));
         if (!previewGroup) continue;
         family->previewSource = previewGroup->previewSource;
-        for (Node *group : family->children) {
-            group->title += QString(" (%1)").arg(group->children.count());
-        }
         if (!adaptiveGroups.contains(family)) {
-            Node *legacy = legacyGroups.value(family);
-            legacy->expanded = true;
-            legacy->title += "\n" + tr("Adaptive preview unavailable");
+            previewGroup->expanded = true;
         }
     }
     endResetModel();
@@ -141,6 +130,27 @@ int IconsProxy::rowCount(const QModelIndex &parent) const
 
 int IconsProxy::columnCount(const QModelIndex &) const { return 1; }
 
+QString IconsProxy::headerTitle(const Node *item) const
+{
+    // Translate on demand so changing language does not reset selection or expanded branches.
+    if (!item->previewSource.isValid()) return {};
+    const auto *icon = static_cast<const Icon *>(item->previewSource.internalPointer());
+    if (item->parent == &root) {
+        QString title = icon->getEntryRoleTitle();
+        if (icon->isXmlDrawableIcon() && icon->getScope() == Icon::ScopeActivity) {
+            title += ": " + icon->getLauncherComponent().section('.', -1);
+        }
+        return title + "\n" + icon->getResourceRef();
+    }
+
+    QString title = icon->isAdaptiveIcon() ? tr("Adaptive XML") : tr("Bitmap - Legacy");
+    title += QString(" (%1)").arg(item->children.count());
+    if (icon->isLegacyIcon() && item->parent->children.size() == 1) {
+        title += "\n" + tr("Adaptive preview unavailable");
+    }
+    return title;
+}
+
 QVariant IconsProxy::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid()) return QVariant();
@@ -151,7 +161,7 @@ QVariant IconsProxy::data(const QModelIndex &index, int role) const
         if (role == Qt::DisplayRole && device) return device->getIconTitle(*icon);
         return item->source.data(role);
     }
-    if (role == Qt::DisplayRole || role == Qt::ToolTipRole) return item->title;
+    if (role == Qt::DisplayRole || role == Qt::ToolTipRole) return headerTitle(item);
     if (role == Qt::DecorationRole) return item->previewSource.data(role);
     if (role == Qt::FontRole) {
         QFont font;

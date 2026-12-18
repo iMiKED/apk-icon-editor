@@ -477,6 +477,41 @@ private slots:
         QCOMPARE(QImage(exported).pixelColor(96, 96), QColor(Qt::red));
     }
 
+    void switchLanguageWithOpenApk()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File apk(dir.path());
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        QTreeView view;
+        view.setModel(&proxy);
+        const auto family = proxy.index(0, 0);
+        const auto adaptive = proxy.index(0, 0, family);
+        const auto legacy = proxy.index(1, 0, family);
+        view.expand(family);
+        view.expand(legacy);
+        const QPersistentModelIndex selected = proxy.index(0, 0, legacy);
+        view.setCurrentIndex(selected);
+        const QString original = family.data().toString();
+        QTranslator translator;
+        QVERIFY(translator.load(QFINDTESTDATA("../../../deploy/general/lang/apk-icon-editor.ru.qm")));
+        QVERIFY(qApp->installTranslator(&translator));
+        auto remove = qScopeGuard([&]() { qApp->removeTranslator(&translator); });
+        QVERIFY(family.data().toString() != original);
+        QCOMPARE(family.data().toString().section('\n', 0, 0), translator.translate("Icon", "Application icon"));
+        QCOMPARE(adaptive.data().toString(), translator.translate("IconsProxy", "Adaptive XML") + " (7)");
+        QCOMPARE(legacy.data(Qt::ToolTipRole).toString(), translator.translate("IconsProxy", "Bitmap - Legacy") + " (2)");
+        const auto description = translator.translate("Icon", "composed XML layers with AOSP-style layer inset");
+        QVERIFY(!description.isEmpty());
+        QVERIFY(proxy.defaultIcon().data(Qt::ToolTipRole).toString().contains(description));
+        QVERIFY(view.isExpanded(legacy));
+        QVERIFY(selected.isValid() && selected == view.currentIndex());
+        QVERIFY(qApp->removeTranslator(&translator));
+        remove.dismiss();
+        QCOMPARE(family.data().toString(), original);
+    }
+
     void branchPreviewsTrackChanges()
     {
         QTemporaryDir dir;

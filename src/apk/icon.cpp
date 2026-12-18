@@ -427,12 +427,10 @@ QString Icon::getToolTip() const
     lines << tr("Launcher entry:") << entry;
     lines << "";
     lines << tr("XML:") << Path::display(adaptiveDescriptor.xmlPath);
-    if (!adaptiveDescriptor.previewSource.isEmpty()) {
-        lines << "";
-        lines << tr("Preview source:") << adaptiveDescriptor.previewSource;
-        if (!adaptiveDescriptor.previewPath.isEmpty()) {
-            lines << Path::display(adaptiveDescriptor.previewPath);
-        }
+    lines << "";
+    lines << tr("Preview source:") << tr("composed XML layers with AOSP-style layer inset");
+    if (!adaptiveDescriptor.previewPath.isEmpty()) {
+        lines << Path::display(adaptiveDescriptor.previewPath);
     }
     if (adaptiveDescriptor.splitResourcesAvailable) {
         lines << "";

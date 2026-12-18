@@ -1956,7 +1956,7 @@ void MainWindow::setLanguage(QString lang)
     actIconClone->setText(tr("Apply to All"));
     menuIconAdd->setTitle(tr("&Add Icon"));
     btnAddIcon->setToolTip(tr("&Add Icon").remove('&'));
-    actViewActivities->setText("Android Activities");
+    actViewActivities->setText(tr("Android Activities"));
     actViewDisabledLaunchers->setText(tr("Show disabled launcher icons"));
     menuAdaptivePreviewMode->setTitle(tr("Adaptive Icon Preview Mode"));
     actAdaptivePreviewNormal->setText(tr("Normal"));
@@ -2007,6 +2007,7 @@ void MainWindow::setLanguage(QString lang)
     toolDialog->retranslate();
     keyManager->retranslate();
     about->retranslate();
+    listIcons->viewport()->update();
 }
 
 void MainWindow::setTheme(QString theme)

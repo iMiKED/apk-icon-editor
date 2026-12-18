@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>Tulajdonosok</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>Helyi módosításokat tartalmaz</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>Az APK csomagolása sikerült!</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>Az APK becsomagolva a következő figyelmeztetésekkel:</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>A(z) %1 futtatása sikertelen. Az APK mentése elmaradt.</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>Az apk &lt;b&gt; nincs aláírva&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>Még folyamatban van egy másik csomagolás.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>Az APK &lt;b&gt;nincs optimalizálva&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>Nem sikerült menteni az ikonok módosításait.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>Az APK aláírása Java Runtime Enviromentet igényel.</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>Nem sikerült eltávolítani a régi aláírásfájlokat.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Nem sikerült menteni a szöveges erőforrásokat.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>APK mentése...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>Az APK igazításának ellenőrzése...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>Az APK aláírásának ellenőrzése...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>A(z) %1 futtatása sikertelen. Az APK mentése elmaradt. Válassza az apksigner eszközt a „Becsomagolás” menüpontban, majd próbálja újra.</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>A(z) %1 nem hozott létre érvényes APK-t.</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Cél: egyéni bitmap előtér</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>Indítóikon XML-grafikából</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Erőforrás:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Gyökérelem:</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>Megjelenített XML-grafika</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Mód: csak előnézet és exportálás</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>Csak olvasható erőforrás osztott APK-ból</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>Régi bitképes változat</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Mód: az előtér és a háttér cseréje</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>Összeillesztett XML-rétegek az AOSP szerinti belső margókkal</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
       <translation>Hibás vagy Nem támogatott ikon.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Ez egy adaptív XML-ikon. Az Ikon cseréje csak az előtér réteget frissíti; az APK háttérrétege megmarad.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Adaptív ikon cseréje</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Átméretezed?</translation>
     </message>
@@ -1190,6 +1240,80 @@ Frissíted?</translation>
       <source>APK has been modified. Discard changes?</source>
       <translation>Az APK-t módosítottad. Elveted a változásokat?</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Előnézet exportálása...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Monokróm paletta</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Automatikus</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Egyéni</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Előtérszín...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Háttérszín...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Csepp</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Hatszög</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Nyolcszög</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>Ikon XML-grafikából</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Ez az XML-ikon osztott APK erőforrásait használja. Az ikon előnézete megtekinthető és exportálható, de az ikon nem cserélhető le.</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Nem sikerült az adaptív ikon összes rétegét lecserélni. Ellenőrizze, hogy vannak-e csak olvasható erőforrások az APK részeiben.</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Előnézet exportálása</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Lecseréli a meglévő PNG-fájlt?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Nem sikerült exportálni az előnézetet ebbe a fájlba:
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Lecseréli a meglévő APK-t?
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Android-tevékenységek</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Frissíted?</translation>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>A frissítési kiszolgáló HTTP %1 választ adott.</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>XML-ikon cseréje</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>Adaptív ikon cseréje</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>Jelenlegi ikon</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Új ikon</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>Új előtér</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>Képpontsűrűségek:</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 változat</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Ez az indítóbejegyzés az XML-grafika helyett képpontsűrűségenként egy PNG-fájlt fog használni. Az eredeti XML és a többi bejegyzés nem változik.</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>Csere</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>Csak az előtér</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Teljes ikon</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Jelenlegi megtartása</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>Eredeti megtartása</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Háttérszín kiválasztása</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Kép...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Háttérkép eltávolítása</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>Háttér:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Háttérkép kiválasztása</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Nem sikerült betölteni a háttérképet.</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>A régi bitképes változatok frissítése is</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>Nincsenek régi változatok</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>A régi változatok csak olvasható erőforrásokat tartalmaznak az APK részeiből</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>Régi változatok: %1 fájl frissül</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>Régi változatok: %1 fájl változatlan marad</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>Adaptív XML</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>Bitkép - régi</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>Az adaptív előnézet nem érhető el</translation>
     </message>
   </context>
 </TS>

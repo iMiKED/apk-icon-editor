@@ -56,6 +56,8 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
 ## Version 3.0.3
+All 12 translations now cover icon replacement, APK verification and preview export. Switch languages in **Settings > Language** without reopening the APK. The **Icons** tree keeps its selection and expanded branches.
+
 Use **View > Monochrome Palette** to follow the app theme, choose **Light** or **Dark**, or set custom colors. **View > Adaptive Icon Preview Shape** adds **Teardrop**, **Hexagon** and **Octagon**. If the APK has no usable monochrome layer, the mask still works on the regular adaptive icon.
 
 **Icon > Export Preview** saves a PNG with the current colors and mask, without the workspace grid. **Save Icon** and **Pack APK** ignore these preview settings.

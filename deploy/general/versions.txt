@@ -13,6 +13,8 @@
 * Preview adaptive monochrome icons with automatic, light, dark or custom foreground and background colors. Icons without a usable monochrome layer keep their normal colors.
 * Added Teardrop, Hexagon and Octagon preview masks. Remember the preview mode, palette, custom colors and mask between sessions.
 * Export Preview saves the displayed icon as a PNG with the selected colors and mask. Save Icon and Pack APK still use the unmasked, untinted artwork.
+* Updated all 12 translations, including XML and adaptive icon replacement, APK verification, monochrome palettes, masks and preview export.
+* Switching languages now updates the Icons tree and preview tooltips without reopening the APK or losing the selected icon and expanded branches.
 
 
 ## 3.0.2

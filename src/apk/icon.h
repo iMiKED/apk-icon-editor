@@ -39,7 +39,6 @@ struct AdaptiveIconDescriptor {
     QString monochromePath;
     QColor monochromeColor;
     QImage monochromeMask;
-    QString previewSource;
     QString previewPath;
     QString customForegroundRef;
     QString fullForegroundPath;

@@ -78,6 +78,10 @@
       <source>Authors</source>
       <translation>Autores</translation>
     </message>
+    <message>
+      <source>Includes local changes</source>
+      <translation>Inclui alterações locais</translation>
+    </message>
   </context>
   <context>
     <name>Apk</name>
@@ -148,24 +152,44 @@
       <translation>APK compactado com êxito!</translation>
     </message>
     <message>
-      <location line="+2"/>
-      <source>APK packed with following warnings:</source>
-      <translation>APK compactado com os seguintes avisos:</translation>
+      <source>%1 failed. APK was not saved.</source>
+      <translation>Falha ao executar %1. O APK não foi guardado.</translation>
     </message>
     <message>
-      <location line="+3"/>
-      <source>APK is &lt;b&gt;not signed&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;não está assinado&lt;/b&gt;;</translation>
+      <source>Another packing operation is still running.</source>
+      <translation>Já está em curso outra operação de compactação.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>APK is &lt;b&gt;not optimized&lt;/b&gt;;</source>
-      <translation>APK &lt;b&gt;não está otimizado&lt;/b&gt;;</translation>
+      <source>Could not save icon changes.</source>
+      <translation>Não foi possível guardar as alterações aos ícones.</translation>
     </message>
     <message>
-      <location line="+5"/>
-      <source>Signing APK requires Java Runtime Environment.</source>
-      <translation>Assinar APK requer Java Runtime Environment.</translation>
+      <source>Could not remove old signature files.</source>
+      <translation>Não foi possível remover os ficheiros da assinatura anterior.</translation>
+    </message>
+    <message>
+      <source>Could not save string resources.</source>
+      <translation>Não foi possível guardar os recursos de texto.</translation>
+    </message>
+    <message>
+      <source>Saving APK...</source>
+      <translation>A guardar o APK...</translation>
+    </message>
+    <message>
+      <source>Checking APK alignment...</source>
+      <translation>A verificar o alinhamento do APK...</translation>
+    </message>
+    <message>
+      <source>Verifying APK signature...</source>
+      <translation>A verificar a assinatura do APK...</translation>
+    </message>
+    <message>
+      <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
+      <translation>Falha ao executar %1. O APK não foi guardado. Selecione apksigner em «Recompactando» e tente novamente.</translation>
+    </message>
+    <message>
+      <source>%1 did not produce a valid APK.</source>
+      <translation>%1 não gerou um APK válido.</translation>
     </message>
   </context>
   <context>
@@ -509,6 +533,42 @@
       <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Destino: primeiro plano bitmap personalizado</translation>
+    </message>
+    <message>
+      <source>XML drawable launcher icon</source>
+      <translation>Ícone de arranque a partir de um recurso gráfico XML</translation>
+    </message>
+    <message>
+      <source>Resource:</source>
+      <translation>Recurso:</translation>
+    </message>
+    <message>
+      <source>Root tag:</source>
+      <translation>Etiqueta raiz:</translation>
+    </message>
+    <message>
+      <source>Rendered XML drawable</source>
+      <translation>Recurso gráfico XML renderizado</translation>
+    </message>
+    <message>
+      <source>Mode: preview/export only</source>
+      <translation>Modo: apenas pré-visualização e exportação</translation>
+    </message>
+    <message>
+      <source>Read-only split APK resource</source>
+      <translation>Recurso só de leitura de um APK dividido</translation>
+    </message>
+    <message>
+      <source>Legacy bitmap alternative</source>
+      <translation>Variante antiga em bitmap</translation>
+    </message>
+    <message>
+      <source>Mode: replace foreground and background</source>
+      <translation>Modo: substituir o primeiro plano e o fundo</translation>
+    </message>
+    <message>
+      <source>composed XML layers with AOSP-style layer inset</source>
+      <translation>Camadas XML combinadas com as margens internas definidas pelo AOSP</translation>
     </message>
   </context>
   <context>
@@ -1053,17 +1113,7 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
       <translation>Você está tentando carregar um ícone iválido ou não suportado.</translation>
     </message>
     <message>
-      <location line="-44"/>
-      <source>This is an adaptive XML icon. Replace Icon will update the foreground layer only; the background layer from the APK will be preserved.</source>
-      <translation>Este e um icone XML adaptativo. Substituir icone atualizara apenas a camada de primeiro plano; a camada de fundo do APK sera preservada.</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Adaptive Icon Replacement</source>
-      <translation>Substituição de ícone adaptativo</translation>
-    </message>
-    <message>
-      <location line="+20"/>
+      <location line="-20"/>
       <source>Resize?</source>
       <translation>Redimensionar?</translation>
     </message>
@@ -1190,6 +1240,80 @@ Baixar?</translation>
       <source>APK has been modified. Discard changes?</source>
       <translation>APK foi modificado. Descartar mudanças?</translation>
     </message>
+    <message>
+      <source>Export Preview...</source>
+      <translation>Exportar pré-visualização...</translation>
+    </message>
+    <message>
+      <source>Monochrome Palette</source>
+      <translation>Paleta monocromática</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Automática</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Personalizada</translation>
+    </message>
+    <message>
+      <source>Foreground Color...</source>
+      <translation>Cor do primeiro plano...</translation>
+    </message>
+    <message>
+      <source>Background Color...</source>
+      <translation>Cor de fundo...</translation>
+    </message>
+    <message>
+      <source>Teardrop</source>
+      <translation>Gota</translation>
+    </message>
+    <message>
+      <source>Hexagon</source>
+      <translation>Hexágono</translation>
+    </message>
+    <message>
+      <source>Octagon</source>
+      <translation>Octógono</translation>
+    </message>
+    <message>
+      <source>XML Drawable Icon</source>
+      <translation>Ícone de recurso gráfico XML</translation>
+    </message>
+    <message>
+      <source>This XML icon uses split APK resources. You can preview and export it, but not replace it.</source>
+      <translation>Este ícone XML utiliza recursos de APKs divididos. Pode pré-visualizá-lo e exportá-lo, mas não substituí-lo.</translation>
+    </message>
+    <message>
+      <source>Could not replace all adaptive icon layers. Check for read-only split resources.</source>
+      <translation>Não foi possível substituir todas as camadas do ícone adaptativo. Verifique se há recursos só de leitura nos APKs divididos.</translation>
+    </message>
+    <message>
+      <source>Export Preview</source>
+      <translation>Exportar pré-visualização</translation>
+    </message>
+    <message>
+      <source>Replace the existing PNG?
+%1</source>
+      <translation>Substituir o PNG existente?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not export the preview to:
+%1</source>
+      <translation>Não foi possível exportar a pré-visualização para:
+%1</translation>
+    </message>
+    <message>
+      <source>Replace the existing APK?
+%1</source>
+      <translation>Substituir o APK existente?
+%1</translation>
+    </message>
+    <message>
+      <source>Android Activities</source>
+      <translation>Atividades do Android</translation>
+    </message>
   </context>
   <context>
     <name>ManifestModel</name>
@@ -1264,6 +1388,120 @@ Baixar?</translation>
       <location line="+4"/>
       <source>Update server returned HTTP %1.</source>
       <translation>O servidor de atualização retornou HTTP %1.</translation>
+    </message>
+  </context>
+  <context>
+    <name>AdaptiveReplacementDialog</name>
+    <message>
+      <source>XML Icon Replacement</source>
+      <translation>Substituição de ícone XML</translation>
+    </message>
+    <message>
+      <source>Adaptive Icon Replacement</source>
+      <translation>Substituição de ícone adaptativo</translation>
+    </message>
+    <message>
+      <source>Current icon</source>
+      <translation>Ícone atual</translation>
+    </message>
+    <message>
+      <source>New icon</source>
+      <translation>Novo ícone</translation>
+    </message>
+    <message>
+      <source>New foreground</source>
+      <translation>Novo primeiro plano</translation>
+    </message>
+    <message>
+      <source>Densities:</source>
+      <translation>Densidades:</translation>
+    </message>
+    <message>
+      <source>%1 variants</source>
+      <translation>%1 variantes</translation>
+    </message>
+    <message>
+      <source>This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged.</source>
+      <translation>Esta entrada do iniciador utilizará um PNG por densidade em vez do recurso gráfico XML. O XML original e as restantes entradas não serão alterados.</translation>
+    </message>
+    <message>
+      <source>Replace</source>
+      <translation>Substituir</translation>
+    </message>
+    <message>
+      <source>Foreground only</source>
+      <translation>Apenas o primeiro plano</translation>
+    </message>
+    <message>
+      <source>Entire icon</source>
+      <translation>Ícone completo</translation>
+    </message>
+    <message>
+      <source>Keep current</source>
+      <translation>Manter o atual</translation>
+    </message>
+    <message>
+      <source>Keep original</source>
+      <translation>Manter o original</translation>
+    </message>
+    <message>
+      <source>Choose background color</source>
+      <translation>Escolher a cor de fundo</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Imagem...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Remover a imagem de fundo</translation>
+    </message>
+    <message>
+      <source>Background:</source>
+      <translation>Fundo:</translation>
+    </message>
+    <message>
+      <source>Choose background image</source>
+      <translation>Escolher a imagem de fundo</translation>
+    </message>
+    <message>
+      <source>Could not load the background image.</source>
+      <translation>Não foi possível carregar a imagem de fundo.</translation>
+    </message>
+    <message>
+      <source>Also update legacy bitmap alternatives</source>
+      <translation>Atualizar também as variantes antigas em bitmap</translation>
+    </message>
+    <message>
+      <source>No legacy alternatives</source>
+      <translation>Não há variantes antigas</translation>
+    </message>
+    <message>
+      <source>Legacy alternatives include read-only split resources</source>
+      <translation>As variantes antigas incluem recursos só de leitura de APKs divididos</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files will be updated</source>
+      <translation>Variantes antigas: %1 ficheiros a atualizar</translation>
+    </message>
+    <message>
+      <source>Legacy: %1 files unchanged</source>
+      <translation>Variantes antigas: %1 ficheiros sem alterações</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconsProxy</name>
+    <message>
+      <source>Adaptive XML</source>
+      <translation>XML adaptativo</translation>
+    </message>
+    <message>
+      <source>Bitmap - Legacy</source>
+      <translation>Bitmap - versão antiga</translation>
+    </message>
+    <message>
+      <source>Adaptive preview unavailable</source>
+      <translation>Pré-visualização adaptativa indisponível</translation>
     </message>
   </context>
 </TS>
