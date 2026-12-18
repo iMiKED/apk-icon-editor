@@ -191,7 +191,12 @@ QVariant IconsProxy::data(const QModelIndex &index, int role) const
         if (role == Qt::DisplayRole && device) return device->getIconTitle(*icon);
         return item->source.data(role);
     }
-    if (role == Qt::DisplayRole || role == Qt::ToolTipRole) return headerTitle(item);
+    if (role == Qt::ToolTipRole && item->previewSource.isValid()) {
+        const auto *icon = static_cast<const Icon *>(item->previewSource.internalPointer());
+        const auto detail = icon->oemToolTip();
+        return detail.isEmpty() ? headerTitle(item) : headerTitle(item) + "\n\n" + detail;
+    }
+    if (role == Qt::DisplayRole) return headerTitle(item);
     if (role == Qt::DecorationRole) return item->previewSource.data(role);
     if (role == Qt::FontRole) {
         QFont font;

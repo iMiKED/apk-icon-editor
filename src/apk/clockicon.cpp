@@ -21,7 +21,12 @@ QImage ClockIcon::render(const QTime &time, bool themed) const
         const int level = i == metadata.hour ? hourLevel : i == metadata.minute ? minuteLevel
                 : i == metadata.second ? secondLevel : 0;
         painter.save();
-        if (layer.from != layer.to) {
+        if (bitmapHands && (i == metadata.hour || i == metadata.minute)) {
+            // Samsung's two transparent hand images both point to twelve.
+            painter.translate(layer.pivot);
+            painter.rotate(i == metadata.hour ? hour * 30 + time.minute() * 0.5 : time.minute() * 6);
+            painter.translate(-layer.pivot);
+        } else if (layer.from != layer.to) {
             painter.translate(layer.pivot);
             painter.rotate(layer.from + (layer.to - layer.from) * level / 10000.0);
             painter.translate(-layer.pivot);

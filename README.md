@@ -60,6 +60,10 @@ For apps such as Google Calendar, **Icons > Dynamic** lists days 01 to 31. Today
 
 For supported clock icons, clear **Current time** in **Icons** to set the hands manually. **Export Preview** saves the displayed time, palette and mask to PNG. **Save Icon** and **Pack APK** do not apply the preview time.
 
+For compatible Samsung LiveIcon apps, **Current time** controls the hour and minute hands. Clear **Current date** to select a calendar date, including its weekday in the interface language. Samsung uses a template, not 31 editable icons. **Export Preview** saves the result. Replacing the static launcher artwork does not change Samsung's live layers.
+
+Tooltips and logs identify supported live layers and possible launcher or theme overrides. For ColorOS, MIUI or incomplete templates, the editor keeps the artwork in the APK instead of guessing the launcher appearance.
+
 See the [3.0.4 release notes](docs/release-notes/v3.0.4.md).
 
 ## Version 3.0.3

@@ -2,6 +2,7 @@
 #define ICON_H
 
 #include "clockicon.h"
+#include "oemicon.h"
 #include <memory>
 
 #include <QColor>
@@ -45,6 +46,7 @@ struct AdaptiveIconDescriptor {
     QColor monochromeColor;
     QImage monochromeMask;
     std::shared_ptr<const ClockIcon> clock;
+    std::shared_ptr<const SamsungCalendar> calendar;
     QString previewPath;
     QString customForegroundRef;
     QString fullForegroundPath;
@@ -154,6 +156,9 @@ public:
     QPixmap getPixmap() const;                      ///< Returns the icon with the applied visual effects.
     QPixmap getThemedPixmap(const MonochromeColors &colors = {}, const QImage &mask = {}) const;
     bool hasClockPreview() const { return !modified && adaptiveDescriptor.clock != nullptr; }
+    bool hasCalendarPreview() const { return !modified && adaptiveDescriptor.calendar != nullptr; }
+    void setOemIcon(OemIcon value) { oem = value; }
+    QString oemToolTip() const;
     bool hasThemedPixmap() const;                   ///< Returns whether themed monochrome preview is available.
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;
@@ -231,6 +236,7 @@ private:
     QString launcherComponent;
     QString launcherResource;
     CalendarDay day;
+    OemIcon oem = OemIcon::None;
     bool modified;
     bool linkedLegacy = false;
     bool virtualIcon;

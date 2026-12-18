@@ -395,11 +395,35 @@ QString Icon::getTitle() const
     return getQualifiers().join(" - ").toUpper();
 }
 
+QString Icon::oemToolTip() const
+{
+    switch (oem) {
+    case OemIcon::LiveIcon: {
+        const QString label = "Samsung LiveIconSupport";
+        if (adaptiveDescriptor.clock && !adaptiveDescriptor.clock->bitmapHands) return {};
+        if (adaptiveDescriptor.clock || adaptiveDescriptor.calendar) {
+            const auto mode = adaptiveDescriptor.clock ? tr("Hour and minute hands") : tr("Date and weekday");
+            return label + ": " + mode + "\n" + tr("Edits affect only the static icon.");
+        }
+        return "LiveIconSupport: " + tr("No compatible live layers found.");
+    }
+    case OemIcon::FancyIcon:
+    case OemIcon::MiuiTheme:
+        return (oem == OemIcon::FancyIcon ? QString("support_fancy_icon") : QString("MIUI"))
+               + ": " + tr("The launcher or system theme may change this icon.");
+    case OemIcon::None:
+        return {};
+    }
+    return {};
+}
+
 QString Icon::getToolTip() const
 {
     QString entry = getEntryRoleTitle();
     if (isCalendarDay()) entry += "\n@array/" + day.arrays.keys().join("\n@array/");
     if (!launcherComponent.isEmpty()) entry += "\n" + launcherComponent;
+    const auto oemInfo = oemToolTip();
+    if (!oemInfo.isEmpty()) entry += "\n\n" + oemInfo;
     if (isXmlDrawableIcon()) {
         QStringList lines;
         const bool bitmap = isCalendarDay() && xmlDrawableDescriptor.rootTag == "bitmap";

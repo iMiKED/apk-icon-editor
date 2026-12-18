@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Stunden- und Minutenzeiger</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Datum und Wochentag</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Änderungen betreffen nur das statische Symbol.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Keine kompatiblen dynamischen Ebenen gefunden.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Der Launcher oder das Systemdesign kann dieses Symbol ändern.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>Tag %1</translation>
     </message>
@@ -716,6 +736,10 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Aktuelles Datum</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Aktuelle Uhrzeit</translation>

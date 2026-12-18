@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Lancette delle ore e dei minuti</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Data e giorno della settimana</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Le modifiche riguardano solo l’icona statica.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Nessun livello dinamico compatibile trovato.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Il launcher o il tema di sistema può modificare questa icona.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>Giorno %1</translation>
     </message>
@@ -716,6 +736,10 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Data odierna</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Ora corrente</translation>

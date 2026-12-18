@@ -23,6 +23,7 @@ struct ClockIcon {
     };
 
     ClockMetadata metadata;
+    bool bitmapHands = false;
     QSize size;
     QRectF bounds;
     QImage background;

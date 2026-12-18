@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Часовая и минутная стрелки</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Дата и день недели</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Изменения затрагивают только статическую иконку.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Совместимые динамические слои не найдены.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Лаунчер или системная тема могут менять эту иконку.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>День %1</translation>
     </message>
@@ -716,6 +736,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Текущая дата</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Текущее время</translation>

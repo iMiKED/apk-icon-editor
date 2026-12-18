@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Akrep ve yelkovan</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Tarih ve haftanın günü</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Değişiklikler yalnızca statik simgeyi etkiler.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Uyumlu dinamik katman bulunamadı.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Başlatıcı veya sistem teması bu simgeyi değiştirebilir.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>%1. gün</translation>
     </message>
@@ -716,6 +736,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Geçerli tarih</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Geçerli saat</translation>

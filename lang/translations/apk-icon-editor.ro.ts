@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Ace pentru ore și minute</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Data și ziua săptămânii</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Modificările afectează doar pictograma statică.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Nu s-au găsit straturi dinamice compatibile.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Lansatorul sau tema sistemului poate modifica această pictogramă.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>Ziua %1</translation>
     </message>
@@ -716,6 +736,10 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Data curentă</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Ora curentă</translation>

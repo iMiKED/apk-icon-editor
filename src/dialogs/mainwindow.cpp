@@ -34,6 +34,7 @@
 #include <QStyleHints>
 #include <QStyleOption>
 #include <QTimer>
+#include <QDateEdit>
 #include <QTimeEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -1436,23 +1437,32 @@ void MainWindow::init_gui()
     tabIcons = new QWidget(this);
     QHBoxLayout *layoutDevices = new QHBoxLayout;
     QVBoxLayout *layoutIcons = new QVBoxLayout(tabIcons);
-    clockControls = new QWidget(tabIcons);
-    auto *clockLayout = new QHBoxLayout(clockControls);
-    clockLayout->setContentsMargins(0, 0, 0, 0);
-    clockLive = new QCheckBox(clockControls);
+    liveControls = new QWidget(tabIcons);
+    auto *liveLayout = new QHBoxLayout(liveControls);
+    liveLayout->setContentsMargins(0, 0, 0, 0);
+    clockLive = new QCheckBox(liveControls);
     clockLive->setChecked(true);
-    clockTime = new QTimeEdit(QTime::currentTime(), clockControls);
+    clockTime = new QTimeEdit(QTime::currentTime(), liveControls);
     clockTime->setDisplayFormat("HH:mm:ss");
     clockTime->setWrapping(true);
-    clockLayout->addWidget(clockLive, 1);
-    clockLayout->addWidget(clockTime);
-    clockControls->hide();
-    clockTimer = new QTimer(this);
-    clockTimer->setInterval(1000);
-    clockTimer->setTimerType(Qt::PreciseTimer);
-    connect(clockTimer, &QTimer::timeout, this, &MainWindow::updateClockPreview);
-    connect(clockLive, &QCheckBox::toggled, this, &MainWindow::updateClockPreview);
+    calendarLive = new QCheckBox(liveControls);
+    calendarLive->setChecked(true);
+    calendarDate = new QDateEdit(QDate::currentDate(), liveControls);
+    calendarDate->setCalendarPopup(true);
+    calendarDate->setDisplayFormat("ddd, dd.MM.yyyy");
+    liveLayout->addWidget(clockLive, 1);
+    liveLayout->addWidget(clockTime);
+    liveLayout->addWidget(calendarLive, 1);
+    liveLayout->addWidget(calendarDate);
+    liveControls->hide();
+    liveTimer = new QTimer(this);
+    liveTimer->setTimerType(Qt::PreciseTimer);
+    liveTimer->setSingleShot(true);
+    connect(liveTimer, &QTimer::timeout, this, &MainWindow::updateLivePreview);
+    connect(clockLive, &QCheckBox::toggled, this, &MainWindow::updateLivePreview);
+    connect(calendarLive, &QCheckBox::toggled, this, &MainWindow::updateLivePreview);
     connect(clockTime, &QTimeEdit::timeChanged, drawArea, &DrawArea::setClockTime);
+    connect(calendarDate, &QDateEdit::dateChanged, drawArea, &DrawArea::setCalendarDate);
     devicesLabel = new QLabel(this);
     devices = new IconSizePresetComboBox(this);
     devices->setObjectName("iconSizePresetCombo");
@@ -1575,7 +1585,7 @@ void MainWindow::init_gui()
     layoutIconsButtons->setSpacing(2);
 
     layoutIcons->addLayout(layoutDevices);
-    layoutIcons->addWidget(clockControls);
+    layoutIcons->addWidget(liveControls);
     layoutIcons->addWidget(iconsStack);
     layoutIcons->addLayout(layoutIconsButtons);
     layoutIcons->setContentsMargins(4, 4, 4, 4);
@@ -1730,6 +1740,7 @@ void MainWindow::init_slots()
     });
     connect(adaptivePreviewModeActions, &QActionGroup::triggered, this, [this](QAction *action) {
         drawArea->setAdaptivePreviewMode(static_cast<DrawArea::AdaptivePreviewMode>(action->data().toInt()));
+        updateLivePreview();
     });
     connect(monochromePaletteActions, &QActionGroup::triggered, this, [this](QAction *action) {
         drawArea->setMonochromePalette(static_cast<DrawArea::MonochromePalette>(action->data().toInt()));
@@ -1968,6 +1979,10 @@ void MainWindow::setLanguage(QString lang)
     actIconSave->setText(tr("&Save Icon"));
     actExportPreview->setText(tr("Export Preview..."));
     clockLive->setText(tr("Current time"));
+    calendarLive->setText(tr("Current date"));
+    calendarDate->setLocale(QLocale(currentLang));
+    drawArea->setLocale(QLocale(currentLang));
+    drawArea->update();
     actIconRemove->setText(tr("Remove Icon"));
     actIconScale->setText(tr("Scale to &Fit"));
     actIconResize->setText(tr("&Resize Icon"));
@@ -2211,24 +2226,45 @@ void MainWindow::setCurrentIcon(const QModelIndex &index)
     updateIconActions(icon);
 }
 
-void MainWindow::updateClockPreview()
+void MainWindow::updateLivePreview()
 {
     const Icon *icon = drawArea->getIcon();
-    const bool active = icon && icon->hasClockPreview();
-    clockControls->setVisible(active);
-    clockTime->setEnabled(!clockLive->isChecked());
-    if (active && clockLive->isChecked()) {
-        clockTime->setTime(QTime::currentTime());
-        if (!clockTimer->isActive()) clockTimer->start();
-    } else {
-        clockTimer->stop();
+    const bool themed = drawArea->usesThemedPreview();
+    const bool clock = icon && icon->hasClockPreview()
+            && (!themed || !icon->getAdaptiveDescriptor().clock->monochrome.isEmpty());
+    const bool calendar = icon && icon->hasCalendarPreview()
+            && (!themed || !icon->getAdaptiveDescriptor().calendar->monochrome.isNull());
+    clockLive->setVisible(clock);
+    clockTime->setVisible(clock);
+    calendarLive->setVisible(calendar);
+    calendarDate->setVisible(calendar);
+    liveControls->setVisible(clock || calendar);
+    liveTimer->stop();
+    if (clock) {
+        const bool seconds = !icon->getAdaptiveDescriptor().clock->bitmapHands;
+        const QString format = seconds ? "HH:mm:ss" : "HH:mm";
+        if (clockTime->displayFormat() != format) clockTime->setDisplayFormat(format);
+        clockTime->setEnabled(!clockLive->isChecked());
+        if (clockLive->isChecked()) {
+            const auto now = QTime::currentTime();
+            clockTime->setTime(now);
+            liveTimer->start((seconds ? 1000 : (60 - now.second()) * 1000) - now.msec());
+        }
+    } else if (calendar) {
+        calendarDate->setEnabled(!calendarLive->isChecked());
+        if (calendarLive->isChecked()) {
+            calendarDate->setDate(QDate::currentDate());
+            const auto now = QTime::currentTime();
+            liveTimer->start((60 - now.second()) * 1000 - now.msec());
+        }
     }
-    drawArea->setClockTime(active ? clockTime->time() : QTime());
+    drawArea->setClockTime(clock ? clockTime->time() : QTime());
+    drawArea->setCalendarDate(calendar ? calendarDate->date() : QDate());
 }
 
 void MainWindow::updateIconActions(Icon *icon)
 {
-    updateClockPreview();
+    updateLivePreview();
     const bool editable = icon && !icon->isReadOnly();
     // Effects and resizing must not silently turn a vector into a bitmap.
     const bool bitmapTools = editable && (!icon->isXmlDrawableIcon() || icon->isModified());
@@ -2488,7 +2524,9 @@ bool MainWindow::icon_exportPreview(QString filename)
 
     const QString title = tr("Export Preview");
     if (filename.isEmpty()) {
-        const QString name = iconExportName(currentApk, *drawArea->getIcon(), preview.size()) + "-preview.png";
+        QString name = iconExportName(currentApk, *drawArea->getIcon(), preview.size());
+        if (!calendarDate->isHidden()) name += "-" + calendarDate->date().toString(Qt::ISODate);
+        name += "-preview.png";
         filename = QFileDialog::getSaveFileName(this, title, name, "PNG (*.png)");
         if (filename.isEmpty()) return false;
     }
@@ -2539,6 +2577,7 @@ bool MainWindow::icon_resize(QSize size)
 
     setWindowModified(true);
     bool result = icon->resize(size);
+    updateLivePreview();
     drawArea->repaint();
     return result;
 }
@@ -2615,7 +2654,7 @@ void MainWindow::showEffectsDialog()
             icon->restoreEditState(previous);
             drawArea->repaint();
         }
-        updateClockPreview();
+        updateLivePreview();
     }
 }
 

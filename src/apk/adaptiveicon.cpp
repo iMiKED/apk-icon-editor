@@ -99,7 +99,7 @@ QList<ClockIcon::Layer> AdaptiveIcon::clockLayers(const ResourceResolver &resolv
 }
 
 AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Type type,
-                                           const QSize &size, const ClockMetadata &clock)
+                                           const QSize &size, const ClockMetadata &clock, bool liveIcon)
 {
     Result result;
     ResourceResolver::Value xml = resolver.resolveXml(iconRef);
@@ -192,6 +192,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
         }
     }
     result.type = type;
+    if (liveIcon && !result.descriptor.clock) prepareLiveIcon(resolver, result, renderSize);
     return result;
 }
 

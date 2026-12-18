@@ -159,6 +159,9 @@ void Apk::File::addPreparedIcons(const Prepared &data)
             icon = new Icon(item.path, item.image, item.legacy, item.type, item.scope, item.role);
         }
         if (item.thumbnail) thumbnail.addPixmap(icon->getPixmap());
+        if (item.scope == Icon::ScopeApplication && item.role == Icon::EntryApplicationIcon
+                && item.type != Icon::TvBanner && !icon->isLegacyIcon())
+            icon->setOemIcon(manifest->oemIcon());
         if (item.day.number) icon->setCalendarDay(item.day);
         if (!item.resource.isEmpty()) icon->setLauncherDetails(item.component, item.resource);
         additions.append(icon);
@@ -251,6 +254,22 @@ void Apk::File::Preparation::read(bool includeDisabled)
         }
         if (activityBanners.contains("@" + key))
             previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeActivity));
+    }
+    if (manifest->oemIcon() != OemIcon::None) {
+        const auto live = std::find_if(appIcons.cbegin(), appIcons.cend(), [](const Preview &item) {
+            return item.adaptive.calendar || (item.adaptive.clock && item.adaptive.clock->bitmapHands);
+        });
+        QString detail;
+        if (live != appIcons.cend())
+            detail = live->adaptive.calendar ? "Samsung LiveIconSupport: date and weekday template"
+                                             : "Samsung LiveIconSupport: dial, hour and minute bitmaps";
+        else if (manifest->oemIcon() == OemIcon::LiveIcon)
+            detail = "LiveIconSupport: no compatible Samsung layers; keeping the original icon";
+        else if (manifest->oemIcon() == OemIcon::FancyIcon)
+            detail = "support_fancy_icon: launcher rendering not described by this flag";
+        else
+            detail = "MIUI: possible external theme; no dynamic rendering inferred";
+        qDebug().noquote() << "OEM launcher icon:" << appIconAttribute << detail;
     }
     if (calendar) readCalendar();
     qDebug() << "APK icon rendering (ms):" << timer.elapsed();
@@ -611,7 +630,9 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             const QSize size = device.getIconSize(type).size;
             resolver.resetSplitUsage();
             const AdaptiveIcon::Result result = AdaptiveIcon::resolve(resolver, iconRef, type, size,
-                    manifest ? manifest->clockIcon() : ClockMetadata());
+                    manifest ? manifest->clockIcon() : ClockMetadata(),
+                    manifest && manifest->oemIcon() == OemIcon::LiveIcon
+                            && scope == Icon::ScopeApplication && entryRole == Icon::EntryApplicationIcon);
             if (!result.valid) {
                 continue;
             }

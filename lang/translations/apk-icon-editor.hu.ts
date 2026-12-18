@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Óra- és percmutató</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Dátum és a hét napja</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>A módosítások csak a statikus ikont érintik.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Nem találhatók kompatibilis dinamikus rétegek.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Az alkalmazásindító vagy a rendszer témája módosíthatja ezt az ikont.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>%1. nap</translation>
     </message>
@@ -716,6 +736,10 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Mai dátum</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Pontos idő</translation>

@@ -19,11 +19,12 @@ public:
     };
 
     static Result resolve(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Type type, const QSize &size,
-                          const ClockMetadata &clock = {});
+                          const ClockMetadata &clock = {}, bool liveIcon = false);
     static QImage renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size);
     static AdaptiveLayers composeReplacement(const QPixmap &image, const AdaptiveBackground &background, const QSize &size);
 
 private:
+    static void prepareLiveIcon(const ResourceResolver &resolver, Result &result, const QSize &renderSize);
     static QList<ClockIcon::Layer> clockLayers(const ResourceResolver &resolver, const QDomElement &node, Icon::Type type,
                                                const QRectF &bounds, const ClockMetadata &clock);
     static QImage render(const ResourceResolver::Value &background, const ResourceResolver::Value &foreground, const QSize &size, const QImage &foregroundOverride = QImage(), const QImage &backgroundOverride = QImage());

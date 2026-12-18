@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Δείκτες ώρας και λεπτών</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Ημερομηνία και ημέρα της εβδομάδας</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Οι αλλαγές επηρεάζουν μόνο το στατικό εικονίδιο.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Δεν βρέθηκαν συμβατά δυναμικά επίπεδα.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>Η εφαρμογή εκκίνησης ή το θέμα του συστήματος ενδέχεται να αλλάξει αυτό το εικονίδιο.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>Ημέρα %1</translation>
     </message>
@@ -716,6 +736,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Τρέχουσα ημερομηνία</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Τρέχουσα ώρα</translation>

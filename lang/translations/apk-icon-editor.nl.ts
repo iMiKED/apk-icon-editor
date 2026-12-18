@@ -380,6 +380,26 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Hour and minute hands</source>
+      <translation>Uur- en minutenwijzer</translation>
+    </message>
+    <message>
+      <source>Date and weekday</source>
+      <translation>Datum en dag van de week</translation>
+    </message>
+    <message>
+      <source>Edits affect only the static icon.</source>
+      <translation>Wijzigingen gelden alleen voor het statische pictogram.</translation>
+    </message>
+    <message>
+      <source>No compatible live layers found.</source>
+      <translation>Geen compatibele dynamische lagen gevonden.</translation>
+    </message>
+    <message>
+      <source>The launcher or system theme may change this icon.</source>
+      <translation>De launcher of het systeemthema kan dit pictogram wijzigen.</translation>
+    </message>
+    <message>
       <source>Day %1</source>
       <translation>Dag %1</translation>
     </message>
@@ -716,6 +736,10 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Current date</source>
+      <translation>Huidige datum</translation>
+    </message>
     <message>
       <source>Current time</source>
       <translation>Huidige tijd</translation>

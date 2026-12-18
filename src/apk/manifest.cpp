@@ -135,6 +135,22 @@ void Manifest::parseApplication()
     activityIcons.clear();
     activityBanners.clear();
     const QString package = xml.documentElement().attribute("package");
+    const bool miuiCandidate = package == "com.android.calendar" || package == "com.android.deskclock";
+    oem = OemIcon::None;
+    for (auto meta = app.firstChildElement("meta-data"); !meta.isNull(); meta = meta.nextSiblingElement("meta-data")) {
+        const auto value = attributeValue(meta, "android:value");
+        if (value != "1" && value.compare("true", Qt::CaseInsensitive) != 0) continue;
+        const auto key = attributeValue(meta, "android:name");
+        if (key == "LiveIconSupport") {
+            oem = OemIcon::LiveIcon;
+            break;
+        }
+        if (key == "support_fancy_icon") oem = OemIcon::FancyIcon;
+        // These MIUI hints identify a possible external theme, not a live resource.
+        if (miuiCandidate && oem == OemIcon::None
+                && (key == "com.miui.maml.sdk" || key == "com.android.thememanager.PRIV_PATH_RES"))
+            oem = OemIcon::MiuiTheme;
+    }
     const QStringList calendarKeys { package + ".dynamic_icons", package + ".dynamic_icons_nexus_round" };
     calendarArrays = { QString(), QString() };
     for (auto node = app.firstChildElement(); !node.isNull(); node = node.nextSiblingElement()) {
