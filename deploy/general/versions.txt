@@ -9,6 +9,7 @@
 * Open APKs and render icon previews in the background so the window stays responsive during loading.
 * Check up to two split APKs at a time and show the number processed. Cancel loading and open another APK without waiting for the old results.
 * Reuse the current APK's resource index, XML and bitmaps when loading disabled launcher icons. Keep the current selection if loading is cancelled.
+* Windows: fix missing hover highlights on the title bar buttons after dismissing a menu by clicking the title bar.
 
 
 ## 3.0.2

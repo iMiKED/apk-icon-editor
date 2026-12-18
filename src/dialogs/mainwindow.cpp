@@ -183,13 +183,16 @@ protected:
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:
-            hovered = true;
-            update();
+            setHovered(true);
+            break;
+        case QEvent::MouseMove:
+            // The first move after a popup closes can arrive without Enter.
+            setHovered(rect().contains(static_cast<QMouseEvent *>(event)->pos()));
             break;
         case QEvent::Leave:
         case QEvent::HoverLeave:
-            hovered = false;
-            update();
+        case QEvent::Hide:
+            setHovered(false);
             break;
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonRelease:
@@ -251,6 +254,13 @@ protected:
     }
 
 private:
+    void setHovered(bool value)
+    {
+        if (hovered == value) return;
+        hovered = value;
+        update();
+    }
+
     TitleButtonKind kind;
     bool hovered = false;
 };
@@ -2918,9 +2928,30 @@ bool MainWindow::startFramelessResize(const QPoint &globalPos)
     return false;
 }
 
+#ifdef Q_OS_WIN
+static bool isTitleBarCaption(const QWidget *bar, const QPoint &globalPos)
+{
+    if (!bar) return false;
+    const QPoint pos = bar->mapFromGlobal(globalPos);
+    return bar->rect().contains(pos) && !qobject_cast<QToolButton *>(bar->childAt(pos));
+}
+#endif
+
 bool MainWindow::eventFilter(QObject *object, QEvent *event)
 {
     QWidget *eventWidget = qobject_cast<QWidget *>(object);
+#ifdef Q_OS_WIN
+    if (event->type() == QEvent::MouseButtonPress && eventWidget
+            && eventWidget == QApplication::activePopupWidget()) {
+        const auto *press = static_cast<QMouseEvent *>(event);
+        // Windows delivers the release on HTCAPTION outside Qt's client area.
+        // Replaying the dismissing press there would leave Qt tracking the label.
+        if (!eventWidget->rect().contains(press->pos())
+                && isTitleBarCaption(customTitleBar, press->globalPosition().toPoint())) {
+            eventWidget->setAttribute(Qt::WA_NoMouseReplay);
+        }
+    }
+#endif
     if (eventWidget && (eventWidget == this || isAncestorOf(eventWidget))) {
         switch (event->type()) {
         case QEvent::Enter:
@@ -3058,15 +3089,9 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, long *r
             }
         }
 
-        if (customTitleBar) {
-            const QPoint titlePos = customTitleBar->mapFromGlobal(globalPos);
-            if (customTitleBar->rect().contains(titlePos)) {
-                QWidget *child = customTitleBar->childAt(titlePos);
-                if (!qobject_cast<QToolButton *>(child)) {
-                    *result = HTCAPTION;
-                    return true;
-                }
-            }
+        if (isTitleBarCaption(customTitleBar, globalPos)) {
+            *result = HTCAPTION;
+            return true;
         }
     }
     return QMainWindow::nativeEvent(eventType, message, result);

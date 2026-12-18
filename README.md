@@ -60,6 +60,8 @@ Opening an APK now runs in the background, including split checks and icon rende
 
 **Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save. Cancelling or encountering an error leaves the previous file intact and does not start a cloud upload. Correct the problem and pack again without reopening the original APK.
 
+On Windows, the title bar buttons now highlight on hover immediately after you dismiss the window menu.
+
 See the [3.0.3 release notes](docs/release-notes/v3.0.3.md).
 
 ## Version 3.0.2
