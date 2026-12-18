@@ -128,7 +128,7 @@ QString Icon::getResourceRef() const
 
 QString Icon::getFamilyPath() const
 {
-    if (isCalendarDay()) return adaptiveDescriptor.writePath();
+    if (!adaptiveDescriptor.familyXmlPath.isEmpty()) return adaptiveDescriptor.familyXmlPath;
     return isAdaptiveIcon() ? adaptiveDescriptor.xmlPath : legacyDescriptor.adaptiveXmlPath;
 }
 
@@ -144,8 +144,7 @@ bool Icon::sameXmlFamily(const Icon *other) const
     if (!other) return false;
     if (isCalendarDay() || other->isCalendarDay())
         return isCalendarDay() && other->isCalendarDay() && day.number == other->day.number && day.arrays == other->day.arrays;
-    if (filePath != other->filePath) return false;
-    if (isAdaptiveIcon()) return other->isAdaptiveIcon();
+    if (isAdaptiveIcon()) return other->isAdaptiveIcon() && getFamilyPath() == other->getFamilyPath();
     // Two manifest entries (including values aliases) can resolve to the same XML.
     return isXmlDrawableIcon() && other->isXmlDrawableIcon()
             && entryRole == other->entryRole && launcherComponent == other->launcherComponent

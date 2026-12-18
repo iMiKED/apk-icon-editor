@@ -34,7 +34,7 @@ private:
     static QImage renderDrawableElement(const ResourceResolver &resolver, const QDomElement &node, Icon::Type type, const QSize &size);
     static QString drawableAttr(const QDomElement &node);
     static QString srcAttr(const QDomElement &node);
-    static QColor resolveColorValue(const ResourceResolver &resolver, const QString &value);
+    static QColor resolveColorValue(const ResourceResolver &resolver, Icon::Type type, const QString &value);
     static qreal dimensionAttr(const QString &value, qreal fallback = 0.0);
     static QPainterPath shapePath(const QDomElement &node, const QSize &size);
     static qreal percentAttr(const QString &value, qreal fallback = 0.5);

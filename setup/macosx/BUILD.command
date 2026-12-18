@@ -9,7 +9,7 @@ find . -name "Makefile*" -type f -delete
 
 QT_BIN="${QT_BIN:-$HOME/Qt/6.8.3/macos/bin}"
 ARTIFACT_SUFFIX="${MACOS_ARTIFACT_SUFFIX:-}"
-APP_VERSION="${APP_VERSION:-3.0.4}"
+APP_VERSION="${APP_VERSION:-3.0.5}"
 
 qmake_args=("DEFINES+=CI")
 if [ -n "${MACOS_ARCH:-}" ]; then

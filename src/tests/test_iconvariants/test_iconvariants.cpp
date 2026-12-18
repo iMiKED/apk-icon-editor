@@ -108,6 +108,146 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void densitySpecificLayers()
+    {
+        QTemporaryDir dir;
+        const auto wrapper = dir.filePath("res/drawable-anydpi/badge.xml");
+        write(wrapper, "<bitmap xmlns:android='http://schemas.android.com/apk/res/android' android:src='@drawable/badge'/>");
+        const auto bitmap = dir.filePath("res/drawable-mdpi/badge.png");
+        QVERIFY(QDir().mkpath(QFileInfo(bitmap).absolutePath()));
+        QVERIFY(solid(Qt::blue, 48).save(bitmap));
+        write(dir.filePath("res/values/refs.xml"), "<resources><drawable name='logo'>@drawable/badge</drawable></resources>");
+        write(dir.filePath("res/values-xhdpi/refs.xml"), "<resources><drawable name='logo'>@drawable/large</drawable></resources>");
+        const auto large = dir.filePath("res/drawable/large.xml");
+        write(large, "<shape xmlns:android='http://schemas.android.com/apk/res/android'><solid android:color='#ffff0000'/></shape>");
+        ResourceResolver resolver(dir.path());
+        const ResourceRef ref("@drawable/logo");
+        QCOMPARE(resolver.resolveXml(ref, Icon::Mdpi).filePath, wrapper);
+        QCOMPARE(resolver.resolveXml(ref, Icon::Xhdpi).filePath, large);
+        QCOMPARE(resolver.resolveBest(ResourceRef("@drawable/badge"), Icon::Mdpi).filePath, wrapper);
+        const auto rendered = AdaptiveIcon::renderDrawableXml(resolver, wrapper, Icon::Mdpi, QSize(48, 48));
+        QCOMPARE(rendered.pixelColor(24, 24), QColor(Qt::blue));
+    }
+
+    void standaloneXmlDensities()
+    {
+        QTemporaryDir base, split;
+        const auto manifest = base.filePath("AndroidManifest.xml");
+        write(manifest, "<manifest xmlns:android='http://schemas.android.com/apk/res/android'>"
+                        "<application android:icon='@drawable/launcher'/></manifest>");
+        const auto low = base.filePath("res/drawable/launcher.xml");
+        const auto high = base.filePath("res/drawable-xhdpi/launcher.xml");
+        write(low, "<shape xmlns:android='http://schemas.android.com/apk/res/android'><solid android:color='#ffff0000'/></shape>");
+        write(high, read(low).replace("#ffff0000", "#ff0000ff"));
+        Apk::File apk(base.path());
+        IconsProxy tree;
+        tree.setSourceModel(&apk.iconsModel);
+        QCOMPARE(tree.rowCount(), 1);
+        QCOMPARE(tree.rowCount(tree.index(0, 0)), 7);
+        auto *source = apk.iconsModel.first();
+        const auto family = apk.iconsModel.xmlFamily(source);
+        QCOMPARE(family.size(), 7);
+        for (auto *icon : family) {
+            const bool small = icon->getType() <= Icon::Mdpi;
+            QCOMPARE(icon->getXmlDrawablePath(), small ? low : high);
+            QCOMPARE(icon->getPixmap().toImage().pixelColor(12, 12), QColor(small ? Qt::red : Qt::blue));
+            QCOMPARE(icon->drawableReplacement(), source->drawableReplacement());
+        }
+        QVERIFY(apk.iconsModel.replaceDrawable(source, solid(Qt::green)));
+        QVERIFY(apk.saveIcons());
+        Apk::File reopened(base.path());
+        QCOMPARE(reopened.iconsModel.rowCount(), 7);
+        QCOMPARE(reopened.iconsModel.last()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::green));
+        QVERIFY(apk.iconsModel.revert(family.last()));
+        QVERIFY(apk.saveIcons());
+        Apk::File restored(base.path());
+        QCOMPARE(restored.iconsModel.last()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::blue));
+        write(split.filePath("res/drawable-xxxhdpi/launcher.xml"), read(low));
+        Apk::File external(base.path(), { split.path() });
+        QVERIFY(external.iconsModel.first()->isReadOnly());
+        QVERIFY(!external.iconsModel.replaceDrawable(external.iconsModel.first(), solid(Qt::green)));
+        QVERIFY(external.iconsModel.last()->save(base.filePath("split.png")));
+    }
+
+    void adaptiveXmlDensities()
+    {
+        QTemporaryDir base, split;
+        fixture(base.path(), false);
+        const auto low = base.filePath("res/mipmap/launcher.xml");
+        const auto high = base.filePath("res/mipmap-xhdpi/launcher.xml");
+        write(low, "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>"
+                   "<background android:drawable='@android:color/white'/>"
+                   "<foreground android:drawable='@drawable/layer'/></adaptive-icon>");
+        write(high, read(low).replace("white", "black"));
+        write(base.filePath("res/drawable/layer.xml"),
+              "<shape xmlns:android='http://schemas.android.com/apk/res/android'><solid android:color='#ffff0000'/></shape>");
+        write(base.filePath("res/drawable-xhdpi/layer.xml"),
+              "<vector xmlns:android='http://schemas.android.com/apk/res/android' android:viewportWidth='48' android:viewportHeight='48'>"
+              "<path android:fillColor='@color/ink' android:pathData='M0,0 H48 V48 H0 Z'/></vector>");
+        write(base.filePath("res/values/colors.xml"), "<resources><color name='ink'>#ffff0000</color></resources>");
+        write(base.filePath("res/values-xhdpi/colors.xml"), "<resources><color name='ink'>#ff0000ff</color></resources>");
+
+        Apk::File apk(base.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(icons.size(), 7);
+        QCOMPARE(apk.iconsModel.xmlFamily(icons.last()).size(), 7);
+        QCOMPARE(apk.iconsModel.legacyAlternatives(icons.last()).size(), 2);
+        IconsProxy tree;
+        tree.setSourceModel(&apk.iconsModel);
+        QCOMPARE(tree.rowCount(), 1);
+        QCOMPARE(tree.rowCount(tree.index(0, 0)), 2);
+        for (auto *icon : icons) {
+            const bool small = icon->getType() <= Icon::Mdpi;
+            QCOMPARE(icon->getAdaptiveXmlPath(), small ? low : high);
+            QCOMPARE(icon->getPixmap().toImage().pixelColor(12, 12), QColor(small ? Qt::red : Qt::blue));
+        }
+        const auto originalLow = read(low);
+        const auto originalHigh = read(high);
+        QVERIFY(apk.iconsModel.replaceAdaptive(icons.last(), solid(Qt::yellow), {}, false));
+        QVERIFY(apk.saveIcons());
+        QVERIFY(read(low) != originalLow && read(high) != originalHigh);
+        Apk::File reopened(base.path());
+        const auto changed = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(changed.size(), 7);
+        for (auto *icon : changed) QCOMPARE(icon->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
+        QVERIFY(apk.iconsModel.revert(icons.first()));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(low), originalLow);
+        QCOMPARE(read(high), originalHigh);
+
+        write(split.filePath("res/mipmap-xxxhdpi/launcher.xml"), originalHigh);
+        Apk::File external(base.path(), { split.path() });
+        const auto mixed = adaptiveIcons(external.iconsModel);
+        QCOMPARE(mixed.size(), 7);
+        for (auto *icon : mixed) QVERIFY(icon->isReadOnly());
+        QVERIFY(!external.iconsModel.replaceAdaptive(mixed.first(), solid(Qt::green), {}, false));
+    }
+
+    void colorOsCalendar()
+    {
+        const auto input = qEnvironmentVariable("COLOROS_APK");
+        if (input.isEmpty() || qEnvironmentVariableIsEmpty("APKTOOL_JAR")) QSKIP("Set COLOROS_APK and APKTOOL_JAR");
+        QTemporaryDir dir;
+        const auto root = dir.filePath("calendar");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", dir.filePath("framework") }));
+        Apk::File apk(root);
+        auto *source = apk.iconsModel.getLargestIcon();
+        QVERIFY(source && source->isXmlDrawableIcon());
+        const auto family = apk.iconsModel.xmlFamily(source);
+        QCOMPARE(family.size(), 7);
+        for (auto *icon : family) {
+            const bool low = icon->getType() == Icon::Ldpi || icon->getType() == Icon::Mdpi;
+            const auto path = low ? "/res/drawable/ic_launcher_os13.xml" : "/res/drawable-xhdpi/ic_launcher_os13.xml";
+            QCOMPARE(icon->getXmlDrawablePath(), root + path);
+            QVERIFY(!icon->getPixmap().isNull());
+            const QDir output(qEnvironmentVariable("COLOROS_PREVIEWS", dir.path()));
+            const auto png = output.filePath(ResourceResolver::qualifierForType(icon->getType()) + ".png");
+            QVERIFY(icon->save(png));
+            QCOMPARE(QImage(png).convertToFormat(QImage::Format_ARGB32_Premultiplied),
+                     icon->getPixmap().toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied));
+        }
+    }
+
     void resourceTableDensities()
     {
         QCOMPARE(ResourceArsc::densityQualifier(0xfffe), "anydpi");
@@ -402,11 +542,28 @@ private slots:
         QVERIFY(area.previewPixmap().isNull());
     }
 
+    void calendarDayBindings_data()
+    {
+        QTest::addColumn<bool>("multipleXml");
+        QTest::newRow("single") << false;
+        QTest::newRow("density-specific") << true;
+    }
+
     void calendarDayBindings()
     {
+        QFETCH(bool, multipleXml);
         QTemporaryDir dir;
         const auto root = dir.path();
-        fixture(root);
+        fixture(root, !multipleXml);
+        if (multipleXml) {
+            const QByteArray xml = "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>"
+                                   "<background android:drawable='@android:color/white'/>"
+                                   "<foreground android:drawable='@drawable/foreground'/></adaptive-icon>";
+            write(dir.filePath("res/mipmap/launcher.xml"), xml);
+            write(dir.filePath("res/mipmap-xhdpi/launcher.xml"), QByteArray(xml).replace("white", "black"));
+            write(dir.filePath("res/drawable/foreground.xml"),
+                  "<shape xmlns:android='http://schemas.android.com/apk/res/android'><solid android:color='#ffff0000'/></shape>");
+        }
         QByteArray manifest =
             "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test.icons'>"
             "<application android:icon='@mipmap/launcher' android:roundIcon='@mipmap/launcher'>"
@@ -447,6 +604,14 @@ private slots:
         QCOMPARE(read(path).count(third->drawableReplacement().toUtf8()), 2);
         QCOMPARE(read(xml), original);
         QCOMPARE(read(dir.filePath("AndroidManifest.xml")), manifest);
+        if (multipleXml) {
+            const auto family = apk.iconsModel.xmlFamily(first);
+            const auto small = family.first()->getAdaptiveDescriptor().writePath();
+            const auto large = family.last()->getAdaptiveDescriptor().writePath();
+            QVERIFY(small != large);
+            QVERIFY(read(small).contains("@android:color/white"));
+            QVERIFY(read(large).contains("@android:color/black"));
+        }
         QVERIFY(apk.iconsModel.revert(first));
         QVERIFY(apk.saveIcons());
         QVERIFY(!QFileInfo::exists(first->getFamilyPath()));

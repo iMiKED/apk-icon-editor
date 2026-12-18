@@ -62,9 +62,9 @@ public:
     void resetSplitUsage() const { usedSplit = false; }
     bool usedSplitResources() const { return usedSplit; }
     Value resolveBest(const ResourceRef &ref, Icon::Type preferredType) const;
-    Value resolveXml(const ResourceRef &ref) const;
+    Value resolveXml(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     Value resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const;
-    Value resolveColor(const ResourceRef &ref) const;
+    Value resolveColor(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown, int depth = 0) const;
 
     static bool isBitmapExtension(const QString &extension);
@@ -79,8 +79,9 @@ private:
     QList<Candidate> fileCandidates(const ResourceRef &ref) const;
     QList<ColorCandidate> colorCandidates(const ResourceRef &ref) const;
     QList<AliasCandidate> aliasCandidates(const ResourceRef &ref) const;
+    enum class FileKind { Xml, Bitmap, Drawable };
+    Value resolveFile(const ResourceRef &ref, Icon::Type preferredType, FileKind kind) const;
     int score(const Candidate &candidate, Icon::Type preferredType) const;
-    int xmlScore(const Candidate &candidate) const;
     int valueScore(const QStringList &qualifiers, Icon::Type preferredType = Icon::Unknown) const;
     int qualifierPenalty(const QStringList &qualifiers) const;
     int rankForType(Icon::Type type) const;

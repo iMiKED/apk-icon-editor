@@ -55,7 +55,7 @@ struct Apk::File::Preparation
     void readCalendar();
     QString replacementName(const ResourceResolver &resolver, const QString &xmlPath, const QString &suffix = {});
     QList<Preview> loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
-    QList<Preview> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole);
+    QList<Preview> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
     bool isAdaptiveLayerResource(const QString &resourceType, const QString &resourceName) const;
     bool isBaseResourcePath(const QString &path) const;
     bool isSplitResourcePath(const QString &path) const;
@@ -305,6 +305,10 @@ void Apk::File::Preparation::readCalendar()
     }
 
     if (series.isEmpty()) return;
+    const auto copyPath = [this](const Preview &item, const QString &name, bool perDensity) {
+        const QString suffix = perDensity ? "-" + ResourceResolver::qualifierForType(item.type) : QString();
+        return contentsPath + "/res/drawable" + suffix + "/" + name + ".xml";
+    };
     QSet<QString> shared;
     for (qsizetype group = 0; group < series.size(); ++group) {
         const auto &set = series.at(group);
@@ -317,8 +321,8 @@ void Apk::File::Preparation::readCalendar()
             const auto xml = resolver.resolveXml(ref);
             QList<Preview> variants;
             if (xml.found) {
-                shared.insert(xml.filePath);
                 variants = loadXmlIcons(resolver, ref, Icon::ScopeCalendar, role);
+                for (const auto &item : std::as_const(variants)) shared.insert(item.path);
             } else {
                 const auto bitmap = resolver.resolveBitmap(ref, Icon::Xxxhdpi);
                 if (!bitmap.found || !bitmap.isBitmap) continue;
@@ -345,15 +349,21 @@ void Apk::File::Preparation::readCalendar()
             if (variants.isEmpty()) continue;
             QString clone;
             if (variants.first().adaptive.isValid()) {
-                clone = contentsPath + "/res/drawable/" + replacementName(resolver, xml.filePath, "_day" + day.label()) + ".xml";
+                clone = replacementName(resolver, xml.filePath, "_day" + day.label());
             }
+            const bool perDensity = std::any_of(variants.cbegin(), variants.cend(), [&](const Preview &item) {
+                return item.path != xml.filePath;
+            });
             // A single array entry covers the entire day, including densities resolved in splits.
             const bool readOnly = std::any_of(variants.cbegin(), variants.cend(), [](const Preview &item) {
                 return item.adaptive.usesReadOnlySplitResources || (item.drawable.isValid() && item.drawable.replacementRef.isEmpty());
             });
             for (auto &item : variants) {
                 item.day = day;
-                if (item.adaptive.isValid()) item.adaptive.detachedXmlPath = clone;
+                if (item.adaptive.isValid()) {
+                    item.adaptive.detachedXmlPath = copyPath(item, clone, perDensity);
+                    item.adaptive.familyXmlPath = copyPath(variants.constFirst(), clone, perDensity);
+                }
                 if (readOnly) {
                     item.targets.clear();
                     item.drawable.replacementRef.clear();
@@ -365,12 +375,19 @@ void Apk::File::Preparation::readCalendar()
     }
     // The static launcher often points to day 31. Redirect it via its manifest
     // attribute instead of overwriting a drawable used by the calendar.
+    QSet<QString> perDensity;
     QMap<QString, QString> copies;
+    for (const auto &item : std::as_const(previews)) {
+        if (item.day.number || !item.adaptive.isValid()) continue;
+        const auto &family = item.adaptive.familyXmlPath;
+        if (item.path != family) perDensity.insert(family);
+        if (shared.contains(item.path) && !copies.contains(family))
+            copies.insert(family, replacementName(resolver, family, "_static"));
+    }
     for (auto &item : previews) {
-        if (item.day.number || !item.adaptive.isValid() || !shared.contains(item.path)) continue;
-        auto &copy = copies[item.path];
-        if (copy.isEmpty()) copy = contentsPath + "/res/drawable/" + replacementName(resolver, item.path, "_static") + ".xml";
-        item.adaptive.detachedXmlPath = copy;
+        const auto &family = item.adaptive.familyXmlPath;
+        if (item.day.number || !copies.contains(family)) continue;
+        item.adaptive.detachedXmlPath = copyPath(item, copies.value(family), perDensity.contains(family));
         item.resource = item.adaptive.resourceRef;
         if (item.adaptive.fullForegroundPath.isEmpty()) continue;
         item.targets = { item.adaptive.fullForegroundPath };
@@ -596,7 +613,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
 
     const QString rootTag = resolver.xmlRoot(xml.filePath).tagName();
     if (isRenderableStandaloneDrawableRoot(rootTag)) {
-        const auto drawables = loadXmlDrawableIcons(resolver, iconRef, xml, rootTag, scope, entryRole);
+        const auto drawables = loadXmlDrawableIcons(resolver, iconRef, scope, entryRole);
         if (!drawables.isEmpty()) return drawables;
     }
 
@@ -636,6 +653,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
 
             QStringList saveTargets;
             AdaptiveIconDescriptor descriptor = result.descriptor;
+            descriptor.familyXmlPath = xml.filePath;
             descriptor.resourceRef = iconRef.original();
             descriptor.usesReadOnlySplitResources = resolver.usedSplitResources();
             applySplitResourcePolicy(&descriptor);
@@ -677,6 +695,15 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             item.thumbnail = scope == Icon::ScopeApplication && (entryRole == Icon::EntryApplicationIcon || !hasThumbnail);
             hasThumbnail |= item.thumbnail;
             icons.append(item);
+        }
+        // A replacement covers the entire family, including variants supplied by splits.
+        if (std::any_of(icons.cbegin(), icons.cend(), [](const Preview &item) {
+            return item.adaptive.usesReadOnlySplitResources;
+        })) {
+            for (auto &item : icons) {
+                item.adaptive.usesReadOnlySplitResources = true;
+                item.targets.clear();
+            }
         }
         const bool hasAdaptive = !icons.isEmpty();
         if (!hasAdaptive && !legacyCandidates.isEmpty()) {
@@ -728,41 +755,36 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
     return icons;
 }
 
-QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, const ResourceResolver::Value &xml, const QString &rootTag, Icon::Scope scope, Icon::EntryRole entryRole)
+QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole)
 {
     QList<Preview> icons;
     Device device;
-    QMap<Icon::Type, QImage> rendered;
     for (const auto type : iconDensities) {
         if (interrupted()) return {};
-        const auto preview = AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, device.getIconSize(type).size);
-        if (!preview.isNull()) rendered.insert(type, preview);
-    }
-    if (rendered.isEmpty()) return {};
+        const auto xml = resolver.resolveXml(iconRef, type);
+        if (!xml.found) continue;
+        const auto tag = resolver.xmlRoot(xml.filePath).tagName();
+        if (!isRenderableStandaloneDrawableRoot(tag)) continue;
+        const auto image = AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, device.getIconSize(type).size);
+        if (image.isNull()) continue;
 
-    const QString bitmap = isBaseResourcePath(xml.filePath) && !resolver.usedSplitResources()
-            ? replacementName(resolver, xml.filePath) : QString();
-    for (auto it = rendered.cbegin(); it != rendered.cend(); ++it) {
-        const auto type = it.key();
-        const QImage &preview = it.value();
-        XmlDrawableIconDescriptor descriptor;
-        descriptor.xmlPath = xml.filePath;
-        descriptor.resourceRef = iconRef.original();
-        descriptor.rootTag = rootTag;
-        QStringList targets;
-        if (!bitmap.isEmpty()) {
-            descriptor.replacementRef = "@drawable/" + bitmap;
-            targets << QString("%1/res/drawable-%2/%3.png").arg(contentsPath, ResourceResolver::qualifierForType(type), bitmap);
-        }
-
-        Preview item(xml.filePath, preview, type, scope, entryRole);
-        item.drawable = descriptor;
-        item.targets = targets;
+        Preview item(xml.filePath, image, type, scope, entryRole);
+        item.drawable.xmlPath = xml.filePath;
+        item.drawable.resourceRef = iconRef.original();
+        item.drawable.rootTag = tag;
         item.thumbnail = scope == Icon::ScopeApplication;
         hasThumbnail |= item.thumbnail;
         icons.append(item);
     }
 
+    // One manifest attribute must reference the same replacement ID at every density.
+    if (!icons.isEmpty() && !resolver.usedSplitResources() && isBaseResourcePath(icons.first().path)) {
+        const auto bitmap = replacementName(resolver, icons.first().path);
+        for (auto &item : icons) {
+            item.drawable.replacementRef = "@drawable/" + bitmap;
+            item.targets << QString("%1/res/drawable-%2/%3.png").arg(contentsPath, ResourceResolver::qualifierForType(item.type), bitmap);
+        }
+    }
     return icons;
 }
 

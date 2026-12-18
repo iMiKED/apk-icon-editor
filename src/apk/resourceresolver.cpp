@@ -95,81 +95,52 @@ QList<ResourceResolver::Candidate> ResourceResolver::bitmapCandidatesByName(cons
 
 ResourceResolver::Value ResourceResolver::resolveBest(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    Value bitmap = resolveBitmap(ref, preferredType);
-    if (bitmap.found) {
-        return bitmap;
-    }
-
-    Value xml = resolveXml(ref);
-    if (xml.found) {
-        return xml;
-    }
-
-    return resolveColor(ref);
+    const auto file = resolveFile(ref, preferredType, FileKind::Drawable);
+    return file.found ? file : resolveColor(ref, preferredType);
 }
 
-ResourceResolver::Value ResourceResolver::resolveXml(const ResourceRef &ref) const
+ResourceResolver::Value ResourceResolver::resolveXml(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    QList<Candidate> matches = candidates(ref);
-    std::sort(matches.begin(), matches.end(), [=](const Candidate &a, const Candidate &b) {
-        const int scoreA = xmlScore(a);
-        const int scoreB = xmlScore(b);
-        if (scoreA != scoreB) {
-            return scoreA < scoreB;
-        }
-        return a.filePath < b.filePath;
-    });
-
-    foreach (const Candidate &candidate, matches) {
-        if (candidate.isXml) {
-            Value value;
-            value.found = true;
-            value.isXml = true;
-            value.filePath = candidate.filePath;
-            value.type = candidate.type;
-            trackResource(candidate.filePath);
-            logFileResolution(ref, "xml", matches, candidate, Icon::Unknown);
-            return value;
-        }
-    }
-    return Value();
+    return resolveFile(ref, preferredType, FileKind::Xml);
 }
 
 ResourceResolver::Value ResourceResolver::resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    QList<Candidate> matches = candidates(ref, preferredType);
-    QList<Candidate> bitmaps;
-    foreach (const Candidate &candidate, matches) {
-        if (candidate.isBitmap) {
-            bitmaps.append(candidate);
-        }
-    }
-    if (bitmaps.isEmpty()) {
-        return Value();
-    }
+    return resolveFile(ref, preferredType, FileKind::Bitmap);
+}
 
-    std::sort(bitmaps.begin(), bitmaps.end(), [=](const Candidate &a, const Candidate &b) {
+ResourceResolver::Value ResourceResolver::resolveFile(const ResourceRef &ref, Icon::Type preferredType, FileKind kind) const
+{
+    auto matches = candidates(ref, preferredType);
+    matches.removeIf([kind](const Candidate &candidate) {
+        if (kind == FileKind::Xml) return !candidate.isXml;
+        if (kind == FileKind::Bitmap) return !candidate.isBitmap;
+        return !candidate.isXml && !candidate.isBitmap;
+    });
+    if (matches.isEmpty()) return {};
+
+    std::sort(matches.begin(), matches.end(), [this, preferredType](const Candidate &a, const Candidate &b) {
         const int scoreA = score(a, preferredType);
         const int scoreB = score(b, preferredType);
-        if (scoreA != scoreB) {
-            return scoreA < scoreB;
-        }
-        return rankForType(a.type) > rankForType(b.type);
+        if (scoreA != scoreB) return scoreA < scoreB;
+        return a.filePath < b.filePath;
     });
 
+    const auto &selected = matches.first();
+    trackResource(selected.filePath);
+    logFileResolution(ref, selected.isXml ? "xml" : "bitmap", matches, selected, preferredType);
     Value value;
     value.found = true;
-    value.isBitmap = true;
-    value.filePath = bitmaps.first().filePath;
-    trackResource(value.filePath);
-    value.type = bitmaps.first().type;
-    logFileResolution(ref, "bitmap", bitmaps, bitmaps.first(), preferredType);
+    value.isXml = selected.isXml;
+    value.isBitmap = selected.isBitmap;
+    value.filePath = selected.filePath;
+    value.type = selected.type;
     return value;
 }
 
-ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref) const
+ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    ResourceRef resolved = resolveAlias(ref);
+    ResourceRef resolved = resolveAlias(ref, preferredType);
     if (!resolved.isValid()) {
         resolved = ref;
     }
@@ -177,8 +148,8 @@ ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref) c
     QList<ColorCandidate> matches = colorCandidates(resolved);
     if (!matches.isEmpty()) {
         std::sort(matches.begin(), matches.end(), [=](const ColorCandidate &a, const ColorCandidate &b) {
-            const int scoreA = valueScore(a.qualifiers);
-            const int scoreB = valueScore(b.qualifiers);
+            const int scoreA = valueScore(a.qualifiers, preferredType);
+            const int scoreB = valueScore(b.qualifiers, preferredType);
             if (scoreA != scoreB) {
                 return scoreA < scoreB;
             }
@@ -457,19 +428,9 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
 
 int ResourceResolver::score(const Candidate &candidate, Icon::Type preferredType) const
 {
-    return valueScore(candidate.qualifiers, preferredType);
-}
-
-int ResourceResolver::xmlScore(const Candidate &candidate) const
-{
-    int result = qualifierPenalty(candidate.qualifiers);
-    if (!candidate.qualifiers.contains("anydpi")) {
-        result += 30;
-    }
-    if (!candidate.qualifiers.contains("v26")) {
-        result += 10;
-    }
-    return result;
+    const int density = valueScore(candidate.qualifiers, preferredType);
+    // Keep the existing v26 preference between otherwise equivalent XML variants.
+    return density + (candidate.isXml && !candidate.qualifiers.contains("v26") ? 1 : 0);
 }
 
 int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type preferredType) const
@@ -525,11 +486,12 @@ void ResourceResolver::logFileResolution(const ResourceRef &ref, const QString &
         lines << QString("  - %1 [%2] source=%3 score=%4").arg(candidate.dirName + "/" + QFileInfo(candidate.filePath).fileName(),
                                                               candidate.qualifiers.join(','),
                                                               sourceLabelForPath(candidate.filePath),
-                                                              QString::number(kind == "xml" ? xmlScore(candidate) : score(candidate, preferredType)));
+                                                              QString::number(score(candidate, preferredType)));
     }
+    const auto density = qualifierForType(preferredType);
     qDebug().noquote() << QString("Resource %1 candidates for %2:\n%3\nSelected: %4 [%5]")
                           .arg(kind,
-                               ref.original(),
+                               ref.original() + (density.isEmpty() ? QString() : " (" + density + ")"),
                                lines.join("\n"),
                                selected.dirName + "/" + QFileInfo(selected.filePath).fileName(),
                                sourceLabelForPath(selected.filePath));

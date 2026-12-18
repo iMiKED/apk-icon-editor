@@ -1,6 +1,11 @@
 # Version History
 
 
+## 3.0.5
+* Select icon resources by Android density, including tvdpi (213 dpi), anydpi and nodpi. Show tvdpi between mdpi and hdpi.
+* Resolve XML icons and their layers separately for each preview size. Export the selected artwork and replace or revert all sizes together without merging different XML designs.
+
+
 ## 3.0.4
 * Show dynamic calendar icons by day (01-31) in the Icons tree. Select today's icon on opening the APK and include the day in exported filenames.
 * Replace or revert a calendar day without changing other days or the static launcher icon. Update matching regular and round calendar arrays together.

@@ -35,6 +35,7 @@ struct MonochromeColors {
 struct AdaptiveIconDescriptor {
     QString resourceRef;
     QString xmlPath;
+    QString familyXmlPath; // Stable across density-specific source files and legacy siblings.
     QString detachedXmlPath;
     QString foregroundRef;
     QString foregroundPath;

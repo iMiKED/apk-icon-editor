@@ -5,6 +5,7 @@
 #include <QPainter>
 #include <QPen>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QDebug>
 #include <algorithm>
 
@@ -65,7 +66,7 @@ QList<ClockIcon::Layer> AdaptiveIcon::clockLayers(const ResourceResolver &resolv
 {
     auto list = node.firstChildElement("layer-list");
     const ResourceRef resource(drawableAttr(node));
-    if (list.isNull() && resource.isValid()) list = resolver.xmlRoot(resolver.resolveXml(resource).filePath);
+    if (list.isNull() && resource.isValid()) list = resolver.xmlRoot(resolver.resolveXml(resource, type).filePath);
     if (list.tagName() != "layer-list") return {};
     const QSize size = bounds.size().toSize();
     QList<ClockIcon::Layer> layers;
@@ -76,7 +77,7 @@ QList<ClockIcon::Layer> AdaptiveIcon::clockLayers(const ResourceResolver &resolv
         if (index == clock.hour || index == clock.minute || index == clock.second) {
             auto rotation = item.firstChildElement("rotate");
             const ResourceRef ref(drawableAttr(item));
-            if (rotation.isNull() && ref.isValid()) rotation = resolver.xmlRoot(resolver.resolveXml(ref).filePath);
+            if (rotation.isNull() && ref.isValid()) rotation = resolver.xmlRoot(resolver.resolveXml(ref, type).filePath);
             if (rotation.tagName() != "rotate") return {};
             bool fromOk, toOk;
             layer.from = rotation.attribute("android:fromDegrees", "0").toDouble(&fromOk);
@@ -102,7 +103,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
                                            const QSize &size, const ClockMetadata &clock, bool liveIcon)
 {
     Result result;
-    ResourceResolver::Value xml = resolver.resolveXml(iconRef);
+    ResourceResolver::Value xml = resolver.resolveXml(iconRef, type);
     if (!xml.found) {
         return result;
     }
@@ -179,7 +180,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     result.descriptor.monochromeMask = monochromeMask(monochromePixmap, monochrome.color,
                                                       adaptiveLayerRect(renderSize), renderSize, size);
     if (!clock.resource.isEmpty() && (clock.resource == iconRef.original()
-            || resolver.resolveXml(ResourceRef(clock.resource)).filePath == xml.filePath)) {
+            || resolver.resolveXml(ResourceRef(clock.resource), type).filePath == xml.filePath)) {
         auto preview = std::make_shared<ClockIcon>();
         preview->metadata = clock;
         preview->size = size;
@@ -272,28 +273,27 @@ AdaptiveLayers AdaptiveIcon::composeReplacement(const QPixmap &image, const Adap
 
 ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resolver, const ResourceRef &ref, Icon::Type type, const QSize &size, QImage *pixmap)
 {
-    ResourceResolver::Value bitmap = resolver.resolveBitmap(ref, type);
-    if (bitmap.found) {
-        return bitmap;
+    const auto value = resolver.resolveBest(ref, type);
+    if (!value.isXml) return value;
+
+    const auto rendered = renderDrawableXml(resolver, value.filePath, type, size);
+    if (!rendered.isNull()) {
+        if (pixmap) *pixmap = rendered;
+        return value;
     }
 
-    ResourceResolver::Value xml = resolver.resolveXml(ref);
-    if (xml.found) {
-        const QImage rendered = renderDrawableXml(resolver, xml.filePath, type, size);
-        if (!rendered.isNull()) {
-            if (pixmap) {
-                *pixmap = rendered;
-            }
-            xml.isBitmap = false;
-            return xml;
-        }
-    }
-
-    return resolver.resolveColor(ref);
+    // Some XML wrappers refer back to a bitmap with the same resource ID.
+    const auto bitmap = resolver.resolveBitmap(ref, type);
+    return bitmap.found ? bitmap : resolver.resolveColor(ref, type);
 }
 
 QImage AdaptiveIcon::renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size)
 {
+    // XML drawables can reference their own resource, directly or via another layer.
+    static thread_local QSet<QString> active;
+    if (active.contains(filePath) || active.size() >= 32) return {};
+    active.insert(filePath);
+    const auto cleanup = qScopeGuard([&] { active.remove(filePath); });
     return renderDrawableElement(resolver, resolver.xmlRoot(filePath), type, size);
 }
 
@@ -305,11 +305,11 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
 
     const QString tag = node.tagName();
     if (tag == "vector") {
-        return AndroidVectorRenderer::render(resolver, node, size);
+        return AndroidVectorRenderer::render(resolver, node, size, type);
     }
 
     if (tag == "color") {
-        const QColor color = resolveColorValue(resolver, node.attribute("android:color").isEmpty() ? node.text().trimmed() : node.attribute("android:color"));
+        const QColor color = resolveColorValue(resolver, type, node.attribute("android:color").isEmpty() ? node.text().trimmed() : node.attribute("android:color"));
         if (!color.isValid()) {
             return QImage();
         }
@@ -327,8 +327,8 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
         const QDomElement gradient = node.firstChildElement("gradient");
         const QPainterPath path = shapePath(node, size);
         if (!gradient.isNull()) {
-            const QColor start = resolveColorValue(resolver, drawableAttr(gradient).isEmpty() ? gradient.attribute("android:startColor") : drawableAttr(gradient));
-            const QColor end = resolveColorValue(resolver, gradient.attribute("android:endColor"));
+            const QColor start = resolveColorValue(resolver, type, drawableAttr(gradient).isEmpty() ? gradient.attribute("android:startColor") : drawableAttr(gradient));
+            const QColor end = resolveColorValue(resolver, type, gradient.attribute("android:endColor"));
             QLinearGradient brush(0, size.height(), 0, 0);
             if (gradient.attribute("android:angle").toDouble() == 0.0) {
                 brush = QLinearGradient(0, 0, size.width(), 0);
@@ -337,12 +337,12 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
             brush.setColorAt(1, end.isValid() ? end : start);
             painter.fillPath(path, brush);
         } else if (!solid.isNull()) {
-            const QColor color = resolveColorValue(resolver, solid.attribute("android:color"));
+            const QColor color = resolveColorValue(resolver, type, solid.attribute("android:color"));
             painter.fillPath(path, color.isValid() ? color : Qt::transparent);
         }
         const QDomElement stroke = node.firstChildElement("stroke");
         if (!stroke.isNull()) {
-            const QColor strokeColor = resolveColorValue(resolver, stroke.attribute("android:color"));
+            const QColor strokeColor = resolveColorValue(resolver, type, stroke.attribute("android:color"));
             const qreal width = dimensionAttr(stroke.attribute("android:width"), 0.0);
             if (strokeColor.isValid() && width > 0.0) {
                 QPen pen(strokeColor, width);
@@ -519,10 +519,10 @@ QString AdaptiveIcon::srcAttr(const QDomElement &node)
     return value.trimmed();
 }
 
-QColor AdaptiveIcon::resolveColorValue(const ResourceResolver &resolver, const QString &value)
+QColor AdaptiveIcon::resolveColorValue(const ResourceResolver &resolver, Icon::Type type, const QString &value)
 {
     if (value.startsWith('@')) {
-        const ResourceResolver::Value color = resolver.resolveColor(ResourceRef(value));
+        const ResourceResolver::Value color = resolver.resolveColor(ResourceRef(value), type);
         if (color.found) {
             return color.color;
         }

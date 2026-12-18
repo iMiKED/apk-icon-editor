@@ -160,12 +160,12 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
     return path;
 }
 
-QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QString &filePath, const QSize &size)
+QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QString &filePath, const QSize &size, Icon::Type type)
 {
-    return render(resolver, resolver.xmlRoot(filePath), size);
+    return render(resolver, resolver.xmlRoot(filePath), size, type);
 }
 
-QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size)
+QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size, Icon::Type type)
 {
     if (root.tagName() != "vector" || size.isEmpty()) {
         return QImage();
@@ -185,7 +185,7 @@ QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDo
 
     QDomElement child = root.firstChildElement();
     while (!child.isNull()) {
-        renderNode(resolver, &painter, child);
+        renderNode({ resolver, type }, &painter, child);
         child = child.nextSiblingElement();
     }
     painter.end();
@@ -198,7 +198,7 @@ QImage AndroidVectorRenderer::render(const ResourceResolver &resolver, const QDo
         opacity.fillRect(canvas.rect(), QColor::fromRgbF(0, 0, 0, alpha));
     }
     if (!stringAttr(root, "tint").isEmpty()) {
-        const QBrush tint = resolveBrush(resolver, root, "tint");
+        const QBrush tint = resolveBrush({ resolver, type }, root, "tint");
         if (tint.style() == Qt::SolidPattern) applyTint(canvas, tint.color(), stringAttr(root, "tintMode"));
     }
     if (resolver.layoutDirection() == Qt::RightToLeft) {
@@ -240,12 +240,12 @@ static Qt::FillRule fillRule(const QString &value)
     return value == "evenOdd" || value == "1" ? Qt::OddEvenFill : Qt::WindingFill;
 }
 
-void AndroidVectorRenderer::renderNode(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node)
+void AndroidVectorRenderer::renderNode(const Context &context, QPainter *painter, const QDomElement &node)
 {
     if (node.tagName() == "group") {
-        renderGroup(resolver, painter, node);
+        renderGroup(context, painter, node);
     } else if (node.tagName() == "path") {
-        renderPath(resolver, painter, node);
+        renderPath(context, painter, node);
     } else if (node.tagName() == "clip-path") {
         Parser parser(stringAttr(node, "pathData"));
         QPainterPath clip = parser.parse();
@@ -254,7 +254,7 @@ void AndroidVectorRenderer::renderNode(const ResourceResolver &resolver, QPainte
     }
 }
 
-void AndroidVectorRenderer::renderGroup(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node)
+void AndroidVectorRenderer::renderGroup(const Context &context, QPainter *painter, const QDomElement &node)
 {
     painter->save();
     const qreal pivotX = numberAttr(node, "pivotX");
@@ -270,7 +270,7 @@ void AndroidVectorRenderer::renderGroup(const ResourceResolver &resolver, QPaint
 
     QDomElement child = node.firstChildElement();
     while (!child.isNull()) {
-        renderNode(resolver, painter, child);
+        renderNode(context, painter, child);
         child = child.nextSiblingElement();
     }
     painter->restore();
@@ -353,7 +353,7 @@ static QPainterPath trimPath(const QPainterPath &path, qreal start, qreal end, q
     return result;
 }
 
-void AndroidVectorRenderer::renderPath(const ResourceResolver &resolver, QPainter *painter, const QDomElement &node)
+void AndroidVectorRenderer::renderPath(const Context &context, QPainter *painter, const QDomElement &node)
 {
     Parser parser(stringAttr(node, "pathData"));
     QPainterPath path = trimPath(parser.parse(), numberAttr(node, "trimPathStart"),
@@ -363,8 +363,8 @@ void AndroidVectorRenderer::renderPath(const ResourceResolver &resolver, QPainte
     }
 
     path.setFillRule(fillRule(stringAttr(node, "fillType")));
-    const QBrush fill = resolveBrush(resolver, node, "fillColor");
-    const QBrush stroke = resolveBrush(resolver, node, "strokeColor");
+    const QBrush fill = resolveBrush(context, node, "fillColor");
+    const QBrush stroke = resolveBrush(context, node, "strokeColor");
     const qreal width = numberAttr(node, "strokeWidth");
 
     // Opacity multiplies the brush's own alpha, including the alpha at every gradient stop.
@@ -389,26 +389,26 @@ void AndroidVectorRenderer::renderPath(const ResourceResolver &resolver, QPainte
     painter->restore();
 }
 
-QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, const QDomElement &node, const QString &name)
+QBrush AndroidVectorRenderer::resolveBrush(const Context &context, const QDomElement &node, const QString &name)
 {
     for (auto attr = node.firstChildElement("aapt:attr"); !attr.isNull(); attr = attr.nextSiblingElement("aapt:attr")) {
         if (attr.attribute("name").section(':', -1) != name) continue;
         const auto gradient = attr.firstChildElement("gradient");
-        if (!gradient.isNull()) return gradientBrush(resolver, gradient);
+        if (!gradient.isNull()) return gradientBrush(context, gradient);
     }
 
     const QString value = stringAttr(node, name);
     if (value.isEmpty()) return {};
-    const QColor color = resolveColor(resolver, value);
+    const QColor color = resolveColor(context, value);
     if (color.isValid()) return QBrush(color);
 
     const ResourceRef ref(value);
     if (!ref.isValid()) return {};
-    const auto xml = resolver.resolveXml(ref);
+    const auto xml = context.resolver.resolveXml(ref, context.type);
     if (!xml.found) return {};
 
-    const QDomElement root = resolver.xmlRoot(xml.filePath);
-    if (root.tagName() == "gradient") return gradientBrush(resolver, root);
+    const QDomElement root = context.resolver.xmlRoot(xml.filePath);
+    if (root.tagName() == "gradient") return gradientBrush(context, root);
     if (root.tagName() == "selector") {
         // A static launcher preview uses the default (unqualified) state.
         auto item = root.firstChildElement("item");
@@ -427,7 +427,7 @@ QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, con
                 break;
             }
         }
-        QColor selectedColor = resolveColor(resolver, stringAttr(selected, "color"));
+        QColor selectedColor = resolveColor(context, stringAttr(selected, "color"));
         if (selectedColor.isValid()) {
             selectedColor.setAlphaF(selectedColor.alphaF() * qBound<qreal>(0, numberAttr(selected, "alpha", 1), 1));
             return QBrush(selectedColor);
@@ -436,7 +436,7 @@ QBrush AndroidVectorRenderer::resolveBrush(const ResourceResolver &resolver, con
     return {};
 }
 
-QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, const QDomElement &root)
+QBrush AndroidVectorRenderer::gradientBrush(const Context &context, const QDomElement &root)
 {
     QGradient gradient;
     const QString type = stringAttr(root, "type");
@@ -458,7 +458,7 @@ QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, co
     QGradientStops stops;
     for (auto item = root.firstChildElement("item"); !item.isNull(); item = item.nextSiblingElement("item")) {
         const qreal offset = numberAttr(item, "offset", -1);
-        const QColor color = resolveColor(resolver, stringAttr(item, "color"));
+        const QColor color = resolveColor(context, stringAttr(item, "color"));
         if (offset < 0 || offset > 1 || !color.isValid()) return {};
         stops.append({offset, color});
     }
@@ -466,7 +466,7 @@ QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, co
     if (stops.isEmpty()) {
         const auto color = [&](const QString &name) {
             const auto value = stringAttr(root, name);
-            return value.isEmpty() ? QColor(Qt::transparent) : resolveColor(resolver, value);
+            return value.isEmpty() ? QColor(Qt::transparent) : resolveColor(context, value);
         };
         stops.append({0, color("startColor")});
         if (!stringAttr(root, "centerColor").isEmpty()) stops.append({0.5, color("centerColor")});
@@ -497,14 +497,14 @@ QBrush AndroidVectorRenderer::gradientBrush(const ResourceResolver &resolver, co
     return QBrush(gradient);
 }
 
-QColor AndroidVectorRenderer::resolveColor(const ResourceResolver &resolver, const QString &value)
+QColor AndroidVectorRenderer::resolveColor(const Context &context, const QString &value)
 {
     if (value == "@android:color/white") return Qt::white;
     if (value == "@android:color/black") return Qt::black;
     if (value == "@android:color/transparent") return Qt::transparent;
     if (value.startsWith('@')) {
         const ResourceRef ref(value);
-        return ref.isValid() ? resolver.resolveColor(ref).color : QColor();
+        return ref.isValid() ? context.resolver.resolveColor(ref, context.type).color : QColor();
     }
     QString text = value.trimmed();
     if (text.length() == 5 && text.startsWith('#')) {
