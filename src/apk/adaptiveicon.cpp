@@ -65,8 +65,8 @@ QList<ClockIcon::Layer> AdaptiveIcon::clockLayers(const ResourceResolver &resolv
                                                 const QRectF &bounds, const ClockMetadata &clock)
 {
     auto list = node.firstChildElement("layer-list");
-    const ResourceRef resource(drawableAttr(node));
-    if (list.isNull() && resource.isValid()) list = resolver.xmlRoot(resolver.resolveXml(resource, type).filePath);
+    const ResourceRef resource(resolver.styledAttribute(node, "drawable", type));
+    if (list.isNull() && (resource.isValid() || resource.isAttribute())) list = resolver.xmlRoot(resolver.resolveXml(resource, type).filePath);
     if (list.tagName() != "layer-list") return {};
     const QSize size = bounds.size().toSize();
     QList<ClockIcon::Layer> layers;
@@ -76,8 +76,8 @@ QList<ClockIcon::Layer> AdaptiveIcon::clockLayers(const ResourceResolver &resolv
         ClockIcon::Layer layer;
         if (index == clock.hour || index == clock.minute || index == clock.second) {
             auto rotation = item.firstChildElement("rotate");
-            const ResourceRef ref(drawableAttr(item));
-            if (rotation.isNull() && ref.isValid()) rotation = resolver.xmlRoot(resolver.resolveXml(ref, type).filePath);
+            const ResourceRef ref(resolver.styledAttribute(item, "drawable", type));
+            if (rotation.isNull() && (ref.isValid() || ref.isAttribute())) rotation = resolver.xmlRoot(resolver.resolveXml(ref, type).filePath);
             if (rotation.tagName() != "rotate") return {};
             bool fromOk, toOk;
             layer.from = rotation.attribute("android:fromDegrees", "0").toDouble(&fromOk);
@@ -116,39 +116,25 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     const QDomElement backgroundNode = root.firstChildElement("background");
     const QDomElement foregroundNode = root.firstChildElement("foreground");
     const QDomElement monochromeNode = root.firstChildElement("monochrome");
-    ResourceRef backgroundRef(drawableAttr(backgroundNode));
-    ResourceRef foregroundRef(drawableAttr(foregroundNode));
-    ResourceRef monochromeRef(drawableAttr(monochromeNode));
+    const ResourceRef backgroundRef(resolver.styledAttribute(backgroundNode, "drawable", type));
+    const ResourceRef foregroundRef(resolver.styledAttribute(foregroundNode, "drawable", type));
+    const ResourceRef monochromeRef(resolver.styledAttribute(monochromeNode, "drawable", type));
     const QSize renderSize = scaledSize(size, previewOversample);
     const QSize layerSize = adaptiveLayerSize(renderSize);
 
     QImage backgroundPixmap;
     QImage foregroundVector;
     QImage monochromePixmap;
-    ResourceResolver::Value background = backgroundRef.isValid()
-            ? resolveLayer(resolver, backgroundRef, type, layerSize, &backgroundPixmap)
-            : ResourceResolver::Value();
-    ResourceResolver::Value foreground = foregroundRef.isValid()
-            ? resolveLayer(resolver, foregroundRef, type, layerSize, &foregroundVector)
-            : ResourceResolver::Value();
-    ResourceResolver::Value monochrome = monochromeRef.isValid()
-            ? resolveLayer(resolver, monochromeRef, type, layerSize, &monochromePixmap)
-            : ResourceResolver::Value();
-    if (!backgroundNode.isNull() && !backgroundRef.isValid()) {
-        backgroundPixmap = renderDrawableElement(resolver, backgroundNode, type, layerSize);
-        background.found = !backgroundPixmap.isNull();
-        background.isXml = background.found;
-    }
-    if (!foregroundNode.isNull() && !foregroundRef.isValid()) {
-        foregroundVector = renderDrawableElement(resolver, foregroundNode, type, layerSize);
-        foreground.found = !foregroundVector.isNull();
-        foreground.isXml = foreground.found;
-    }
-    if (!monochromeNode.isNull() && !monochromeRef.isValid()) {
-        monochromePixmap = renderDrawableElement(resolver, monochromeNode, type, layerSize);
-        monochrome.found = !monochromePixmap.isNull();
-        monochrome.isXml = monochrome.found;
-    }
+    const auto layer = [&](const QDomElement &node, const ResourceRef &ref, QImage *image) {
+        if (!ref.original().isEmpty()) return resolveLayer(resolver, ref, type, layerSize, image);
+        *image = renderDrawableElement(resolver, node, type, layerSize);
+        ResourceResolver::Value value;
+        value.found = value.isXml = !image->isNull();
+        return value;
+    };
+    const auto background = layer(backgroundNode, backgroundRef, &backgroundPixmap);
+    const auto foreground = layer(foregroundNode, foregroundRef, &foregroundVector);
+    const auto monochrome = layer(monochromeNode, monochromeRef, &monochromePixmap);
     if (!foreground.found) {
         qDebug() << "Adaptive icon foreground is not renderable:" << (foregroundRef.original().isEmpty() ? QString("inline foreground") : foregroundRef.original());
         return result;
@@ -171,6 +157,10 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     result.descriptor.xmlPath = xml.filePath;
     result.descriptor.foregroundRef = foregroundRef.original();
     result.descriptor.foregroundPath = foreground.isBitmap ? foreground.filePath : QString();
+    if (foreground.isBitmap) {
+        resolver.resolveAlias(foregroundRef, type, &result.descriptor.themedForeground);
+        result.descriptor.themedForeground |= foregroundNode.hasAttribute("style");
+    }
     result.descriptor.backgroundRef = backgroundRef.original();
     result.descriptor.backgroundPath = background.filePath;
     result.descriptor.backgroundColor = background.color;
@@ -218,6 +208,8 @@ QImage AdaptiveIcon::render(const ResourceResolver::Value &background, const Res
 
     if (!foregroundOverride.isNull()) {
         painter.drawImage(layerRect, foregroundOverride, foregroundOverride.rect());
+    } else if (foreground.color.isValid()) {
+        painter.fillRect(canvas.rect(), foreground.color);
     }
     painter.end();
     return canvas;
@@ -309,7 +301,8 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
     }
 
     if (tag == "color") {
-        const QColor color = resolveColorValue(resolver, type, node.attribute("android:color").isEmpty() ? node.text().trimmed() : node.attribute("android:color"));
+        const auto value = resolver.styledAttribute(node, "color", type);
+        const QColor color = resolveColorValue(resolver, type, value.isEmpty() ? node.text().trimmed() : value);
         if (!color.isValid()) {
             return QImage();
         }
@@ -327,8 +320,8 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
         const QDomElement gradient = node.firstChildElement("gradient");
         const QPainterPath path = shapePath(node, size);
         if (!gradient.isNull()) {
-            const QColor start = resolveColorValue(resolver, type, drawableAttr(gradient).isEmpty() ? gradient.attribute("android:startColor") : drawableAttr(gradient));
-            const QColor end = resolveColorValue(resolver, type, gradient.attribute("android:endColor"));
+            const QColor start = resolveColorValue(resolver, type, resolver.styledAttribute(gradient, "startColor", type));
+            const QColor end = resolveColorValue(resolver, type, resolver.styledAttribute(gradient, "endColor", type));
             QLinearGradient brush(0, size.height(), 0, 0);
             if (gradient.attribute("android:angle").toDouble() == 0.0) {
                 brush = QLinearGradient(0, 0, size.width(), 0);
@@ -337,12 +330,12 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
             brush.setColorAt(1, end.isValid() ? end : start);
             painter.fillPath(path, brush);
         } else if (!solid.isNull()) {
-            const QColor color = resolveColorValue(resolver, type, solid.attribute("android:color"));
+            const QColor color = resolveColorValue(resolver, type, resolver.styledAttribute(solid, "color", type));
             painter.fillPath(path, color.isValid() ? color : Qt::transparent);
         }
         const QDomElement stroke = node.firstChildElement("stroke");
         if (!stroke.isNull()) {
-            const QColor strokeColor = resolveColorValue(resolver, type, stroke.attribute("android:color"));
+            const QColor strokeColor = resolveColorValue(resolver, type, resolver.styledAttribute(stroke, "color", type));
             const qreal width = dimensionAttr(stroke.attribute("android:width"), 0.0);
             if (strokeColor.isValid() && width > 0.0) {
                 QPen pen(strokeColor, width);
@@ -354,8 +347,8 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
     }
 
     if (tag == "bitmap") {
-        const ResourceRef ref(srcAttr(node));
-        if (!ref.isValid()) {
+        const ResourceRef ref(resolver.styledAttribute(node, "src", type));
+        if (!ref.isValid() && !ref.isAttribute()) {
             return QImage();
         }
 
@@ -387,16 +380,7 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
         QPainter painter(&canvas);
         QDomElement item = node.firstChildElement("item");
         while (!item.isNull()) {
-            QImage layer;
-            const ResourceRef ref(drawableAttr(item));
-            if (ref.isValid()) {
-                layer = renderDrawableElement(resolver, item, type, size);
-            } else {
-                QDomElement child = item.firstChildElement();
-                if (!child.isNull()) {
-                    layer = renderDrawableElement(resolver, child, type, size);
-                }
-            }
+            const QImage layer = renderDrawableElement(resolver, item, type, size);
             if (!layer.isNull()) {
                 painter.drawImage(canvas.rect(), layer);
             }
@@ -407,10 +391,10 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
     }
 
     if (tag == "item" || tag == "rotate" || tag == "inset" || tag == "background" || tag == "foreground" || tag == "monochrome") {
-        const QString attr = drawableAttr(node);
+        const QString attr = resolver.styledAttribute(node, "drawable", type);
         const ResourceRef ref(attr);
         QImage pixmap;
-        if (ref.isValid()) {
+        if (!attr.isEmpty()) {
             ResourceResolver::Value value = resolveLayer(resolver, ref, type, size, &pixmap);
             if (pixmap.isNull() && value.isBitmap) {
                 pixmap = resolver.image(value.filePath);
@@ -419,19 +403,6 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
                 canvas.fill(value.color);
                 pixmap = canvas;
             }
-        } else if (attr.startsWith("@android:color/")) {
-            QColor color = Qt::transparent;
-            const QString name = attr.mid(QString("@android:color/").length());
-            if (name == "white") {
-                color = Qt::white;
-            } else if (name == "black") {
-                color = Qt::black;
-            } else if (name == "transparent") {
-                color = Qt::transparent;
-            }
-            QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
-            canvas.fill(color);
-            pixmap = canvas;
         } else {
             const QDomElement child = node.firstChildElement();
             if (!child.isNull()) {
@@ -481,53 +452,9 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
     return QImage();
 }
 
-QString AdaptiveIcon::drawableAttr(const QDomElement &node)
-{
-    QString value = node.attribute("android:drawable");
-    if (value.isEmpty()) {
-        value = node.attribute("drawable");
-    }
-    if (value.isEmpty()) {
-        const QDomNamedNodeMap attrs = node.attributes();
-        for (int i = 0; i < attrs.count(); ++i) {
-            const QDomAttr attr = attrs.item(i).toAttr();
-            if (attr.name().section(':', -1) == "drawable") {
-                value = attr.value();
-                break;
-            }
-        }
-    }
-    return value.trimmed();
-}
-
-QString AdaptiveIcon::srcAttr(const QDomElement &node)
-{
-    QString value = node.attribute("android:src");
-    if (value.isEmpty()) {
-        value = node.attribute("src");
-    }
-    if (value.isEmpty()) {
-        const QDomNamedNodeMap attrs = node.attributes();
-        for (int i = 0; i < attrs.count(); ++i) {
-            const QDomAttr attr = attrs.item(i).toAttr();
-            if (attr.name().section(':', -1) == "src") {
-                value = attr.value();
-                break;
-            }
-        }
-    }
-    return value.trimmed();
-}
-
 QColor AdaptiveIcon::resolveColorValue(const ResourceResolver &resolver, Icon::Type type, const QString &value)
 {
-    if (value.startsWith('@')) {
-        const ResourceResolver::Value color = resolver.resolveColor(ResourceRef(value), type);
-        if (color.found) {
-            return color.color;
-        }
-    }
-    return QColor(value);
+    return resolver.resolveColor(ResourceRef(value), type).color;
 }
 
 qreal AdaptiveIcon::dimensionAttr(const QString &value, qreal fallback)

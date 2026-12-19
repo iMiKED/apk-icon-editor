@@ -108,6 +108,190 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void launcherThemes()
+    {
+        QTemporaryDir dir, split;
+        write(dir.filePath("AndroidManifest.xml"),
+              "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test.app'>"
+              "<application android:theme='@style/App' android:icon='@drawable/main'>"
+              "<activity android:name='.Main' android:theme='@style/Activity' android:icon='@drawable/other'>"
+              "<intent-filter><category android:name='android.intent.category.LAUNCHER'/></intent-filter></activity>"
+              "<activity-alias android:name='.Shortcut' android:targetActivity='test.app.Main' android:icon='@drawable/shortcut'>"
+              "<intent-filter><category android:name='android.intent.category.LAUNCHER'/></intent-filter></activity-alias>"
+              "</application></manifest>");
+        write(dir.filePath("res/values/styles.xml"),
+              "<resources><style name='App'><item name='brand'>#ff0000</item></style>"
+              "<style name='Activity' parent='Extra'/></resources>");
+        write(split.filePath("res/values/styles.xml"),
+              "<resources><style name='Extra'><item name='brand'>@android:color/holo_blue_dark</item></style></resources>");
+        for (auto name : {"main", "other", "shortcut"})
+            write(dir.filePath(QString("res/drawable/%1.xml").arg(name)),
+                  "<shape xmlns:android='http://schemas.android.com/apk/res/android'><solid android:color='?attr/brand'/></shape>");
+        Apk::File apk(dir.path(), {split.path()});
+        QCOMPARE(apk.iconsModel.rowCount(), 21);
+        for (int i = 0; i < apk.iconsModel.rowCount(); ++i) {
+            const auto icon = static_cast<Icon *>(apk.iconsModel.index(i, 0).internalPointer());
+            const bool app = icon->getScope() == Icon::ScopeApplication;
+            QCOMPARE(icon->getPixmap().toImage().pixelColor(12, 12), QColor(app ? "#ff0000" : "#0099cc"));
+            QCOMPARE(icon->isReadOnly(), !app);
+        }
+    }
+
+    void themedAdaptiveReplacement()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto manifest = dir.filePath("AndroidManifest.xml");
+        write(manifest, read(manifest).replace("<application ", "<application android:theme='@style/App' "));
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto originalXml = read(xml).replace("@drawable/foreground", "@drawable/logo")
+                                          .replace("@android:color/white", "?attr/paper");
+        write(xml, originalXml);
+        const auto styles = dir.filePath("res/values/styles.xml");
+        write(styles, "<resources><style name='App'><item name='paper'>@android:color/holo_red_light</item>"
+                      "<item name='art'>@drawable/shared</item></style><drawable name='logo'>?art</drawable></resources>");
+        const auto path = dir.filePath("res/drawable/shared.png");
+        QVERIFY(solid(Qt::blue).save(path));
+        const auto originalImage = read(path);
+        const auto originalStyles = read(styles);
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(icons.size(), 7);
+        const auto &layer = icons.first()->getAdaptiveDescriptor();
+        QCOMPARE(layer.backgroundColor, QColor("#ff4444"));
+        QCOMPARE(layer.foregroundPath, path);
+        QVERIFY(layer.needsXmlPatch());
+        QVERIFY(apk.iconsModel.replaceAdaptive(icons.first(), solid(Qt::green), {}, false));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(path), originalImage);
+        QCOMPARE(read(styles), originalStyles);
+        Apk::File reopened(dir.path());
+        const auto edited = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(edited.size(), 7);
+        QCOMPARE(edited.first()->getPixmap().toImage().pixelColor(18, 18), QColor(Qt::green));
+        QVERIFY(apk.iconsModel.revert(icons.first()));
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(xml), originalXml);
+    }
+
+    void frameworkColors()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("res/values/colors.xml"),
+              "<resources><color name='brand'>@android:color/holo_blue_dark</color>"
+              "<color name='private_tone'>#ff0000</color></resources>");
+        const ResourceResolver resolver(dir.path());
+        QCOMPARE(resolver.resolveColor(ResourceRef("@color/brand")).color, QColor("#0099cc"));
+        QCOMPARE(resolver.resolveColor(ResourceRef("@android:color/transparent")).color, QColor(Qt::transparent));
+        QCOMPARE(resolver.resolveColor(ResourceRef("#8abc")).color, QColor("#88aabbcc"));
+        QVERIFY(!resolver.resolveColor(ResourceRef("@android:color/private_tone")).found);
+        const ResourceRef neutral("@android:color/system_neutral2_600");
+        QCOMPARE(resolver.resolveColor(neutral).color, QColor("#5c5e67"));
+        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {30, false});
+        QVERIFY(!old.resolveColor(neutral).found);
+        const ResourceRef surface("@android:color/system_on_surface_dark");
+        const ResourceResolver api33(dir.path(), {}, {}, Qt::LeftToRight, {33, true});
+        const ResourceResolver api34(dir.path(), {}, {}, Qt::LeftToRight, {34, false});
+        QVERIFY(!api33.resolveColor(surface).found);
+        QCOMPARE(api34.resolveColor(surface).color, QColor("#e2e2e9"));
+        QVERIFY(!resolver.resolveColor(ResourceRef("@android:color/system_accent1_999")).found);
+    }
+
+    void styleColors()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("res/values/app.xml"),
+              "<resources><style name='Base' parent='@android:style/Theme.Material.Light.NoActionBar'>"
+              "<item name='android:colorAccent'>@android:color/holo_red_dark</item>"
+              "<item name='colorAccent'>?attr/brand</item><item name='brand'>#ff0000</item></style>"
+              "<style name='Base.Dark'><item name='brand'>@color/link</item></style>"
+              "<style name='Base.Dark.Child' parent='@style/Base'/><style name='Base.Empty' parent=''/>"
+              "<item name='Alias' type='style'>@style/Base.Dark</item>"
+              "<color name='link'>#3366cc</color><color name='fill'>?colorAccent</color>"
+              "<style name='Paint'><item name='android:fillColor'>@color/fill</item></style></resources>");
+        write(dir.filePath("res/values-night-v33/overrides.xml"),
+              "<resources><style name='Base.Dark'><item name='brand'>#00ff00</item></style></resources>");
+        write(dir.filePath("res/color/tint.xml"),
+              "<selector xmlns:android='http://schemas.android.com/apk/res/android'>"
+              "<item android:state_pressed='true' android:color='#000000'/>"
+              "<item android:color='?attr/colorAccent' android:alpha='0.5'/></selector>");
+        ResourceResolver resolver(dir.path(), {}, {}, Qt::LeftToRight, {33, false});
+        resolver.setTheme("@style/Alias");
+        QCOMPARE(resolver.resolveColor(ResourceRef("?android:attr/colorAccent")).color, QColor("#cc0000"));
+        QCOMPARE(resolver.resolveColor(ResourceRef("?android:colorBackground")).color, QColor("#fafafa"));
+        QCOMPARE(resolver.resolveColor(ResourceRef("?attr/colorAccent")).color, QColor("#3366cc"));
+        const QByteArray path = "<path style='@style/Paint' android:pathData='M0,0H48V48H0Z'/>";
+        QCOMPARE(vectorImage(resolver, path).pixelColor(24, 24), QColor("#3366cc"));
+        const auto tinted = vectorImage(resolver, path, "android:tint='@color/tint'").pixelColor(24, 24);
+        QVERIFY(qAbs(tinted.alpha() - 128) <= 1 && qAbs(tinted.blue() - 204) <= 1);
+        resolver.setTheme("@style/Base.Dark.Child");
+        QCOMPARE(resolver.resolveColor(ResourceRef("@color/fill")).color, QColor(Qt::red));
+        resolver.setTheme("@style/Base.Empty");
+        QVERIFY(!resolver.resolveColor(ResourceRef("?brand")).found);
+        for (int api : {32, 33}) {
+            ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {api, true});
+            night.setTheme("@style/Base.Dark");
+            QCOMPARE(vectorImage(night, path).pixelColor(24, 24), QColor(api == 33 ? "#00ff00" : "#3366cc"));
+        }
+    }
+
+    void styleCycles()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("res/values/themes.xml"),
+              "<resources><style name='One' parent='Two'><item name='a'>?b</item></style>"
+              "<style name='Two' parent='One'><item name='b'>@color/c</item></style>"
+              "<color name='c'>?attr/a</color></resources>");
+        write(dir.filePath("res/color/loop.xml"), "<selector><item color='@color/loop'/></selector>");
+        ResourceResolver resolver(dir.path());
+        resolver.setTheme("@style/One");
+        for (auto value : {"?missing", "?attr/a", "?b", "@color/c", "@color/loop", "@color/missing"})
+            QVERIFY2(!resolver.resolveColor(ResourceRef(value)).found, value);
+    }
+
+    void themedPaint()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("res/values/styles.xml"),
+              "<resources><style name='App'><item name='paint'>@style/Paint</item></style>"
+              "<style name='Paint'><item name='android:fillColor'>#ff0000</item></style>"
+              "<style name='Night'><item name='android:fillColor'>@color/shading</item></style></resources>");
+        write(dir.filePath("res/values-night/aliases.xml"),
+              "<resources><item name='Paint' type='style'>@style/Night</item></resources>");
+        write(dir.filePath("res/color/shading.xml"),
+              "<gradient xmlns:android='http://schemas.android.com/apk/res/android' android:endX='48'"
+              " android:startColor='@android:color/black' android:endColor='?android:colorAccent'/>");
+        write(dir.filePath("res/values/parent.xml"),
+              "<resources><style name='Theme' parent='@style/App'><item name='android:colorAccent'>#0000ff</item></style></resources>");
+        const QByteArray path = "<path style='?attr/paint' android:pathData='M0,0H48V48H0Z'/>";
+        ResourceResolver resolver(dir.path());
+        resolver.setTheme("@style/Theme");
+        QCOMPARE(vectorImage(resolver, path).pixelColor(24, 24), QColor(Qt::red));
+        ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {34, true});
+        night.setTheme("@style/Theme");
+        const auto image = vectorImage(night, path);
+        QVERIFY(image.pixelColor(4, 24).blue() < 30);
+        QVERIFY(image.pixelColor(43, 24).blue() > 220);
+        const auto direct = QByteArray(path).replace("<path ", "<path android:fillColor='#00ff00' ");
+        QCOMPARE(vectorImage(night, direct).pixelColor(24, 24), QColor(Qt::green));
+    }
+
+    void protonTheme()
+    {
+        const auto input = qEnvironmentVariable("PROTON_APK");
+        if (input.isEmpty()) QSKIP("Set PROTON_APK to Proton Calendar 2.34.2");
+        QTemporaryDir dir;
+        const auto root = dir.filePath("app");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", dir.filePath("framework") }));
+        const Manifest manifest(root + "/AndroidManifest.xml", root + "/apktool.yml");
+        ResourceResolver resolver(root);
+        resolver.setTheme(manifest.applicationTheme());
+        QCOMPARE(resolver.resolveColor(ResourceRef("?colorPrimary")).color, QColor("#6d4aff"));
+        const auto node = resolver.xmlRoot(root + "/res/drawable/ic_calendar_checkmark.xml");
+        const auto checkmark = AndroidVectorRenderer::render(resolver, node, QSize(192, 192));
+        QCOMPARE(checkmark.pixelColor(96, 30), QColor("#6d4aff"));
+    }
+
     void resourceConfigurations()
     {
         QTemporaryDir dir;

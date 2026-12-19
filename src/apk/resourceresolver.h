@@ -71,17 +71,31 @@ public:
     bool hasDrawable(const QString &name) const;
     void resetSplitUsage() const { usedSplit = false; }
     bool usedSplitResources() const { return usedSplit; }
+    void setTheme(const QString &style) { theme = style; }
+    QString styledAttribute(const QDomElement &node, const QString &name, Icon::Type type) const;
     Value resolveBest(const ResourceRef &ref, Icon::Type preferredType) const;
     Value resolveXml(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     Value resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const;
     Value resolveColor(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
-    ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown, int depth = 0) const;
+    ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown,
+                             bool *viaTheme = nullptr) const;
 
     static bool isBitmapExtension(const QString &extension);
     static Icon::Type typeFromQualifiers(const QStringList &qualifiers);
     static QString qualifierForType(Icon::Type type);
 
 private:
+    struct Style {
+        QString filePath;
+        QStringList qualifiers;
+        QString parent;
+        QHash<QString, QString> items;
+    };
+    void loadStyles() const;
+    QString styleItem(QString style, const QString &name, Icon::Type type) const;
+    QString bestAlias(const ResourceRef &ref, Icon::Type type) const;
+    Value colorValue(const ResourceRef &ref, Icon::Type type) const;
+    static QColor literalColor(QString text);
     void indexResources(const QString &labelKey);
     void trackResource(const QString &path) const;
     void loadResourceTableAliases();
@@ -105,6 +119,10 @@ private:
     QStringList contentsPaths;
     Qt::LayoutDirection direction;
     const ResourceConfiguration configuration;
+    QString theme;
+    QStringList styleFiles;
+    mutable bool stylesLoaded = false;
+    mutable QHash<QString, QList<Style>> styles;
     QList<QPair<QString, QString>> appTitles;
     QStringList bitmaps;
     QHash<QString, QStringList> paths;

@@ -62,6 +62,8 @@ In **Icons > Android API**, select a level from 21 to 37, then **Day** or **Nigh
 
 The preview is read-only. **Save Icon** and **Export Preview** remain available. Choose **Editor** or use the reset button to return to the original selection and any unsaved edits.
 
+XML icons can use Android system colors and theme references such as `?attr/colorPrimary`. The editor checks the launcher activity or application theme, follows parent styles and applies the selected API and Day/Night configuration. For wallpaper-dependent colors it uses the [default Android palette](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors.xml). Device and manufacturer overrides are not part of the APK.
+
 See the [3.0.5 release notes](docs/release-notes/v3.0.5.md).
 
 ## Version 3.0.4

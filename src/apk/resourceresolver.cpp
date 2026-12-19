@@ -34,9 +34,11 @@ ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringLis
 
 QList<ResourceResolver::Candidate> ResourceResolver::candidates(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    logUnsupportedRef(ref, "resolve resource");
+    if (!ref.isAttribute() && !ref.isValid() && !ref.original().startsWith('#')
+            && !(ref.isFramework() && ref.type() == "color")) logUnsupportedRef(ref, "resolve resource");
     QList<Candidate> result = fileCandidates(ref);
     ResourceRef resolved = resolveAlias(ref, preferredType);
+    if (!resolved.original().isEmpty() && !resolved.isValid()) return {};
     if (resolved.isValid()) {
         const QList<Candidate> aliasFiles = fileCandidates(resolved);
         if (configuration.isPreview()) return aliasFiles;
@@ -97,6 +99,10 @@ QList<ResourceResolver::Candidate> ResourceResolver::bitmapCandidatesByName(cons
 
 ResourceResolver::Value ResourceResolver::resolveBest(const ResourceRef &ref, Icon::Type preferredType) const
 {
+    if (ref.type() == "color" || ref.isAttribute()) {
+        const auto color = resolveColor(ref, preferredType);
+        if (color.found) return color;
+    }
     const auto file = resolveFile(ref, preferredType, FileKind::Drawable);
     return file.found ? file : resolveColor(ref, preferredType);
 }
@@ -158,47 +164,34 @@ ResourceResolver::Value ResourceResolver::resolveFile(const ResourceRef &ref, Ic
     return value;
 }
 
-ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref, Icon::Type preferredType) const
+ResourceResolver::Value ResourceResolver::colorValue(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    ResourceRef resolved = resolveAlias(ref, preferredType);
-    if (!resolved.isValid()) {
-        resolved = ref;
+    const auto matches = colorCandidates(ref);
+    if (matches.isEmpty()) return {};
+    const auto selected = std::min_element(matches.cbegin(), matches.cend(), [&](const ColorCandidate &a, const ColorCandidate &b) {
+        const int aScore = valueScore(a.qualifiers, preferredType);
+        const int bScore = valueScore(b.qualifiers, preferredType);
+        return aScore == bScore ? a.filePath < b.filePath : aScore < bScore;
+    });
+    if (configuration.isPreview()) {
+        for (const auto &file : fileCandidates(ref))
+            if (file.isXml && score(file, preferredType) < valueScore(selected->qualifiers, preferredType)) return {};
     }
-
-    QList<ColorCandidate> matches = colorCandidates(resolved);
-    if (!matches.isEmpty()) {
-        std::sort(matches.begin(), matches.end(), [=](const ColorCandidate &a, const ColorCandidate &b) {
-            const int scoreA = valueScore(a.qualifiers, preferredType);
-            const int scoreB = valueScore(b.qualifiers, preferredType);
-            if (scoreA != scoreB) {
-                return scoreA < scoreB;
-            }
-            return a.filePath < b.filePath;
-        });
-        Value value;
-        value.found = true;
-        value.color = matches.first().color;
-        trackResource(matches.first().filePath);
-        QStringList candidateFiles;
-        foreach (const ColorCandidate &candidate, matches) {
-            candidateFiles << candidate.filePath;
-        }
-        logValueResolution(resolved, "color", candidateFiles, matches.first().filePath);
-        return value;
-    }
-    return Value();
+    Value value;
+    value.found = true;
+    value.color = selected->color;
+    trackResource(selected->filePath);
+    QStringList candidateFiles;
+    for (const auto &candidate : matches) candidateFiles << candidate.filePath;
+    logValueResolution(ref, "color", candidateFiles, selected->filePath);
+    return value;
 }
 
-ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type preferredType, int depth) const
+QString ResourceResolver::bestAlias(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    logUnsupportedRef(ref, "resolve alias");
-    if (!ref.isValid() || depth > 8) {
-        return ResourceRef();
-    }
-
     QList<AliasCandidate> matches = aliasCandidates(ref);
     if (matches.isEmpty()) {
-        return ResourceRef();
+        return {};
     }
 
     std::sort(matches.begin(), matches.end(), [=](const AliasCandidate &a, const AliasCandidate &b) {
@@ -210,7 +203,12 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
         return a.filePath < b.filePath;
     });
     // An alias and a literal value/file can be different configurations of the same id.
-    if (configuration.isPreview()) {
+    if (ref.type() == "style") {
+        loadStyles();
+        const int best = valueScore(matches.first().qualifiers, preferredType);
+        for (const auto &style : styles.value(ref.name()))
+            if (valueScore(style.qualifiers, preferredType) <= best) return {};
+    } else if (configuration.isPreview() || ref.type() == "color") {
         const int best = valueScore(matches.first().qualifiers, preferredType);
         for (const auto &color : colorCandidates(ref))
             if (valueScore(color.qualifiers, preferredType) <= best) return {};
@@ -229,9 +227,7 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
                                                                                   matches.first().value));
 
     trackResource(matches.first().filePath);
-    ResourceRef alias(matches.first().value);
-    ResourceRef next = resolveAlias(alias, preferredType, depth + 1);
-    return next.isValid() ? next : alias;
+    return matches.first().value;
 }
 
 bool ResourceResolver::isBitmapExtension(const QString &extension)
@@ -334,6 +330,9 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
         const bool item = tag == QLatin1String("item");
         const auto attributes = xml.attributes();
         const auto type = item ? attributes.value("type") : tag;
+        // Most APKs need no theme lookup. Defer indexing the style bodies until first use.
+        if (tag == QLatin1String("style") && (styleFiles.isEmpty() || styleFiles.last() != filePath))
+            styleFiles.append(filePath);
         if (tag == QLatin1String("array") && (qualifiers.isEmpty() || configuration.isPreview())
                 && filePath.startsWith(contentsPath + "/res/")) {
             const auto name = attributes.value("name").toString();
@@ -363,13 +362,13 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
         }
         const QString name = attributes.value("name").toString();
         const QString key = type.toString() + "/" + name;
-        const bool colorEntry = type == QLatin1String("color");
+        const bool colorEntry = type == QLatin1String("color") || type == QLatin1String("drawable");
         const QString text = xml.readElementText(QXmlStreamReader::IncludeChildElements).trimmed();
         if (name.isEmpty()) continue;
-        if (text.startsWith('@')) {
+        if (text.startsWith('@') || text.startsWith('?')) {
             aliases[key].append({text, qualifiers, filePath});
         } else if (colorEntry) {
-            const QColor color(text);
+            const QColor color = literalColor(text);
             if (color.isValid()) colors[key].append({color, qualifiers, filePath});
         }
     }
@@ -613,7 +612,7 @@ void ResourceResolver::logUnsupportedRef(const ResourceRef &ref, const QString &
     if (ref.original().isEmpty() || ref.isValid()) {
         return;
     }
-    const QString key = context + "|" + ref.original();
+    const QString key = context + "|" + (ref.isAttribute() ? theme : QString()) + "|" + ref.original();
     if (loggedUnsupportedRefs.contains(key)) {
         return;
     }
@@ -623,7 +622,7 @@ void ResourceResolver::logUnsupportedRef(const ResourceRef &ref, const QString &
     } else if (ref.isFramework()) {
         qDebug().noquote() << "Unsupported Android framework resource while trying to" << context + ":" << ref.original();
     } else if (ref.isAttribute()) {
-        qDebug().noquote() << "Unsupported theme attribute resource while trying to" << context + ":" << ref.original();
+        qDebug().noquote() << "Unresolved theme attribute in" << theme << ":" << ref.original();
     } else {
         qDebug().noquote() << "Unsupported resource reference while trying to" << context + ":" << ref.original();
     }

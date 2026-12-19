@@ -221,6 +221,7 @@ void Apk::File::Preparation::read(bool includeDisabled)
     disabledLaunchers = manifest->getLauncherIconEntries(true, separateRefs);
     foreach (const Manifest::IconEntry &entry, launcherIconEntries) {
         if (interrupted()) return;
+        resources->setTheme(entry.theme);
         auto icons = loadXmlIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry));
         if (configuration.isPreview() && icons.isEmpty()) bitmapActivities.append(entry);
         for (auto &item : icons) {
@@ -231,6 +232,7 @@ void Apk::File::Preparation::read(bool includeDisabled)
         }
         previews.append(icons);
     }
+    resources->setTheme(manifest->applicationTheme());
     const auto appIcons = loadXmlIcons(resolver, ResourceRef(appIconAttribute), Icon::ScopeApplication, Icon::EntryApplicationIcon);
     previews.append(appIcons);
 
@@ -257,8 +259,11 @@ void Apk::File::Preparation::read(bool includeDisabled)
         if (!appAdaptiveRoundIcon && distinctRoundIcon)
             append(appRoundIconAttribute, Icon::ScopeApplication, Icon::EntryApplicationRoundIcon);
         append(appBannerAttribute, Icon::ScopeApplication, Icon::EntryApplicationIcon, true);
-        for (const auto &entry : std::as_const(bitmapActivities))
+        for (const auto &entry : std::as_const(bitmapActivities)) {
+            resources->setTheme(entry.theme);
             append(entry.value, Icon::ScopeActivity, entryRoleFor(entry));
+        }
+        resources->setTheme(manifest->applicationTheme());
         for (const auto &banner : std::as_const(activityBanners))
             append(banner, Icon::ScopeActivity, Icon::EntryApplicationIcon, true);
     } else {
@@ -529,6 +534,7 @@ void Apk::File::Preparation::readDisabled()
     const auto &resolver = *index;
     for (const auto &entry : std::as_const(disabledLaunchers)) {
         if (interrupted()) return;
+        index->setTheme(entry.theme);
         const ResourceRef ref(entry.value);
         if (!ref.isValid()) continue;
         const Icon::EntryRole role = entryRoleFor(entry);
@@ -693,8 +699,8 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
                 descriptor.fullForegroundPath = dir + names.first + ".png";
                 descriptor.fullBackgroundPath = dir + names.second + ".png";
             }
-            // Disabled launchers may share their foreground with another launcher.
-            if (!calendar && scope != Icon::ScopeDisabledLauncher && !descriptor.foregroundPath.isEmpty()
+            // Disabled launchers and theme attributes may refer to shared artwork.
+            if (!calendar && scope != Icon::ScopeDisabledLauncher && !descriptor.themedForeground && !descriptor.foregroundPath.isEmpty()
                     && !legacyPaths.contains(descriptor.foregroundPath)) {
                 if (isBaseResourcePath(descriptor.foregroundPath)) {
                     saveTargets.append(descriptor.foregroundPath);

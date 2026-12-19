@@ -39,6 +39,7 @@ struct AdaptiveIconDescriptor {
     QString detachedXmlPath;
     QString foregroundRef;
     QString foregroundPath;
+    bool themedForeground = false;
     QString backgroundRef;
     QString backgroundPath;
     QColor backgroundColor;

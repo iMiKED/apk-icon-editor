@@ -19,6 +19,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/resourceref.cpp \
            $$PWD/resourcearsc.cpp \
            $$PWD/resourceresolver.cpp \
+           $$PWD/resourcecolors.cpp \
            $$PWD/device.cpp \
            $$PWD/devicemodel.cpp \
            $$PWD/titlenode.cpp \

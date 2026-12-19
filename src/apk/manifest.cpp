@@ -1,5 +1,6 @@
 #include "manifest.h"
 #include <QTextStream>
+#include <QHash>
 #include <QSet>
 #include <QSaveFile>
 #include <QDebug>
@@ -128,6 +129,7 @@ void Manifest::parseApplication()
 {
     const QDomElement app = xml.firstChildElement("manifest").firstChildElement("application");
     applicationLabel = attributeByName(app, "android:label");
+    theme = attributeValue(app, "android:theme");
     applicationIcon = attributeByName(app, "android:icon");
     applicationRoundIcon = attributeByName(app, "android:roundIcon");
     applicationBanner = attributeByName(app, "android:banner");
@@ -153,13 +155,23 @@ void Manifest::parseApplication()
     }
     const QStringList calendarKeys { package + ".dynamic_icons", package + ".dynamic_icons_nexus_round" };
     calendarArrays = { QString(), QString() };
+    QHash<QString, QString> activityThemes;
+    const auto fullName = [&](const QString &name) {
+        if (name.startsWith('.')) return package + name;
+        if (!name.isEmpty() && !name.contains('.')) return package + '.' + name;
+        return name;
+    };
     for (auto node = app.firstChildElement(); !node.isNull(); node = node.nextSiblingElement()) {
         const bool alias = node.tagName() == "activity-alias";
+        if (node.tagName() == "activity")
+            activityThemes.insert(fullName(attributeValue(node, "android:name")), attributeValue(node, "android:theme", theme));
         if ((!alias && node.tagName() != "activity") || findIntentByCategory(node, "LAUNCHER").isNull()) continue;
 
         IconEntry entry;
         entry.alias = alias;
         entry.component = attributeValue(node, "android:name");
+        const auto activity = alias ? attributeValue(node, "android:targetActivity") : entry.component;
+        entry.theme = activityThemes.value(fullName(activity), theme);
         const QString enabled = attributeValue(node, "android:enabled").trimmed();
         entry.disabled = enabled == "0" || enabled.compare("false", Qt::CaseInsensitive) == 0;
         if (!entry.disabled && !package.isEmpty()) {
