@@ -737,6 +737,10 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Abbrechen</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Alle Ressourcen</translation>
     </message>

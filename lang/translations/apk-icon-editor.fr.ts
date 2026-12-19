@@ -737,6 +737,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Annuler</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Toutes les ressources</translation>
     </message>

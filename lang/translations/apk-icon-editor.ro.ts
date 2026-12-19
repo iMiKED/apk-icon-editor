@@ -737,6 +737,10 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Anulare</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Toate resursele</translation>
     </message>

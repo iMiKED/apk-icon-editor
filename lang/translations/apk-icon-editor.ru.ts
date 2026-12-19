@@ -737,6 +737,10 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Отмена</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Все ресурсы</translation>
     </message>

@@ -737,6 +737,10 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Mégse</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Minden erőforrás</translation>
     </message>

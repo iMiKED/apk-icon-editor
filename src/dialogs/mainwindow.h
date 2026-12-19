@@ -253,7 +253,7 @@ private:
     QStackedWidget *iconsStack;
     QLabel *iconsLoadingLabel;
     BusyIndicator *iconsLoadingIndicator;
-    QDialogButtonBox *previewCancel;
+    QPushButton *previewCancel;
     QTimer *previewDelay;
     QTableView *tableManifest;
     QTableView *tableTitles;

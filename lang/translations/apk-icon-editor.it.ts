@@ -737,6 +737,10 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Annulla</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Tutte le risorse</translation>
     </message>

@@ -1536,8 +1536,7 @@ void MainWindow::init_gui()
     iconsLoadingLabel->setAlignment(Qt::AlignCenter);
     layoutIconsLoading->addWidget(iconsLoadingIndicator, 0, Qt::AlignHCenter);
     layoutIconsLoading->addWidget(iconsLoadingLabel);
-    previewCancel = new QDialogButtonBox(QDialogButtonBox::Cancel, iconsLoading);
-    previewCancel->button(QDialogButtonBox::Cancel)->setShortcut(QKeySequence(Qt::Key_Escape));
+    previewCancel = new QPushButton(iconsLoading);
     previewCancel->hide();
     layoutIconsLoading->addWidget(previewCancel, 0, Qt::AlignHCenter);
     layoutIconsLoading->addStretch();
@@ -1550,7 +1549,7 @@ void MainWindow::init_gui()
     connect(previewDelay, &QTimer::timeout, this, [this, iconsLoading]() {
         iconsStack->setCurrentWidget(iconsLoading);
     });
-    connect(previewCancel, &QDialogButtonBox::rejected, this, &MainWindow::cancelResourcePreview);
+    connect(previewCancel, &QPushButton::clicked, this, &MainWindow::cancelResourcePreview);
 
     actAddIconLdpi = new QAction(this);
     actAddIconMdpi = new QAction(this);
@@ -2009,6 +2008,8 @@ void MainWindow::setLanguage(QString lang)
     resourceReset->setAccessibleName(resourceReset->toolTip());
     updateResourceControls();
     iconsLoadingLabel->setText(tr("Building icon list..."));
+    previewCancel->setText(tr("Cancel"));
+    previewCancel->setShortcut(QKeySequence(Qt::Key_Escape));
     btnApplyAppName->setText(tr("Apply to All"));
     checkDropbox->setText(tr("Upload to %1").arg(dropbox->getTitle()));
     checkGDrive->setText(tr("Upload to %1").arg(gdrive->getTitle()));

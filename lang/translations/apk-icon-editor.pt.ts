@@ -737,6 +737,10 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Cancelar</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Todos os recursos</translation>
     </message>

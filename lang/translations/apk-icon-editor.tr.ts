@@ -737,6 +737,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>İptal</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Tüm kaynaklar</translation>
     </message>

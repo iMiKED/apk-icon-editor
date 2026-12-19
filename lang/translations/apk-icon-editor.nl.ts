@@ -737,6 +737,10 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Cancel</source>
+      <translation>Annuleren</translation>
+    </message>
+    <message>
       <source>All resources</source>
       <translation>Alle bronnen</translation>
     </message>
