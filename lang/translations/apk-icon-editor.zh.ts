@@ -737,6 +737,30 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>编辑器</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>日间</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>夜间</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>返回编辑</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>资源预览（只读）</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>没有与此配置匹配的图标。</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>当前日期</translation>
     </message>

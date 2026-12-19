@@ -737,6 +737,30 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Editor</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Dag</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Nacht</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Terug naar bewerken</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Bronvoorbeeld (alleen-lezen)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Geen pictogrammen voor deze configuratie.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Huidige datum</translation>
     </message>

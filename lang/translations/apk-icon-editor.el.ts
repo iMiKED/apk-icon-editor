@@ -737,6 +737,30 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Επεξεργασία</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Ημέρα</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Νύχτα</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Επιστροφή στην επεξεργασία</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Προεπισκόπηση πόρων (μόνο για ανάγνωση)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Δεν υπάρχουν εικονίδια για αυτήν τη διαμόρφωση.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Τρέχουσα ημερομηνία</translation>
     </message>

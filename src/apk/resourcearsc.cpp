@@ -237,6 +237,8 @@ QStringList parseConfigQualifiers(const QByteArray &data, int offset)
         const quint8 uiMode = quint8(data.at(offset + 29));
         if ((uiMode & 0x30) == 0x20) {
             qualifiers << "night";
+        } else if ((uiMode & 0x30) == 0x10) {
+            qualifiers << "notnight";
         }
     }
     return qualifiers;

@@ -17,8 +17,9 @@ static QString keyForRef(const ResourceRef &ref)
 }
 
 ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths,
-                                   const QString &labelKey, Qt::LayoutDirection direction)
-    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))), direction(direction)
+                                   const QString &labelKey, Qt::LayoutDirection direction, ResourceConfiguration configuration)
+    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))), direction(direction),
+      configuration(configuration)
 {
     contentsPaths << this->contentsPath;
     foreach (const QString &path, extraContentsPaths) {
@@ -38,6 +39,7 @@ QList<ResourceResolver::Candidate> ResourceResolver::candidates(const ResourceRe
     ResourceRef resolved = resolveAlias(ref, preferredType);
     if (resolved.isValid()) {
         const QList<Candidate> aliasFiles = fileCandidates(resolved);
+        if (configuration.isPreview()) return aliasFiles;
         foreach (const Candidate &candidate, aliasFiles) {
             bool exists = false;
             foreach (const Candidate &existing, result) {
@@ -97,6 +99,24 @@ ResourceResolver::Value ResourceResolver::resolveBest(const ResourceRef &ref, Ic
 {
     const auto file = resolveFile(ref, preferredType, FileKind::Drawable);
     return file.found ? file : resolveColor(ref, preferredType);
+}
+
+QList<ResourceResolver::Candidate> ResourceResolver::bitmapVariants(const ResourceRef &ref) const
+{
+    auto files = candidates(ref);
+    files.removeIf([](const Candidate &file) { return !file.isBitmap; });
+    if (!configuration.isPreview()) return files;
+
+    // Keep distinct legacy densities, not every API and night variant of each.
+    QMap<Icon::Type, Candidate> selected;
+    for (const auto &file : std::as_const(files)) {
+        const auto density = file.type == Icon::Unknown ? Icon::Mdpi : file.type;
+        const auto previous = selected.constFind(density);
+        if (previous == selected.cend() || score(file, density) < score(previous.value(), density)
+                || (score(file, density) == score(previous.value(), density) && file.filePath < previous->filePath))
+            selected.insert(density, file);
+    }
+    return selected.values();
 }
 
 ResourceResolver::Value ResourceResolver::resolveXml(const ResourceRef &ref, Icon::Type preferredType) const
@@ -189,6 +209,14 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
         }
         return a.filePath < b.filePath;
     });
+    // An alias and a literal value/file can be different configurations of the same id.
+    if (configuration.isPreview()) {
+        const int best = valueScore(matches.first().qualifiers, preferredType);
+        for (const auto &color : colorCandidates(ref))
+            if (valueScore(color.qualifiers, preferredType) <= best) return {};
+        for (const auto &file : fileCandidates(ref))
+            if (score(file, preferredType) <= best) return {};
+    }
     QStringList candidateFiles;
     foreach (const AliasCandidate &candidate, matches) {
         candidateFiles << QString("%1 [%2] score=%3 -> %4").arg(candidate.filePath,
@@ -299,15 +327,23 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
     QXmlStreamReader xml(&file);
     if (!xml.readNextStartElement() || xml.name() != QLatin1String("resources")) return;
     const QStringList qualifiers = QFileInfo(filePath).dir().dirName().split('-').mid(1);
+    if (!compatible(qualifiers)) return;
     while (xml.readNextStartElement()) {
         if (QThread::currentThread()->isInterruptionRequested()) return;
         const auto tag = xml.name();
         const bool item = tag == QLatin1String("item");
         const auto attributes = xml.attributes();
         const auto type = item ? attributes.value("type") : tag;
-        if (tag == QLatin1String("array") && qualifiers.isEmpty() && filePath.startsWith(contentsPath + "/res/")) {
+        if (tag == QLatin1String("array") && (qualifiers.isEmpty() || configuration.isPreview())
+                && filePath.startsWith(contentsPath + "/res/")) {
             const auto name = attributes.value("name").toString();
-            arrayFiles.insert(name, arrayFiles.contains(name) ? QString() : filePath);
+            const int rank = valueScore(qualifiers);
+            if (!arrayScores.contains(name) || rank < arrayScores.value(name)) {
+                arrayScores.insert(name, rank);
+                arrayFiles.insert(name, filePath);
+            } else if (rank == arrayScores.value(name)) {
+                arrayFiles.insert(name, QString());
+            }
         }
         if (tag == QLatin1String("drawable") || attributes.value("type") == QLatin1String("drawable")) {
             const QString name = attributes.value("name").toString();
@@ -349,6 +385,7 @@ void ResourceResolver::loadResourceTableAliases()
             AliasCandidate alias;
             alias.value = tableAlias.value;
             alias.qualifiers = tableAlias.qualifiers;
+            if (!compatible(alias.qualifiers)) continue;
             alias.filePath = tablePath;
             aliases[tableAlias.key].append(alias);
         }
@@ -356,6 +393,7 @@ void ResourceResolver::loadResourceTableAliases()
             ColorCandidate color;
             color.color = tableColor.color;
             color.qualifiers = tableColor.qualifiers;
+            if (!compatible(color.qualifiers)) continue;
             color.filePath = tablePath;
             colors[tableColor.key].append(color);
         }
@@ -422,6 +460,19 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
                 || (!candidate.isXml && QImageReader(path).canRead());
         result.append(candidate);
     }
+    if (configuration.isPreview()) {
+        result.removeIf([this](const Candidate &file) {
+            if (!compatible(file.qualifiers)) return true;
+            // Some high-minSdk APKs omit the v26 qualifier entirely.
+            return configuration.api < 26 && file.isXml && xmlRoot(file.filePath).tagName() == "adaptive-icon";
+        });
+        // Select the mode before separating XML from bitmaps. Otherwise a generic
+        // XML can hide a night-only PNG (or a generic PNG can leak into Day).
+        const auto mode = configuration.night ? QStringLiteral("night") : QStringLiteral("notnight");
+        const auto explicitMode = [&](const Candidate &file) { return file.qualifiers.contains(mode); };
+        if (std::any_of(result.cbegin(), result.cend(), explicitMode))
+            result.removeIf([&](const Candidate &file) { return !explicitMode(file); });
+    }
     fileCache.insert(key, result);
     return result;
 }
@@ -429,14 +480,37 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
 int ResourceResolver::score(const Candidate &candidate, Icon::Type preferredType) const
 {
     const int density = valueScore(candidate.qualifiers, preferredType);
+    if (configuration.isPreview()) return density;
     // Keep the existing v26 preference between otherwise equivalent XML variants.
     return density + (candidate.isXml && !candidate.qualifiers.contains("v26") ? 1 : 0);
+}
+
+static int requiredApi(const QStringList &qualifiers)
+{
+    for (const QString &q : qualifiers) {
+        if (q.startsWith('v') && q.size() > 1 && q.at(1).isDigit())
+            return QStringView(q).mid(1).toInt();
+    }
+    return 0;
+}
+
+bool ResourceResolver::compatible(const QStringList &qualifiers) const
+{
+    return !configuration.isPreview() || (requiredApi(qualifiers) <= configuration.api
+            && !qualifiers.contains(configuration.night ? "notnight" : "night"));
 }
 
 int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type preferredType) const
 {
     const int penalty = qualifierPenalty(qualifiers);
-    if (qualifiers.contains("anydpi")) return penalty;
+    // Lower wins. Mode precedes density, then the newest compatible API breaks ties.
+    const auto rank = [&](int density) {
+        if (!configuration.isPreview()) return penalty + density;
+        const int mode = qualifiers.contains(configuration.night ? "night" : "notnight") ? 0 : 400;
+        return (penalty + mode + density) * (ResourceConfiguration::highestApi + 1)
+                + configuration.api - requiredApi(qualifiers);
+    };
+    if (qualifiers.contains("anydpi")) return rank(0);
 
     // Android prefers downscaling to upscaling. Unqualified assets act as mdpi;
     // nodpi (0xffff) follows the highest concrete density in this comparison.
@@ -446,20 +520,20 @@ int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type prefe
     const int actual = qualifiers.contains("nodpi") ? highest + 1
                      : rankForType(type == Icon::Unknown ? Icon::Mdpi : type);
     const int order = actual >= requested ? actual - requested : highest + 1 + requested - actual;
-    return penalty + 20 * (1 + order) + (type == Icon::Unknown ? 1 : 0);
+    return rank(20 * (1 + order) + (type == Icon::Unknown ? 1 : 0));
 }
 
 int ResourceResolver::qualifierPenalty(const QStringList &qualifiers) const
 {
     int penalty = 0;
     foreach (const QString &qualifier, qualifiers) {
-        if (qualifier == "night") {
+        if (!configuration.isPreview() && qualifier == "night") {
             penalty += 1000;
         } else if (qualifier.startsWith("mcc") || qualifier.startsWith("mnc")) {
             penalty += 600;
         } else if (qualifier.length() == 2 || qualifier.startsWith("b+")) {
             penalty += 500;
-        } else if (qualifier.startsWith('v')) {
+        } else if (!configuration.isPreview() && qualifier.startsWith('v')) {
             bool ok = false;
             const int api = qualifier.mid(1).toInt(&ok);
             if (ok && api > 0) {

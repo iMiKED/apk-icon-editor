@@ -737,6 +737,30 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Editor</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Giorno</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Notte</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Torna alla modifica</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Anteprima delle risorse (sola lettura)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Nessuna icona corrisponde a questa configurazione.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Data odierna</translation>
     </message>

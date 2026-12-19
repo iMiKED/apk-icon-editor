@@ -4,6 +4,7 @@
 ## 3.0.5
 * Select icon resources by Android density, including tvdpi (213 dpi), anydpi and nodpi. Show tvdpi between mdpi and hdpi.
 * Resolve XML icons and their layers separately for each preview size. Export the selected artwork and replace or revert all sizes together without merging different XML designs.
+* Preview and export icon resources for Android API 21-37 in Day or Night mode, independently of the editor theme. Return to editing without losing unsaved changes.
 
 
 ## 3.0.4

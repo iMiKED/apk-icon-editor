@@ -737,6 +737,30 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Editor</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Zi</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Noapte</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Înapoi la editare</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Previzualizarea resurselor (doar în citire)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Nu există pictograme pentru această configurație.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Data curentă</translation>
     </message>

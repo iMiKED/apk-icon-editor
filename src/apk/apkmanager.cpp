@@ -14,6 +14,7 @@ ApkManager::ApkManager(QObject *parent) : QObject(parent)
     connect(unpacker, SIGNAL(unpacked(Apk::File*)), this, SLOT(catchApk(Apk::File*)));
     connect(unpacker, &Apk::Unpacker::unpacked, this, &ApkManager::unpacked);
     connect(unpacker, &Apk::Unpacker::disabledLoaded, this, &ApkManager::disabledLoaded);
+    connect(unpacker, &Apk::Unpacker::previewReady, this, &ApkManager::previewReady);
 
     packer = new Apk::Packer(this);
     connect(packer, SIGNAL(error(QString, QString)), this, SLOT(catchError(QString, QString)));
@@ -32,6 +33,11 @@ void ApkManager::unpack(QString filename, QString temp, QString apktool, bool sm
                      apktool,
                      QDir::cleanPath(tempPath + "/framework"),
                      smali, disabled);
+}
+
+void ApkManager::preview(ResourceConfiguration configuration, bool disabled)
+{
+    if (apk) unpacker->preview(apk, configuration, disabled);
 }
 
 void ApkManager::loadDisabled()

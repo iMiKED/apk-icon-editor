@@ -1470,6 +1470,28 @@ void MainWindow::init_gui()
     layoutDevices->addWidget(devicesLabel);
     layoutDevices->addWidget(devices);
 
+    auto *layoutResources = new QHBoxLayout;
+    auto *apiLabel = new QLabel("Android API:", tabIcons);
+    resourceApi = new IconSizePresetComboBox(tabIcons);
+    resourceApi->setObjectName("resourceApi");
+    resourceApi->addItem(QString(), 0);
+    for (int api = ResourceConfiguration::highestApi; api >= 21; --api)
+        resourceApi->addItem(QString::number(api), api);
+    apiLabel->setBuddy(resourceApi);
+    resourceMode = new IconSizePresetComboBox(tabIcons);
+    resourceMode->setObjectName("resourceMode");
+    resourceMode->addItems({QString(), QString()});
+    resourceReset = new QToolButton(tabIcons);
+    resourceReset->setObjectName("resourceReset");
+    resourceReset->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
+    resourceReset->setAutoRaise(true);
+    resourceStatus = new QLabel(tabIcons);
+    resourceStatus->setWordWrap(true);
+    layoutResources->addWidget(apiLabel);
+    layoutResources->addWidget(resourceApi, 1);
+    layoutResources->addWidget(resourceMode, 1);
+    layoutResources->addWidget(resourceReset);
+
     listIcons = new QTreeView(this);
     listIcons->setHeaderHidden(true);
     listIcons->setIndentation(16);
@@ -1585,6 +1607,8 @@ void MainWindow::init_gui()
     layoutIconsButtons->setSpacing(2);
 
     layoutIcons->addLayout(layoutDevices);
+    layoutIcons->addLayout(layoutResources);
+    layoutIcons->addWidget(resourceStatus);
     layoutIcons->addWidget(liveControls);
     layoutIcons->addWidget(iconsStack);
     layoutIcons->addLayout(layoutIconsButtons);
@@ -1724,6 +1748,9 @@ void MainWindow::init_slots()
     connect(actIconClone, SIGNAL(triggered()), this, SLOT(cloneIcons()));
     connect(actIconBackground, SIGNAL(triggered()), this, SLOT(setPreviewColor()));
     connect(actViewActivities, &QAction::toggled, iconsProxy, &IconsProxy::setShowActivities);
+    connect(resourceApi, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
+    connect(resourceMode, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
+    connect(resourceReset, &QToolButton::clicked, this, &MainWindow::resetResourcePreview);
     connect(actViewDisabledLaunchers, &QAction::toggled, this, [this](bool show) {
         const QPersistentModelIndex current = iconsProxy->mapToSource(listIcons->currentIndex());
         if (show && apk && apk->hasPendingDisabledLaunchers()) {
@@ -1807,11 +1834,13 @@ void MainWindow::init_slots()
     });
     connect(apkManager, SIGNAL(error(QString, QString, QString)), this, SLOT(error(QString, QString, QString)));
     connect(apkManager, &ApkManager::disabledLoaded, this, [this]() { finishDisabledLoad(true); });
+    connect(apkManager, &ApkManager::previewReady, this, &MainWindow::finishResourcePreview);
     connect(apkManager, &ApkManager::packed, this, &MainWindow::apk_packed);
     connect(apkManager, SIGNAL(unpacked(Apk::File*)), this, SLOT(apk_unpacked(Apk::File*)));
     connect(loadingDialog, SIGNAL(rejected()), apkManager, SLOT(cancel()));
     connect(loadingDialog, &QDialog::rejected, this, [this]() {
         if (loadingDisabled) finishDisabledLoad(false);
+        else if (loadingPreview) finishResourcePreview();
         else if (!apk) apk_close();
     });
     connect(toolDialog, &ToolDialog::accepted, [=]() { checkReqs(); });
@@ -1955,6 +1984,12 @@ void MainWindow::setLanguage(QString lang)
     tabs->setTabText(1, tr("Translations"));
     tabs->setTabText(2, tr("Properties")); // tr("Details")
     devicesLabel->setText(tr("Icon size preset:"));
+    resourceApi->setItemText(0, tr("Editor"));
+    resourceMode->setItemText(0, tr("Day"));
+    resourceMode->setItemText(1, tr("Night"));
+    resourceReset->setToolTip(tr("Return to editing"));
+    resourceReset->setAccessibleName(resourceReset->toolTip());
+    updateResourceControls();
     iconsLoadingLabel->setText(tr("Building icon list..."));
     btnApplyAppName->setText(tr("Apply to All"));
     checkDropbox->setText(tr("Upload to %1").arg(dropbox->getTitle()));
@@ -2165,6 +2200,7 @@ void MainWindow::recent_clear()
 
 void MainWindow::cloneIcons()
 {
+    if (resourcePreview) return;
     Icon *newIcon = drawArea->getIcon();
     if (newIcon) {
         if (QMessageBox::question(this, NULL, tr("Apply the current icon to all sizes?")) == QMessageBox::Yes) {
@@ -2291,12 +2327,96 @@ void MainWindow::setIconsLoading(bool loading)
 {
     iconsStack->setCurrentWidget(loading ? iconsStack->widget(1) : listIcons);
     devices->setEnabled(!loading);
-    actViewDisabledLaunchers->setEnabled(!loading);
+    resourceApi->setEnabled(!loading);
+    resourceMode->setEnabled(!loading && resourcePreview);
+    resourceReset->setEnabled(!loading && resourcePreview);
+    actViewDisabledLaunchers->setEnabled(!loading && !resourcePreview);
+    const bool editable = apk && !loading && !resourcePreview;
+    actApkSave->setEnabled(editable);
+    btnPack->setEnabled(editable);
+    menuIconAdd->setEnabled(editable);
+    btnAddIcon->setEnabled(editable);
     if (loading) {
-        menuIconAdd->setEnabled(false);
-        btnAddIcon->setEnabled(false);
         setCurrentIcon(QModelIndex());
     }
+}
+
+void MainWindow::updateResourceControls()
+{
+    resourceApi->setCurrentIndex(resourceApi->findData(resourceConfiguration.api));
+    resourceMode->setCurrentIndex(resourceConfiguration.night ? 1 : 0);
+    resourceStatus->setVisible(bool(resourcePreview));
+    resourceStatus->setText(resourcePreview && !iconsProxy->rowCount()
+                            ? tr("No icons match this configuration.") : tr("Resource preview (read-only)"));
+}
+
+void MainWindow::requestResourcePreview()
+{
+    if (!apk || loadingPreview || loadingDisabled) return;
+    const int api = resourceApi->currentData().toInt();
+    if (!api) {
+        resetResourcePreview();
+        return;
+    }
+    const bool night = resourceMode->currentIndex() == 1;
+    if (api == resourceConfiguration.api && night == resourceConfiguration.night) return;
+    qDebug() << "Previewing APK resources: API" << api << (night ? "night" : "notnight");
+    loadingPreview = true;
+    setIconsLoading(true);
+    loadingDialog->setProgress(0, tr("Building icon list..."));
+    apkManager->preview({api, night}, actViewDisabledLaunchers->isChecked());
+}
+
+void MainWindow::finishResourcePreview(Apk::File::Prepared data)
+{
+    if (!loadingPreview || !apk) return;
+    loadingPreview = false;
+    if (data) {
+        const auto current = iconsProxy->mapToSource(listIcons->currentIndex());
+        if (!resourcePreview) editorSelection = current;
+        const auto *selected = static_cast<Icon *>(current.internalPointer());
+        auto next = Apk::File::previewIcons(data);
+        resourceConfiguration = {resourceApi->currentData().toInt(), resourceMode->currentIndex() == 1};
+        // Keep the old source alive until the tree and drawing area have detached.
+        resourcePreview.swap(next);
+        iconsProxy->setSourceModel(resourcePreview.get());
+        // A pre-26 bitmap has no adaptive family id. Keep its density when
+        // switching to/from the corresponding adaptive launcher.
+        for (int row = 0; selected && row < resourcePreview->rowCount(); ++row) {
+            const auto source = resourcePreview->index(row, 0);
+            const auto *icon = static_cast<Icon *>(source.internalPointer());
+            if (icon->getType() != selected->getType() || icon->getScope() != selected->getScope()
+                    || icon->getEntryRole() != selected->getEntryRole()
+                    || icon->calendarDay().number != selected->calendarDay().number
+                    || icon->getLauncherComponent() != selected->getLauncherComponent()) continue;
+            if (icon->isLegacyIcon() && !selected->isLegacyIcon()) continue;
+            if (!icon->getResourceRef().isEmpty() && !selected->getResourceRef().isEmpty()
+                    && (icon->isLegacyIcon() != selected->isLegacyIcon()
+                        || icon->getResourceRef() != selected->getResourceRef())) continue;
+            const auto match = iconsProxy->mapFromSource(source);
+            if (match.isValid()) listIcons->setCurrentIndex(match);
+            break;
+        }
+        loadingDialog->accept();
+    } else {
+        setCurrentIcon(listIcons->currentIndex());
+    }
+    updateResourceControls();
+    setIconsLoading(false);
+}
+
+void MainWindow::resetResourcePreview()
+{
+    if (!resourcePreview || !apk || loadingPreview) return;
+    setCurrentIcon(QModelIndex());
+    iconsProxy->setSourceModel(&apk->iconsModel);
+    resourcePreview.reset();
+    resourceConfiguration = {};
+    const auto restored = iconsProxy->mapFromSource(editorSelection);
+    editorSelection = QModelIndex();
+    if (restored.isValid()) listIcons->setCurrentIndex(restored);
+    updateResourceControls();
+    setIconsLoading(false);
 }
 
 void MainWindow::finishDisabledLoad(bool completed)
@@ -2310,8 +2430,6 @@ void MainWindow::finishDisabledLoad(bool completed)
         actViewDisabledLaunchers->setChecked(false);
     }
     setIconsLoading(false);
-    menuIconAdd->setEnabled(true);
-    btnAddIcon->setEnabled(true);
     const QModelIndex restored = iconsProxy->mapFromSource(disabledSelection);
     disabledSelection = QModelIndex();
     const QModelIndex index = restored.isValid() ? restored : iconsProxy->defaultIcon();
@@ -2372,13 +2490,9 @@ void MainWindow::apk_unpacked(Apk::File *apk)
     tabIcons->setEnabled(true);
     tabTranslations->setEnabled(true);
     tabProperties->setEnabled(true);
-    actApkSave->setEnabled(true);
     actApkExplore->setEnabled(true);
     actApkClose->setEnabled(true);
     iconActions->setEnabled(true);
-    menuIconAdd->setEnabled(true);
-    btnAddIcon->setEnabled(true);
-    btnPack->setEnabled(true);
 
     loadingDialog->accept();
     setWindowModified(false);
@@ -2386,6 +2500,7 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 
 bool MainWindow::icon_open(QString filename)
 {
+    if (resourcePreview) return false;
     Icon *icon = drawArea->getIcon();
     if (!icon) {
         return false;
@@ -2561,6 +2676,7 @@ bool MainWindow::icon_scale()
 
 bool MainWindow::icon_resize(QSize size)
 {
+    if (resourcePreview) return false;
     Icon *icon = drawArea->getIcon();
     if (!icon) {
         return false;
@@ -2584,6 +2700,7 @@ bool MainWindow::icon_resize(QSize size)
 
 bool MainWindow::icon_revert()
 {
+    if (resourcePreview) return false;
     Icon *icon = drawArea->getIcon();
     if (!icon) {
         return false;
@@ -2636,6 +2753,7 @@ bool MainWindow::setPreviewColor()
 
 void MainWindow::showEffectsDialog()
 {
+    if (resourcePreview) return;
     Icon *icon = drawArea->getIcon();
     if (icon) {
         const auto previous = icon->editState();
@@ -2700,6 +2818,7 @@ bool MainWindow::apk_open(QString filename)
 
 bool MainWindow::apk_save(QString filename)
 {
+    if (resourcePreview || loadingPreview) return false;
     // "Save" dialog:
 
     if (filename.isEmpty()) {
@@ -2767,7 +2886,7 @@ void MainWindow::apk_explore()
 
 void MainWindow::apk_close()
 {
-    if (loadingDisabled) loadingDialog->reject();
+    if (loadingDisabled || loadingPreview) loadingDialog->reject();
     apk = nullptr;
 
     setWindowTitle(QString());
@@ -2775,6 +2894,10 @@ void MainWindow::apk_close()
     setCurrentIcon(QModelIndex());
 
     iconsProxy->setSourceModel(NULL);
+    resourcePreview.reset();
+    editorSelection = QModelIndex();
+    resourceConfiguration = {};
+    updateResourceControls();
     tableManifest->setModel(NULL);
     tableTitles->setModel(NULL);
     apkManager->close();
@@ -2782,12 +2905,9 @@ void MainWindow::apk_close()
     tabIcons->setEnabled(false);
     tabTranslations->setEnabled(false);
     tabProperties->setEnabled(false);
-    actApkSave->setEnabled(false);
     actApkExplore->setEnabled(false);
     actApkClose->setEnabled(false);
     iconActions->setEnabled(false);
-    menuIconAdd->setEnabled(false);
-    btnPack->setEnabled(false);
     setIconsLoading(false);
 }
 
@@ -2960,6 +3080,7 @@ void MainWindow::error(QString title, QString text, QString details)
 
 void MainWindow::removeIcon()
 {
+    if (resourcePreview) return;
     Icon *icon = drawArea->getIcon();
     if (icon && QMessageBox::question(this, QString(), tr("Are you sure you want to delete this icon?")) == QMessageBox::Yes) {
         apk->removeIcon(icon);
@@ -3334,6 +3455,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 MainWindow::~MainWindow()
 {
+    if (resourcePreview) {
+        setCurrentIcon(QModelIndex());
+        iconsProxy->setSourceModel(nullptr);
+    }
     qDebug() << "Exiting...";
     delete recent;
     qInstallMessageHandler(0);

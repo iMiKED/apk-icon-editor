@@ -737,6 +737,30 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Éditeur</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Jour</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Nuit</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Revenir à l’édition</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Aperçu des ressources (lecture seule)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Aucune icône ne correspond à cette configuration.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Date du jour</translation>
     </message>

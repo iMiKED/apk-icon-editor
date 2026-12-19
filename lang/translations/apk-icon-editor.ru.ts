@@ -737,6 +737,30 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Редактор</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>День</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Ночь</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Вернуться к редактированию</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Предпросмотр ресурсов (только чтение)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Для этой конфигурации нет иконок.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Текущая дата</translation>
     </message>

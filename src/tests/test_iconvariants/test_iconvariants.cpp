@@ -108,6 +108,102 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void resourceConfigurations()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto layer = ResourceRef("@drawable/badge");
+        const auto color = ResourceRef("@color/accent");
+        const auto alias = ResourceRef("@drawable/alias");
+        for (const auto &folder : {"drawable", "drawable-night-v31", "drawable-night-v34", "drawable-v33",
+                                   "drawable-notnight-v34", "drawable-v40"}) {
+            write(dir.filePath(QString("res/%1/badge.xml").arg(folder)), "<vector/>");
+        }
+        write(dir.filePath("res/values/default.xml"),
+              "<resources><color name='accent'>#ff0000</color><color name='tint'>#00ff00</color>"
+              "<item name='alias' type='drawable'>@drawable/badge</item></resources>");
+        write(dir.filePath("res/values-night/refs.xml"),
+              "<resources><color name='accent'>@color/tint</color><item name='alias' type='drawable'>@drawable/moon</item></resources>");
+        write(dir.filePath("res/values-night-v33/refs.xml"), "<resources><color name='accent'>#0000ff</color></resources>");
+        write(dir.filePath("res/drawable-night/moon.xml"), "<vector/>");
+        const ResourceResolver day(dir.path(), {}, {}, Qt::LeftToRight, {33, false});
+        const ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {33, true});
+        const ResourceResolver older(dir.path(), {}, {}, Qt::LeftToRight, {30, true});
+        const ResourceResolver newer(dir.path(), {}, {}, Qt::LeftToRight, {37, false});
+        QCOMPARE(day.resolveXml(layer).filePath, dir.filePath("res/drawable-v33/badge.xml"));
+        QCOMPARE(night.resolveXml(layer).filePath, dir.filePath("res/drawable-night-v31/badge.xml"));
+        QCOMPARE(older.resolveXml(layer).filePath, dir.filePath("res/drawable/badge.xml"));
+        QCOMPARE(newer.resolveXml(layer).filePath, dir.filePath("res/drawable-notnight-v34/badge.xml"));
+        QCOMPARE(day.resolveColor(color).color, QColor(Qt::red));
+        QCOMPARE(older.resolveColor(color).color, QColor(Qt::green));
+        QCOMPARE(night.resolveColor(color).color, QColor(Qt::blue));
+        QCOMPARE(day.resolveXml(alias).filePath, day.resolveXml(layer).filePath);
+        QCOMPARE(night.resolveXml(alias).filePath, dir.filePath("res/drawable-night/moon.xml"));
+        QVERIFY(!day.resolveXml(ResourceRef("@drawable/moon")).found);
+    }
+
+    void resourceModeBeforeFormat()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        fixture(dir.path());
+        const auto preview = [&](int api, bool night) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, night}));
+        };
+        QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-night-mdpi-v31")));
+        QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-night-mdpi-v31/launcher.png")));
+        const auto night = preview(31, true);
+        QCOMPARE(night->rowCount(), 1);
+        QCOMPARE(night->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
+        QCOMPARE(adaptiveIcons(*preview(30, true)).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview(31, false)).size(), 7);
+        write(dir.filePath("res/mipmap-notnight-anydpi-v32/launcher.xml"),
+              read(dir.filePath("res/mipmap-anydpi-v26/launcher.xml")));
+        const auto day = preview(32, false);
+        QCOMPARE(day->rowCount(), 7);
+        QVERIFY(day->first()->getFilename().contains("-notnight-"));
+        QVERIFY(!preview(32, true)->first()->isAdaptiveIcon());
+    }
+
+    void resourcePreview()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto data = read(xml);
+        write(dir.filePath("res/mipmap-anydpi-v33/launcher.xml"), data);
+        write(dir.filePath("res/drawable-night/foreground.xml"),
+              read(dir.filePath("res/drawable/foreground.xml")).replace("#ffff0000", "#ff0000ff"));
+        QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-mdpi-v25")));
+        QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-mdpi-v25/launcher.png")));
+        const auto preview = [&](int api, bool night) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, night}));
+        };
+        Apk::File editor(dir.path());
+        const auto old = preview(25, true);
+        QCOMPARE(old->rowCount(), 2);
+        QVERIFY(adaptiveIcons(*old).isEmpty());
+        QVERIFY(old->first()->isReadOnly());
+        QCOMPARE(old->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
+        for (int api : {26, 32, 33}) {
+            const auto view = preview(api, api == 33);
+            const auto icons = adaptiveIcons(*view);
+            QCOMPARE(icons.size(), 7);
+            for (auto *icon : icons) {
+                QVERIFY(icon->isReadOnly());
+                QVERIFY(icon->getFilename().contains(api == 33 ? "v33" : "v26"));
+                QCOMPARE(icon->getPixmap().toImage().pixelColor(12, 12), QColor(api == 33 ? Qt::blue : Qt::red));
+            }
+        }
+        QVERIFY(!adaptiveIcons(editor.iconsModel).first()->isReadOnly());
+        QCOMPARE(read(xml), data);
+        write(dir.filePath("AndroidManifest.xml"), read(dir.filePath("AndroidManifest.xml")).replace("@mipmap/launcher", "@drawable/only"));
+        write(dir.filePath("res/drawable/only.xml"), data);
+        QCOMPARE(preview(25, false)->rowCount(), 0);
+        QCOMPARE(preview(26, false)->rowCount(), 7);
+    }
+
     void densitySpecificLayers()
     {
         QTemporaryDir dir;

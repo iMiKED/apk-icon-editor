@@ -737,6 +737,30 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Düzenleyici</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Gündüz</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Gece</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Düzenlemeye dön</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Kaynak önizlemesi (salt okunur)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Bu yapılandırmaya uygun simge yok.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Geçerli tarih</translation>
     </message>

@@ -38,6 +38,7 @@ struct Apk::File::Preparation
 
     QString contentsPath;
     QStringList splitContentsPaths;
+    ResourceConfiguration configuration;
     std::shared_ptr<ResourceResolver> resources;
     Qt::LayoutDirection direction = Qt::LeftToRight;
     std::unique_ptr<Manifest> manifest;
@@ -118,7 +119,7 @@ static bool isRenderableStandaloneDrawableRoot(const QString &tag)
 }
 
 Apk::File::Prepared Apk::File::prepare(const QString &path, const QStringList &splits,
-                                       Qt::LayoutDirection direction, bool disabled)
+                                       Qt::LayoutDirection direction, bool disabled, ResourceConfiguration configuration)
 {
     auto data = std::make_shared<Preparation>();
     data->contentsPath = QDir::cleanPath(QDir::fromNativeSeparators(path));
@@ -127,6 +128,7 @@ Apk::File::Prepared Apk::File::prepare(const QString &path, const QStringList &s
         if (!clean.isEmpty() && !data->splitContentsPaths.contains(clean)) data->splitContentsPaths << clean;
     }
     data->direction = direction;
+    data->configuration = configuration;
     data->read(disabled);
     return data;
 }
@@ -137,18 +139,25 @@ Apk::File::File(const QString &path, const QStringList &splits)
 }
 
 Apk::File::File(Prepared data)
-    : contentsPath(data->contentsPath), manifest(std::move(data->manifest))
+    : contentsPath(data->contentsPath), splits(data->splitContentsPaths), manifest(std::move(data->manifest))
 {
     manifestModel.initialize(manifest.get());
     for (const auto &title : data->resources->titles())
         titlesModel.add(title.first, data->labelKey, title.second);
-    addPreparedIcons(data);
+    addPreparedIcons(data, iconsModel, manifest->oemIcon(), &thumbnail);
     if (!data->disabledLaunchers.isEmpty()) pending = std::move(data);
 }
 
 Apk::File::~File() = default;
 
-void Apk::File::addPreparedIcons(const Prepared &data)
+std::unique_ptr<IconsModel> Apk::File::previewIcons(const Prepared &data)
+{
+    auto model = std::make_unique<IconsModel>();
+    addPreparedIcons(data, *model, data->manifest->oemIcon(), nullptr);
+    return model;
+}
+
+void Apk::File::addPreparedIcons(const Prepared &data, IconsModel &model, OemIcon oem, QIcon *thumbnail)
 {
     QList<Icon *> additions;
     for (const auto &item : std::as_const(data->previews)) {
@@ -162,17 +171,18 @@ void Apk::File::addPreparedIcons(const Prepared &data)
         } else {
             icon = new Icon(item.path, item.image, item.legacy, item.type, item.scope, item.role);
         }
-        if (item.thumbnail) thumbnail.addPixmap(icon->getPixmap());
+        if (data->configuration.isPreview()) icon->setPreviewOnly();
+        if (thumbnail && item.thumbnail) thumbnail->addPixmap(icon->getPixmap());
         if (item.scope == Icon::ScopeApplication && item.role == Icon::EntryApplicationIcon
                 && item.type != Icon::TvBanner && !icon->isLegacyIcon())
-            icon->setOemIcon(manifest->oemIcon());
+            icon->setOemIcon(oem);
         if (item.day.number) icon->setCalendarDay(item.day);
         if (!item.resource.isEmpty()) icon->setLauncherDetails(item.component, item.resource);
         additions.append(icon);
     }
     data->previews.clear();
-    iconsModel.addIcons(additions);
-    iconsModel.protectSharedForegrounds();
+    model.addIcons(additions);
+    model.protectSharedForegrounds();
 }
 
 void Apk::File::Preparation::read(bool includeDisabled)
@@ -193,7 +203,7 @@ void Apk::File::Preparation::read(bool includeDisabled)
 
     // Parse resource directories:
 
-    resources = std::make_shared<ResourceResolver>(contentsPath, splitContentsPaths, labelKey, direction);
+    resources = std::make_shared<ResourceResolver>(contentsPath, splitContentsPaths, labelKey, direction, configuration);
     if (interrupted()) return;
     const auto &resolver = *resources;
     qDebug() << "APK resources and manifest (ms):" << timer.restart();
@@ -207,10 +217,12 @@ void Apk::File::Preparation::read(bool includeDisabled)
         if (xml.found && isRenderableStandaloneDrawableRoot(resolver.xmlRoot(xml.filePath).tagName())) separateRefs.insert(ref);
     }
     const auto launcherIconEntries = manifest->getLauncherIconEntries(false, separateRefs);
+    QList<Manifest::IconEntry> bitmapActivities;
     disabledLaunchers = manifest->getLauncherIconEntries(true, separateRefs);
     foreach (const Manifest::IconEntry &entry, launcherIconEntries) {
         if (interrupted()) return;
         auto icons = loadXmlIcons(resolver, ResourceRef(entry.value), Icon::ScopeActivity, entryRoleFor(entry));
+        if (configuration.isPreview() && icons.isEmpty()) bitmapActivities.append(entry);
         for (auto &item : icons) {
             if (item.drawable.isValid() || (item.adaptive.isValid() && calendar)) {
                 item.component = entry.component;
@@ -231,33 +243,53 @@ void Apk::File::Preparation::read(bool includeDisabled)
         appAdaptiveRoundIcon = !roundIcons.isEmpty();
     }
 
-    QHash<QString, QList<Icon::EntryRole>> activityRoles;
-    for (const auto &entry : launcherIconEntries)
-        activityRoles[resourceKey(ResourceRef(entry.value))].append(entryRoleFor(entry));
+    // Explicit previews must resolve bitmap-only entries (including aliases and
+    // splits) by id, not by walking every version of the file in the base APK.
+    if (configuration.isPreview()) {
+        const auto append = [&](const QString &ref, Icon::Scope scope, Icon::EntryRole role, bool banner = false) {
+            if (interrupted() || ref.isEmpty() || (!banner && adaptiveLayerRefs.contains(resourceKey(ResourceRef(ref))))) return;
+            for (const auto &file : resolver.bitmapVariants(ResourceRef(ref))) {
+                const auto image = resolver.image(file.filePath);
+                if (!image.isNull()) previews.append(Preview(file.filePath, image, banner ? Icon::TvBanner : file.type, scope, role));
+            }
+        };
+        if (appIcons.isEmpty()) append(appIconAttribute, Icon::ScopeApplication, Icon::EntryApplicationIcon);
+        if (!appAdaptiveRoundIcon && distinctRoundIcon)
+            append(appRoundIconAttribute, Icon::ScopeApplication, Icon::EntryApplicationRoundIcon);
+        append(appBannerAttribute, Icon::ScopeApplication, Icon::EntryApplicationIcon, true);
+        for (const auto &entry : std::as_const(bitmapActivities))
+            append(entry.value, Icon::ScopeActivity, entryRoleFor(entry));
+        for (const auto &banner : std::as_const(activityBanners))
+            append(banner, Icon::ScopeActivity, Icon::EntryApplicationIcon, true);
+    } else {
+        QHash<QString, QList<Icon::EntryRole>> activityRoles;
+        for (const auto &entry : launcherIconEntries)
+            activityRoles[resourceKey(ResourceRef(entry.value))].append(entryRoleFor(entry));
 
-    const ResourceRef roundRef(appRoundIconAttribute);
-    for (const QString &path : resolver.baseBitmaps()) {
-        if (interrupted()) return;
-        const QFileInfo file(path);
-        const QString type = file.dir().dirName().section('-', 0, 0);
-        const QString name = file.baseName();
-        const QString key = resourceKey(type, name);
-        const bool layer = adaptiveLayerRefs.contains(key);
-        if (appIcons.isEmpty() && type == appIconCategory && name == appIconFilename) {
-            if (layer) continue;
-            previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeApplication));
-            previews.last().thumbnail = true;
+        const ResourceRef roundRef(appRoundIconAttribute);
+        for (const QString &path : resolver.baseBitmaps()) {
+            if (interrupted()) return;
+            const QFileInfo file(path);
+            const QString type = file.dir().dirName().section('-', 0, 0);
+            const QString name = file.baseName();
+            const QString key = resourceKey(type, name);
+            const bool layer = adaptiveLayerRefs.contains(key);
+            if (appIcons.isEmpty() && type == appIconCategory && name == appIconFilename) {
+                if (layer) continue;
+                previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeApplication));
+                previews.last().thumbnail = true;
+            }
+            if (!appAdaptiveRoundIcon && distinctRoundIcon && type == roundRef.type() && name == roundRef.name() && !layer)
+                previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeApplication, Icon::EntryApplicationRoundIcon));
+            if (!appBannerFilename.isEmpty() && type == appBannerCategory && name == appBannerFilename)
+                previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeApplication));
+            if (!layer) {
+                for (auto role : activityRoles.value(key))
+                    previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeActivity, role));
+            }
+            if (activityBanners.contains("@" + key))
+                previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeActivity));
         }
-        if (!appAdaptiveRoundIcon && distinctRoundIcon && type == roundRef.type() && name == roundRef.name() && !layer)
-            previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeApplication, Icon::EntryApplicationRoundIcon));
-        if (!appBannerFilename.isEmpty() && type == appBannerCategory && name == appBannerFilename)
-            previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeApplication));
-        if (!layer) {
-            for (auto role : activityRoles.value(key))
-                previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeActivity, role));
-        }
-        if (activityBanners.contains("@" + key))
-            previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeActivity));
     }
     if (manifest->oemIcon() != OemIcon::None) {
         const auto live = std::find_if(appIcons.cbegin(), appIcons.cend(), [](const Preview &item) {
@@ -476,7 +508,7 @@ void Apk::File::applyDisabled(const Prepared &request)
 {
     if (!pending || !request || request->resources != pending->resources || !request->disabledLaunchers.isEmpty()) return;
     pending.reset();
-    addPreparedIcons(request);
+    addPreparedIcons(request, iconsModel, manifest->oemIcon(), &thumbnail);
 }
 
 void Apk::File::loadDisabledLaunchers()
@@ -502,8 +534,7 @@ void Apk::File::Preparation::readDisabled()
         const Icon::EntryRole role = entryRoleFor(entry);
         auto variants = loadXmlIcons(resolver, ref, Icon::ScopeDisabledLauncher, role);
         if (variants.isEmpty()) {
-            for (const auto &candidate : resolver.candidates(ref)) {
-                if (!candidate.isBitmap) continue;
+            for (const auto &candidate : resolver.bitmapVariants(ref)) {
                 const auto image = resolver.image(candidate.filePath);
                 if (image.isNull()) continue;
                 Preview bitmap(candidate.filePath, image, candidate.type, Icon::ScopeDisabledLauncher, role);
@@ -629,8 +660,8 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
         }
         QList<ResourceResolver::Candidate> legacyCandidates;
         QStringList legacyPaths;
-        for (const ResourceResolver::Candidate &candidate : resolver.candidates(iconRef)) {
-            if (!calendar && candidate.isBitmap && !legacyPaths.contains(candidate.filePath)
+        for (const ResourceResolver::Candidate &candidate : resolver.bitmapVariants(iconRef)) {
+            if (!calendar && !legacyPaths.contains(candidate.filePath)
                     && !resolver.image(candidate.filePath).isNull()) {
                 legacyCandidates << candidate;
                 legacyPaths << candidate.filePath;
@@ -727,7 +758,8 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
 
     if (icons.isEmpty() && scope != Icon::ScopeDisabledLauncher && scope != Icon::ScopeCalendar) {
         QStringList addedFiles;
-        const QList<ResourceResolver::Candidate> bitmapFallbacks = resolver.bitmapCandidatesByName(iconRef.name());
+        const auto bitmapFallbacks = configuration.isPreview() ? resolver.bitmapVariants(iconRef)
+                                                               : resolver.bitmapCandidatesByName(iconRef.name());
         foreach (const ResourceResolver::Candidate &fallback, bitmapFallbacks) {
             if (addedFiles.contains(fallback.filePath)) {
                 continue;

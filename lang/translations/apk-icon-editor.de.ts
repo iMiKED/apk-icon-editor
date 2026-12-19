@@ -737,6 +737,30 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Editor</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Tag</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Nacht</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Zurück zur Bearbeitung</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Ressourcenvorschau (schreibgeschützt)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Keine Symbole für diese Konfiguration.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Aktuelles Datum</translation>
     </message>

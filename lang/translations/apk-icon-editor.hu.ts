@@ -737,6 +737,30 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Szerkesztő</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Nappal</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Éjszaka</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Vissza a szerkesztéshez</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Erőforrások előnézete (csak olvasható)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Nincs a beállításoknak megfelelő ikon.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Mai dátum</translation>
     </message>

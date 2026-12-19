@@ -736,6 +736,30 @@ Check your JDK installation and PATH environment variable.</source>
 <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation type="unfinished"></translation>
     </message>

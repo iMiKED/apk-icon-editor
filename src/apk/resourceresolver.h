@@ -12,6 +12,14 @@
 #include <QSet>
 #include <QStringList>
 
+struct ResourceConfiguration
+{
+    static constexpr int highestApi = 37;
+    int api = 0; // Zero keeps the editor's complete set of editable resources.
+    bool night = false;
+    bool isPreview() const { return api > 0; }
+};
+
 class ResourceResolver
 {
 public:
@@ -47,7 +55,8 @@ public:
     };
 
     explicit ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths = {},
-                              const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto);
+                              const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto,
+                              ResourceConfiguration configuration = {});
 
     QDomElement xmlRoot(const QString &path) const;
     QImage image(const QString &path) const;
@@ -58,6 +67,7 @@ public:
 
     QList<Candidate> candidates(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     QList<Candidate> bitmapCandidatesByName(const QString &name) const;
+    QList<Candidate> bitmapVariants(const ResourceRef &ref) const;
     bool hasDrawable(const QString &name) const;
     void resetSplitUsage() const { usedSplit = false; }
     bool usedSplitResources() const { return usedSplit; }
@@ -84,6 +94,7 @@ private:
     int score(const Candidate &candidate, Icon::Type preferredType) const;
     int valueScore(const QStringList &qualifiers, Icon::Type preferredType = Icon::Unknown) const;
     int qualifierPenalty(const QStringList &qualifiers) const;
+    bool compatible(const QStringList &qualifiers) const;
     int rankForType(Icon::Type type) const;
     QString sourceLabelForPath(const QString &filePath) const;
     void logFileResolution(const ResourceRef &ref, const QString &kind, const QList<Candidate> &candidates, const Candidate &selected, Icon::Type preferredType) const;
@@ -93,6 +104,7 @@ private:
     QString contentsPath;
     QStringList contentsPaths;
     Qt::LayoutDirection direction;
+    const ResourceConfiguration configuration;
     QList<QPair<QString, QString>> appTitles;
     QStringList bitmaps;
     QHash<QString, QStringList> paths;
@@ -103,6 +115,7 @@ private:
     QMap<QString, QList<Candidate> > tableFiles;
     QSet<QString> declaredDrawables;
     QHash<QString, QString> arrayFiles;
+    QHash<QString, int> arrayScores;
     mutable QHash<QString, QList<Candidate>> fileCache;
     mutable QSet<QString> loggedUnsupportedRefs;
     mutable bool usedSplit = false;

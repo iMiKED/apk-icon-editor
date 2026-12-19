@@ -184,6 +184,7 @@ public:
     bool isXmlDrawableIcon() const;
     bool isLegacyIcon() const { return legacyDescriptor.isValid(); }
     bool isReadOnly() const;
+    void setPreviewOnly() { previewOnly = true; }
     QString getResourceRef() const;
     QString getFamilyPath() const;
 
@@ -239,6 +240,7 @@ private:
     CalendarDay day;
     OemIcon oem = OemIcon::None;
     bool modified;
+    bool previewOnly = false;
     bool linkedLegacy = false;
     bool virtualIcon;
 

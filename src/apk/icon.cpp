@@ -114,7 +114,7 @@ Icon::Icon(QString filename, const LegacyIconDescriptor &descriptor, Type type, 
 
 bool Icon::isReadOnly() const
 {
-    return (isXmlDrawableIcon() && xmlDrawableDescriptor.replacementRef.isEmpty()) || legacyDescriptor.readOnly
+    return previewOnly || (isXmlDrawableIcon() && xmlDrawableDescriptor.replacementRef.isEmpty()) || legacyDescriptor.readOnly
             || (isAdaptiveIcon() && adaptiveDescriptor.usesReadOnlySplitResources);
 }
 
@@ -185,7 +185,7 @@ bool Icon::stageFiles(IconFiles &files, bool saveFamily) const
 bool Icon::replace(QPixmap pixmap, bool linkLegacy)
 {
     if (hasReplacementBackground()) return replaceAdaptive(pixmap, replacementBackground);
-    if (pixmap.isNull() || legacyDescriptor.readOnly) {
+    if (pixmap.isNull() || legacyDescriptor.readOnly || previewOnly) {
         return false;
     }
     if (isAdaptiveIcon() && adaptiveDescriptor.usesReadOnlySplitResources) {
@@ -444,7 +444,7 @@ QString Icon::getToolTip() const
         lines << tr("Write-back:");
         if (isReadOnly()) {
             lines << tr("Mode: preview/export only");
-            lines << tr("Read-only split APK resource");
+            if (!previewOnly) lines << tr("Read-only split APK resource");
         } else {
             lines << tr("Bitmap icon") << xmlDrawableDescriptor.replacementRef;
             for (const QString &target : saveTargets) lines << Path::display(target);
@@ -457,6 +457,7 @@ QString Icon::getToolTip() const
                 + "\n\n" + tr("Launcher entry:") + "\n" + entry
                 + (getResourceRef().isEmpty() ? QString() : "\n" + getResourceRef())
                 + "\n\n" + Path::display(filePath)
+                + (previewOnly ? "\n\n" + tr("Mode: preview/export only") : QString())
                 + (legacyDescriptor.readOnly ? "\n\n" + tr("Read-only split APK resource") : QString());
     }
 
@@ -525,6 +526,10 @@ QString Icon::getToolTip() const
     }
     lines << "";
     lines << tr("Write-back:");
+    if (previewOnly) {
+        lines << tr("Mode: preview/export only");
+        return lines.join("\n");
+    }
     if (hasReplacementBackground()) {
         lines << tr("Mode: replace foreground and background")
               << Path::display(adaptiveDescriptor.fullForegroundPath)

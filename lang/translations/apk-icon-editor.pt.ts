@@ -737,6 +737,30 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Editor</source>
+      <translation>Editor</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Dia</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Noite</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Voltar à edição</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Pré-visualização dos recursos (apenas leitura)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Não há ícones para esta configuração.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Data atual</translation>
     </message>

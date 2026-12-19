@@ -58,6 +58,10 @@ Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android 
 ## Version 3.0.5
 The editor selects XML artwork and its layers separately for each density. In **Icons**, select a size to see its source in the tooltip. **Save Icon** exports that size. **Replace Icon** and **Revert** still work on the whole branch, even when two sizes use different XML files. Icons that need split resources remain read-only.
 
+In **Icons > Android API**, select a level from 21 to 37, then **Day** or **Night** to preview resources from the decoded APK. The preview excludes newer versions and the opposite mode, falling back to unqualified resources when available. This does not change the window theme or check whether the APK can be installed on that Android version.
+
+The preview is read-only. **Save Icon** and **Export Preview** remain available. Choose **Editor** or use the reset button to return to the original selection and any unsaved edits.
+
 See the [3.0.5 release notes](docs/release-notes/v3.0.5.md).
 
 ## Version 3.0.4

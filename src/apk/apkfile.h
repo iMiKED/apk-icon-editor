@@ -20,7 +20,9 @@ namespace Apk {
         explicit File(const QString &contentsPath, const QStringList &splitContentsPaths = QStringList());
         struct Preparation;
         using Prepared = std::shared_ptr<Preparation>;
-        static Prepared prepare(const QString &path, const QStringList &splits, Qt::LayoutDirection direction, bool disabled);
+        static Prepared prepare(const QString &path, const QStringList &splits, Qt::LayoutDirection direction,
+                                bool disabled, ResourceConfiguration configuration = {});
+        static std::unique_ptr<IconsModel> previewIcons(const Prepared &data);
         explicit File(Prepared data);
         ~File();
 
@@ -38,6 +40,7 @@ namespace Apk {
 
         QString getFilePath() const;
         QString getContentsPath() const;
+        const QStringList &splitPaths() const { return splits; }
         QIcon getThumbnail() const;
 
         bool getApksigner() const;
@@ -71,10 +74,11 @@ namespace Apk {
 
     private:
         QString getIconPath(Icon::Type type);
-        void addPreparedIcons(const Prepared &data);
+        static void addPreparedIcons(const Prepared &data, IconsModel &model, OemIcon oem, QIcon *thumbnail);
 
         QString filePath;     ///< APK filename.
         QString contentsPath; ///< Path to APK contents directory.
+        QStringList splits;
         QSet<QString> appliedDrawableRefs;
         Prepared pending;
 
