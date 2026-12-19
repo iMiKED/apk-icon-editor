@@ -5,6 +5,7 @@
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
 #include "resourcedialog.h"
+#include <QAbstractItemView>
 #include <QHeaderView>
 #include <QSignalBlocker>
 #include <QHBoxLayout>
@@ -753,6 +754,10 @@ public:
     }
 
 protected:
+    static constexpr int textMargin = 5;
+    static constexpr int arrowWidth = 24;
+    static constexpr int textPadding = 2 * textMargin + arrowWidth;
+
     void paintEvent(QPaintEvent *event) override
     {
         const bool dark = palette().color(QPalette::Base).lightness() < 64;
@@ -773,21 +778,21 @@ protected:
         painter.setPen(border);
         painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
-        const int margin = 5;
-        const int arrowWidth = 24;
-        int left = margin;
+        int left = textMargin;
         const QIcon icon = itemIcon(currentIndex());
         if (!icon.isNull()) {
             const int size = qMin(16, qMax(0, height() - 8));
             const QRect iconRect(left, (height() - size) / 2, size, size);
             icon.paint(&painter, iconRect, Qt::AlignCenter, enabled ? QIcon::Normal : QIcon::Disabled);
-            left += size + margin;
+            left += size + textMargin;
         }
 
-        const QRect textRect(left, 0, qMax(0, width() - left - arrowWidth - margin), height());
+        const QRect textRect(left, 0, qMax(0, width() - left - arrowWidth - textMargin), height());
         painter.setPen(text);
+        QStyleOptionComboBox option;
+        initStyleOption(&option);
         painter.drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft,
-                         fontMetrics().elidedText(currentText(), Qt::ElideRight, textRect.width()));
+                         fontMetrics().elidedText(option.currentText, Qt::ElideRight, textRect.width()));
 
         painter.setRenderHint(QPainter::Antialiasing, true);
         painter.setPen(Qt::NoPen);
@@ -798,6 +803,42 @@ protected:
                 << QPointF(c.x() + 4.0, c.y() - 2.0)
                 << QPointF(c.x(), c.y() + 3.0);
         painter.drawPolygon(polygon);
+    }
+};
+
+class ResourceApiComboBox : public IconSizePresetComboBox
+{
+public:
+    explicit ResourceApiComboBox(QWidget *parent) : IconSizePresetComboBox(parent)
+    {
+        setSizeAdjustPolicy(AdjustToContents);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        connect(this, &QComboBox::currentTextChanged, this, &QWidget::setToolTip);
+    }
+
+    // Only the popup needs room for the longest codename in android-api.ini.
+    QSize minimumSizeHint() const override
+    {
+        QSize size = IconSizePresetComboBox::minimumSizeHint();
+        int width = fontMetrics().horizontalAdvance(itemText(0));
+        for (int i = 1; i < count(); ++i)
+            width = qMax(width, fontMetrics().horizontalAdvance(itemText(i).section(" (", 0, 0)));
+        size.setWidth(width + textPadding);
+        return size;
+    }
+
+    void showPopup() override
+    {
+        view()->setMinimumWidth(sizeHint().width());
+        IconSizePresetComboBox::showPopup();
+    }
+
+protected:
+    void initStyleOption(QStyleOptionComboBox *option) const override
+    {
+        IconSizePresetComboBox::initStyleOption(option);
+        if (option && option->fontMetrics.horizontalAdvance(option->currentText) > width() - textPadding)
+            option->currentText = option->currentText.section(" (", 0, 0);
     }
 };
 
@@ -1373,6 +1414,7 @@ void MainWindow::init_gui()
     actIconOpen->setShortcut(QKeySequence("Ctrl+R"));
     actIconSave->setShortcut(QKeySequence::Save);
     actExportPreview->setShortcut(QKeySequence::SaveAs);
+    actResourceDiagnostics->setShortcut(QKeySequence("Ctrl+Shift+D"));
     actIconRemove->setShortcut(QKeySequence::Delete);
     actIconScale->setShortcut(QKeySequence("Ctrl+W"));
     actIconResize->setShortcut(QKeySequence("Ctrl+I"));
@@ -1393,6 +1435,9 @@ void MainWindow::init_gui()
     actApkClose->setIcon(QIcon(":/gfx/actions/remove.png"));
     actIconOpen->setIcon(QIcon(":/gfx/actions/open-icon.png"));
     actIconSave->setIcon(QIcon(":/gfx/actions/save.png"));
+    actExportPreview->setIcon(QIcon(":/gfx/actions/export-preview.png"));
+    actResourceDiagnostics->setIcon(QIcon(":/gfx/actions/resource-diagnostics.png"));
+    actIconBackground->setIcon(QIcon(":/gfx/actions/preview-background.png"));
     actIconRemove->setIcon(QIcon(":/gfx/actions/remove.png"));
     actIconScale->setIcon(QIcon(":/gfx/actions/scale.png"));
     actIconResize->setIcon(QIcon(":/gfx/actions/resize.png"));
@@ -1476,10 +1521,8 @@ void MainWindow::init_gui()
 
     auto *layoutResources = new QHBoxLayout;
     auto *apiLabel = new QLabel("Android API:", tabIcons);
-    resourceApi = new IconSizePresetComboBox(tabIcons);
+    resourceApi = new ResourceApiComboBox(tabIcons);
     resourceApi->setObjectName("resourceApi");
-    resourceApi->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    resourceApi->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
     resourceApi->addItem(QString(), 0);
     const auto levels = ResourceConfiguration::apiLevels(Path::Data::shared() + "android-api.ini");
     for (auto it = levels.cend(); it != levels.cbegin();) {
@@ -1490,6 +1533,7 @@ void MainWindow::init_gui()
     apiLabel->setBuddy(resourceApi);
     resourceMode = new IconSizePresetComboBox(tabIcons);
     resourceMode->setObjectName("resourceMode");
+    resourceMode->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     resourceMode->addItems({QString(), QString()});
 #ifdef Q_OS_WIN
     // Fusion's menu delegate draws a check mark over text-only combo box items.
@@ -1503,8 +1547,8 @@ void MainWindow::init_gui()
     resourceStatus = new QLabel(tabIcons);
     resourceStatus->setWordWrap(true);
     layoutResources->addWidget(apiLabel);
-    layoutResources->addWidget(resourceApi, 2);
-    layoutResources->addWidget(resourceMode, 1);
+    layoutResources->addWidget(resourceApi, 1);
+    layoutResources->addWidget(resourceMode);
     layoutResources->addWidget(resourceReset);
 
     listIcons = new QTreeView(this);

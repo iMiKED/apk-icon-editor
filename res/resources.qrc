@@ -16,6 +16,7 @@
         <file>gfx/actions/donate.png</file>
         <file>gfx/actions/effects.png</file>
         <file>gfx/actions/explore.png</file>
+        <file>gfx/actions/export-preview.png</file>
         <file>gfx/actions/file.png</file>
         <file>gfx/actions/help.png</file>
         <file>gfx/actions/key.png</file>
@@ -25,10 +26,12 @@
         <file>gfx/actions/open-icon.png</file>
         <file>gfx/actions/open-list.png</file>
         <file>gfx/actions/pack.png</file>
+        <file>gfx/actions/preview-background.png</file>
         <file>gfx/actions/qt.png</file>
         <file>gfx/actions/remove.png</file>
         <file>gfx/actions/reset.png</file>
         <file>gfx/actions/resize.png</file>
+        <file>gfx/actions/resource-diagnostics.png</file>
         <file>gfx/actions/save.png</file>
         <file>gfx/actions/scale.png</file>
         <file>gfx/actions/undo.png</file>

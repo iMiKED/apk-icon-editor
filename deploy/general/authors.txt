@@ -116,7 +116,7 @@ Gabriel Calderon
 
 Special Thanks:
 Andre Somers – SimpleCrypt
-Mark James – icons (www.famfamfam.com)
+Mark James – [Silk icons](http://www.famfamfam.com/lab/icons/silk/) ([CC BY 2.5](https://creativecommons.org/licenses/by/2.5/))
 
 Testers:
 Vladimir Gorishnyak

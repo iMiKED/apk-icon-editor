@@ -66,7 +66,7 @@ To update the API list without rebuilding, edit [android-api.ini](deploy/general
 
 XML icons can use Android system colors and theme references such as `?attr/colorPrimary`. The editor checks the launcher activity or application theme, follows parent styles and applies the selected API and Day/Night configuration. For wallpaper-dependent colors it uses the [default Android palette](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors.xml). Device and manufacturer overrides are not part of the APK.
 
-Select an icon size and choose **Icon > Resource diagnostics** or right-click the icon. The report shows the original files from the base APK and splits, the competing resources, and why some were excluded. Among eligible alternatives the lowest score wins. Separate density variants are not competing files. Follow theme attributes through inherited styles to the final color or missing reference.
+Select an icon size and choose **Icon > Resource diagnostics**, right-click the icon, or press **Ctrl+Shift+D** (**Cmd+Shift+D** on macOS). The report shows the original files from the base APK and splits, the competing resources, and why some were excluded. Among eligible alternatives the lowest score wins. Separate density variants are not competing files. Follow theme attributes through inherited styles to the final color or missing reference.
 
 If no icon renders, open the same command from the **Icon** menu. **Copy report** copies the details, including local paths, to the clipboard. Review them before sharing.
 
