@@ -24,10 +24,8 @@ void IconsModel::addIcons(const QList<Icon *> &items)
             const QModelIndex changed = index(icons.indexOf(icon), 0);
             emit dataChanged(changed, changed);
         });
-        const QString kind = icon->isAdaptiveIcon() ? "adaptive " : icon->isLegacyIcon() ? "legacy "
-                : icon->isXmlDrawableIcon() ? "XML drawable " : "";
-        qDebug().noquote() << QString("Added %1%2: %3").arg(kind, icon->getEntryRoleTitle(), Path::display(icon->getFilename()));
     }
+    qDebug() << "Added icon variants:" << items.size();
     endInsertRows();
     sortIcons();
 }

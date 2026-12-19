@@ -737,6 +737,38 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Diagnostica risorse...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Annulla</translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation>Tutte le risorse</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Giorno</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Notte</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Torna alla modifica</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Anteprima delle risorse (sola lettura)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Nessuna icona corrisponde a questa configurazione.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Data odierna</translation>
     </message>
@@ -1538,6 +1570,109 @@ Scaricarla?</translation>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Anteprima adattiva non disponibile</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Selezionato</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternativa</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Variante separata</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Altro formato</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Altra modalità giorno/notte</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Richiede un’API più recente</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>Richiede API 26</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Preferito il file per questa modalità</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Ereditato</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Risolto</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Non risolto</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Ciclo o limite di profondità</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Nessuna icona corrispondente</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Diagnostica risorse</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Sono mostrate le sorgenti originali prima delle modifiche.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Risultato</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Punteggio</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Origine o valore</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Rapporto troncato.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Icone di questo APK non visualizzate</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Per ogni risorsa vince il punteggio più basso. A parità di punteggio decide l’ordine dei percorsi dei file.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Priorità delle densità: anydpi, esatta, superiore più vicina, nodpi, inferiore più vicina. Se non specificata si usa mdpi.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Nessun dettaglio sulle risorse.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Chiudi</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Copia rapporto</translation>
     </message>
   </context>
 </TS>

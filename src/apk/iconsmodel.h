@@ -18,6 +18,8 @@ public:
     void add(const QString &filename, Icon::Type type = Icon::Unknown, Icon::Scope scope = Icon::ScopeApplication, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
     void addIcons(const QList<Icon *> &items); ///< Takes ownership of all items in the batch.
     void protectSharedForegrounds();
+    const ResourceDiagnostics &resourceIssues() const { return issues; }
+    void addResourceIssues(const ResourceDiagnostics &value) { issues.append(value); }
     bool remove(Icon *icon);
     void clone(Icon *source);
     void updateXmlFamily(Icon *source, bool updateLegacy = false);
@@ -40,6 +42,7 @@ public:
     int rowCount(const QModelIndex &parent = QModelIndex()) const Q_DECL_OVERRIDE;
 
 private:
+    ResourceDiagnostics issues;
     QMap<Icon *, Icon::EditState> legacyBeforeReplacement;
     bool replaceLegacy(Icon *icon, const QPixmap &image);
     IconFiles::History savedFiles;

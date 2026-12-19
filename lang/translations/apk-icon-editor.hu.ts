@@ -737,6 +737,38 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Erőforrás-diagnosztika...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Mégse</translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation>Minden erőforrás</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Nappal</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Éjszaka</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Vissza a szerkesztéshez</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Erőforrások előnézete (csak olvasható)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Nincs a beállításoknak megfelelő ikon.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Mai dátum</translation>
     </message>
@@ -1538,6 +1570,109 @@ Frissíted?</translation>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Az adaptív előnézet nem érhető el</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Kiválasztva</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternatíva</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Külön változat</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Más formátum</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Más nappali/éjszakai mód</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Újabb API szükséges</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>API 26 szükséges</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>A módhoz tartozó fájl előnyt élvez</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Örökölt</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Feloldva</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Nincs feloldva</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Ciklus vagy mélységi korlát</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Nincs megfelelő ikon</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Erőforrás-diagnosztika</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Az eredeti, szerkesztés előtti források láthatók.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Eredmény</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Pontszám</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Forrás vagy érték</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>A jelentés csonkolva.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Az APK meg nem jelenített ikonjai</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Erőforrásonként a legkisebb pontszám nyer. Egyenlőség esetén a fájlok elérési útjának sorrendje dönt.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Sűrűségi sorrend: anydpi, pontos egyezés, legközelebbi nagyobb, nodpi, legközelebbi kisebb. Jelölés nélkül mdpi érvényes.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Nincsenek erőforrásadatok.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Bezárás</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Jelentés másolása</translation>
     </message>
   </context>
 </TS>

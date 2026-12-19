@@ -164,6 +164,44 @@ private slots:
         QCOMPARE(file.iconsModel.last()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
     }
 
+    void resourcePreviewAfterCancel()
+    {
+        QTemporaryDir base, split;
+        QVERIFY(QDir().mkpath(base.filePath("res/drawable-mdpi")));
+        QVERIFY(QDir().mkpath(split.filePath("res/drawable-night-mdpi-v31")));
+        QVERIFY(writeFile(base.filePath("AndroidManifest.xml"),
+            "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test'>"
+            "<application android:icon='@drawable/main'/></manifest>"));
+        QImage icon(48, 48, QImage::Format_ARGB32);
+        icon.fill(Qt::red);
+        QVERIFY(icon.save(base.filePath("res/drawable-mdpi/main.png")));
+        icon.fill(Qt::blue);
+        QVERIFY(icon.save(split.filePath("res/drawable-night-mdpi-v31/main.png")));
+
+        Apk::File file(base.path(), {split.path()});
+        auto *editor = file.iconsModel.first();
+        QVERIFY(editor);
+        Apk::Unpacker unpacker;
+        int completed = 0;
+        std::unique_ptr<IconsModel> preview;
+        connect(&unpacker, &Apk::Unpacker::previewReady, this, [&](Apk::File::Prepared data) {
+            preview = Apk::File::previewIcons(data);
+            ++completed;
+        });
+        unpacker.preview(&file, {31, false}, false);
+        unpacker.cancel();
+        unpacker.preview(&file, {30, true}, false);
+        unpacker.preview(&file, {31, true}, false);
+        QTRY_COMPARE(completed, 1);
+        QCOMPARE(preview->rowCount(), 1);
+        QCOMPARE(preview->first()->thread(), qApp->thread());
+        QVERIFY(preview->first()->isReadOnly());
+        QCOMPARE(preview->first()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
+        QCOMPARE(editor, file.iconsModel.first());
+        QCOMPARE(editor->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::red));
+        QVERIFY(!editor->isReadOnly());
+    }
+
     void disabledLaunchersAfterCancel()
     {
         QTemporaryDir dir;

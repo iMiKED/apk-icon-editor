@@ -17,6 +17,7 @@ namespace Apk {
         void unpack(QString filepath, QString destination, QString apktoolPath, QString frameworks, bool smali,
                     bool disabled = false);
         void loadDisabled(Apk::File *file);
+        void preview(const Apk::File *file, ResourceConfiguration configuration, bool disabled);
         void cancel();
 
     private:
@@ -29,6 +30,7 @@ namespace Apk {
     signals:
         void unpacked(Apk::File *apk) const;
         void disabledLoaded() const;
+        void previewReady(Apk::File::Prepared data) const;
         void loading(short percentage, QString text = QString()) const;
         void error(QString message, QString details = QString()) const;
     };

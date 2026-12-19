@@ -12,6 +12,15 @@
 #include <QSet>
 #include <QStringList>
 
+struct ResourceConfiguration
+{
+    static QMap<int, QString> apiLevels(const QString &path);
+
+    int api = 0; // Zero keeps the editor's complete set of editable resources.
+    bool night = false;
+    bool isPreview() const { return api > 0; }
+};
+
 class ResourceResolver
 {
 public:
@@ -47,7 +56,8 @@ public:
     };
 
     explicit ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths = {},
-                              const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto);
+                              const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto,
+                              ResourceConfiguration configuration = {});
 
     QDomElement xmlRoot(const QString &path) const;
     QImage image(const QString &path) const;
@@ -58,20 +68,39 @@ public:
 
     QList<Candidate> candidates(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     QList<Candidate> bitmapCandidatesByName(const QString &name) const;
+    QList<Candidate> bitmapVariants(const ResourceRef &ref) const;
     bool hasDrawable(const QString &name) const;
     void resetSplitUsage() const { usedSplit = false; }
     bool usedSplitResources() const { return usedSplit; }
+    void beginDiagnostics() const;
+    ResourceDiagnostics takeDiagnostics() const;
+    void unresolved(const QString &reference, const QString &detail = {}) const;
+    ResourceDiagnostics bitmapDiagnostics(const ResourceRef &ref, const QString &path, Icon::Type type) const;
+    void setTheme(const QString &style) { theme = style; }
+    QString styledAttribute(const QDomElement &node, const QString &name, Icon::Type type) const;
     Value resolveBest(const ResourceRef &ref, Icon::Type preferredType) const;
-    Value resolveXml(const ResourceRef &ref) const;
+    Value resolveXml(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     Value resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const;
-    Value resolveColor(const ResourceRef &ref) const;
-    ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown, int depth = 0) const;
+    Value resolveColor(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
+    ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown,
+                             bool *viaTheme = nullptr) const;
 
     static bool isBitmapExtension(const QString &extension);
     static Icon::Type typeFromQualifiers(const QStringList &qualifiers);
     static QString qualifierForType(Icon::Type type);
 
 private:
+    struct Style {
+        QString filePath;
+        QStringList qualifiers;
+        QString parent;
+        QHash<QString, QString> items;
+    };
+    void loadStyles() const;
+    QString styleItem(QString style, const QString &name, Icon::Type type) const;
+    QString bestAlias(const ResourceRef &ref, Icon::Type type) const;
+    Value colorValue(const ResourceRef &ref, Icon::Type type) const;
+    static QColor literalColor(QString text);
     void indexResources(const QString &labelKey);
     void trackResource(const QString &path) const;
     void loadResourceTableAliases();
@@ -79,19 +108,27 @@ private:
     QList<Candidate> fileCandidates(const ResourceRef &ref) const;
     QList<ColorCandidate> colorCandidates(const ResourceRef &ref) const;
     QList<AliasCandidate> aliasCandidates(const ResourceRef &ref) const;
+    enum class FileKind { Xml, Bitmap, Drawable, Variant };
+    Value resolveFile(const ResourceRef &ref, Icon::Type preferredType, FileKind kind) const;
     int score(const Candidate &candidate, Icon::Type preferredType) const;
-    int xmlScore(const Candidate &candidate) const;
     int valueScore(const QStringList &qualifiers, Icon::Type preferredType = Icon::Unknown) const;
     int qualifierPenalty(const QStringList &qualifiers) const;
+    bool compatible(const QStringList &qualifiers) const;
+    void excludeValue(const QString &key, const QString &path, const QStringList &qualifiers);
     int rankForType(Icon::Type type) const;
-    QString sourceLabelForPath(const QString &filePath) const;
-    void logFileResolution(const ResourceRef &ref, const QString &kind, const QList<Candidate> &candidates, const Candidate &selected, Icon::Type preferredType) const;
-    void logValueResolution(const ResourceRef &ref, const QString &kind, const QStringList &candidates, const QString &selected) const;
-    void logUnsupportedRef(const ResourceRef &ref, const QString &context) const;
+    QString sourcePath(const QString &filePath, const QStringList &qualifiers = {}) const;
+    void recordFiles(const ResourceRef &ref, const QList<Candidate> &matches, const QString &selected,
+                     Icon::Type type, FileKind kind) const;
+    void record(const ResourceRef &ref, ResourceDiagnostics::Reason reason, const QString &source = {}, int score = -1) const;
 
     QString contentsPath;
     QStringList contentsPaths;
     Qt::LayoutDirection direction;
+    const ResourceConfiguration configuration;
+    QString theme;
+    QStringList styleFiles;
+    mutable bool stylesLoaded = false;
+    mutable QHash<QString, QList<Style>> styles;
     QList<QPair<QString, QString>> appTitles;
     QStringList bitmaps;
     QHash<QString, QStringList> paths;
@@ -102,8 +139,12 @@ private:
     QMap<QString, QList<Candidate> > tableFiles;
     QSet<QString> declaredDrawables;
     QHash<QString, QString> arrayFiles;
+    QHash<QString, int> arrayScores;
     mutable QHash<QString, QList<Candidate>> fileCache;
-    mutable QSet<QString> loggedUnsupportedRefs;
+    mutable QHash<QString, ResourceDiagnostics> excludedFiles;
+    QHash<QString, QList<QPair<ResourceDiagnostics::Reason, QString>>> excludedValues;
+    mutable ResourceDiagnostics diagnostics;
+    mutable bool tracing = false;
     mutable bool usedSplit = false;
 };
 

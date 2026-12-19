@@ -6,7 +6,7 @@
 !define COMPANYNAME "Alexander Gorishnyak / iMiKED"
 !define VERSIONMAJOR 3
 !define VERSIONMINOR 0
-!define VERSIONPATCH 4
+!define VERSIONPATCH 5
 !define VERSION "${VERSIONMAJOR}.${VERSIONMINOR}.${VERSIONPATCH}"
 !define VERSIONDISPLAY "${VERSION}"
 !define ABOUTURL "https://github.com/iMiKED/apk-icon-editor"
@@ -127,6 +127,7 @@ Section "-un.Uninstall"
 	Delete "${EXE}"
 	Delete "$INSTDIR\apk-icon-editor-reborn.visualelementsmanifest.xml"
 	Delete "$INSTDIR\authors.txt"
+	Delete "$INSTDIR\android-api.ini"
 	Delete "$INSTDIR\icon-size-presets.json"
 	Delete "$INSTDIR\devices.json"
 	Delete "$INSTDIR\faq.txt"

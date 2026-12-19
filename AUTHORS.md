@@ -116,4 +116,4 @@
 
 ## Special Thanks
 - Andre Somers – [SimpleCrypt](http://qt-project.org/wiki/Simple_encryption)
-- [Mark James](http://www.famfamfam.com) – icons
+- Mark James – [Silk icons](http://www.famfamfam.com/lab/icons/silk/) ([CC BY 2.5](https://creativecommons.org/licenses/by/2.5/))

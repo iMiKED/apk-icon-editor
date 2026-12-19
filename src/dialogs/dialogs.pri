@@ -1,6 +1,7 @@
 INCLUDEPATH += $$PWD
 
 SOURCES += $$PWD/mainwindow.cpp \
+           $$PWD/resourcedialog.cpp \
            $$PWD/adaptivereplacementdialog.cpp \
            $$PWD/dialogs.cpp \
            $$PWD/tooldialog.cpp \
@@ -10,6 +11,7 @@ SOURCES += $$PWD/mainwindow.cpp \
            $$PWD/authors.cpp
 
 HEADERS += $$PWD/mainwindow.h \
+           $$PWD/resourcedialog.h \
            $$PWD/adaptivereplacementdialog.h \
            $$PWD/dialogs.h \
            $$PWD/tooldialog.h \

@@ -19,6 +19,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/resourceref.cpp \
            $$PWD/resourcearsc.cpp \
            $$PWD/resourceresolver.cpp \
+           $$PWD/resourcecolors.cpp \
            $$PWD/device.cpp \
            $$PWD/devicemodel.cpp \
            $$PWD/titlenode.cpp \
@@ -42,6 +43,7 @@ HEADERS += $$PWD/apk.h \
            $$PWD/iconsproxy.h \
            $$PWD/resourceref.h \
            $$PWD/resourcearsc.h \
+           $$PWD/resourcediagnostics.h \
            $$PWD/resourceresolver.h \
            $$PWD/device.h \
            $$PWD/devicemodel.h \

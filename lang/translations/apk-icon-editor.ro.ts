@@ -737,6 +737,38 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Diagnosticarea resurselor...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Anulare</translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation>Toate resursele</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Zi</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Noapte</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Înapoi la editare</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Previzualizarea resurselor (doar în citire)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Nu există pictograme pentru această configurație.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Data curentă</translation>
     </message>
@@ -1538,6 +1570,109 @@ Descarcati?</translation>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Previzualizarea adaptivă nu este disponibilă</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Selectat</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternativă</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Variantă separată</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Alt format</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Alt mod zi/noapte</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Necesită un API mai nou</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>Necesită API 26</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Este preferat fișierul specific modului</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Moștenit</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Rezolvat</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Nerezolvat</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Ciclu sau limită de adâncime</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Nicio pictogramă potrivită</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Diagnosticarea resurselor</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Sunt afișate sursele originale, înainte de editare.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Rezultat</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Scor</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Sursă sau valoare</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Raport trunchiat.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Pictograme din acest APK care nu au putut fi afișate</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Pentru fiecare resursă se alege scorul cel mai mic. La egalitate, decide ordinea căilor fișierelor.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Prioritatea densității: anydpi, potrivire exactă, cea mai apropiată mai mare, nodpi, cea mai apropiată mai mică. Fără specificare se aplică mdpi.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Nu există detalii despre resurse.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Închide</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Copiază raportul</translation>
     </message>
   </context>
 </TS>

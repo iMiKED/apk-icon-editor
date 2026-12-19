@@ -3,6 +3,7 @@
 
 #include "clockicon.h"
 #include "oemicon.h"
+#include "resourcediagnostics.h"
 #include <memory>
 
 #include <QColor>
@@ -35,9 +36,11 @@ struct MonochromeColors {
 struct AdaptiveIconDescriptor {
     QString resourceRef;
     QString xmlPath;
+    QString familyXmlPath; // Stable across density-specific source files and legacy siblings.
     QString detachedXmlPath;
     QString foregroundRef;
     QString foregroundPath;
+    bool themedForeground = false;
     QString backgroundRef;
     QString backgroundPath;
     QColor backgroundColor;
@@ -92,8 +95,8 @@ public:
         Unknown,
         Ldpi,
         Mdpi,
-        Hdpi,
         Tvdpi,
+        Hdpi,
         Xhdpi,
         Xxhdpi,
         Xxxhdpi,
@@ -183,7 +186,10 @@ public:
     bool isXmlDrawableIcon() const;
     bool isLegacyIcon() const { return legacyDescriptor.isValid(); }
     bool isReadOnly() const;
+    void setPreviewOnly() { previewOnly = true; }
     QString getResourceRef() const;
+    const ResourceDiagnostics &resourceDiagnostics() const { return diagnostics; }
+    void setResourceDiagnostics(const ResourceDiagnostics &value) { diagnostics = value; }
     QString getFamilyPath() const;
 
     bool revert();                                  ///< Reverts to the image loaded when the APK was opened.
@@ -235,9 +241,11 @@ private:
     EntryRole entryRole;
     QString launcherComponent;
     QString launcherResource;
+    ResourceDiagnostics diagnostics;
     CalendarDay day;
     OemIcon oem = OemIcon::None;
     bool modified;
+    bool previewOnly = false;
     bool linkedLegacy = false;
     bool virtualIcon;
 

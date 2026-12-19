@@ -407,6 +407,20 @@ void Unpacker::unpack(QString filepath, QString destination, QString apktoolPath
     });
 }
 
+void Unpacker::preview(const Apk::File *file, ResourceConfiguration configuration, bool disabled)
+{
+    cancel();
+    const auto path = file->getContentsPath();
+    const auto splits = file->splitPaths();
+    const auto direction = QGuiApplication::layoutDirection();
+    const auto result = std::make_shared<File::Prepared>();
+    schedule([=]() {
+        *result = File::prepare(path, splits, direction, disabled, configuration);
+    }, [this, result]() {
+        emit previewReady(*result);
+    });
+}
+
 void Unpacker::loadDisabled(Apk::File *file)
 {
     const auto request = file->disabledRequest();

@@ -737,6 +737,38 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Διαγνωστικά πόρων...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Ακύρωση</translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation>Όλοι οι πόροι</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Ημέρα</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Νύχτα</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Επιστροφή στην επεξεργασία</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Προεπισκόπηση πόρων (μόνο για ανάγνωση)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Δεν υπάρχουν εικονίδια για αυτήν τη διαμόρφωση.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Τρέχουσα ημερομηνία</translation>
     </message>
@@ -1538,6 +1570,109 @@ Download?</source>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Η προσαρμοστική προεπισκόπηση δεν είναι διαθέσιμη</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Επιλέχθηκε</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Εναλλακτική</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Ξεχωριστή παραλλαγή</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Άλλη μορφή</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Άλλη λειτουργία ημέρας/νύχτας</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Απαιτείται νεότερο API</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>Απαιτείται API 26</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Προτιμάται το αρχείο της λειτουργίας</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Κληρονομήθηκε</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Επιλύθηκε</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Δεν επιλύθηκε</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Κύκλος ή όριο βάθους</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Δεν βρέθηκε αντίστοιχο εικονίδιο</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Διαγνωστικά πόρων</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Εμφανίζονται οι αρχικές πηγές πριν από την επεξεργασία.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Αποτέλεσμα</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Βαθμολογία</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Πηγή ή τιμή</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Η αναφορά περικόπηκε.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Εικονίδια αυτού του APK που δεν εμφανίστηκαν</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Για κάθε πόρο προτιμάται η χαμηλότερη βαθμολογία. Σε ισοβαθμία ισχύει η σειρά των διαδρομών αρχείων.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Προτεραιότητα πυκνότητας: anydpi, ακριβής αντιστοιχία, πλησιέστερη υψηλότερη, nodpi, πλησιέστερη χαμηλότερη. Χωρίς ένδειξη ισχύει το mdpi.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Δεν υπάρχουν στοιχεία πόρων.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Κλείσιμο</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Αντιγραφή αναφοράς</translation>
     </message>
   </context>
 </TS>

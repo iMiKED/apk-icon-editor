@@ -736,6 +736,38 @@ Check your JDK installation and PATH environment variable.</source>
 <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation type="unfinished"></translation>
     </message>
@@ -1527,6 +1559,109 @@ Download?</source>
     </message>
     <message>
       <source>Replace</source>
+      <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Copy report</source>
       <translation type="unfinished"></translation>
     </message>
 </context>

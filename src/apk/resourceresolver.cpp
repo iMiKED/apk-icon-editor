@@ -6,19 +6,86 @@
 #include <QFile>
 #include <QImageReader>
 #include <QRegularExpression>
+#include <QScopedValueRollback>
+#include <QSettings>
 #include <QDebug>
 #include <QGuiApplication>
 #include <QThread>
 #include <QXmlStreamReader>
+#include <utility>
+
+QMap<int, QString> ResourceConfiguration::apiLevels(const QString &path)
+{
+    const auto readLevels = [](const QString &file) {
+        QMap<int, QString> levels;
+        QSettings settings(file, QSettings::IniFormat);
+        settings.beginGroup("Android");
+        for (const QString &key : settings.childKeys()) {
+            const int api = key.toInt();
+            const QString version = settings.value(key).toString().trimmed();
+            if (api > 0 && api <= 999 && key == QString::number(api) && !version.isEmpty())
+                levels.insert(api, version);
+        }
+        return levels;
+    };
+    const auto levels = readLevels(path);
+    if (!levels.isEmpty()) return levels;
+    qWarning().noquote() << "No Android API levels in" << QDir::toNativeSeparators(path)
+                         << "- using bundled defaults.";
+    return readLevels(":/android-api.ini");
+}
 
 static QString keyForRef(const ResourceRef &ref)
 {
     return ref.type() + "/" + ref.name();
 }
 
+void ResourceDiagnostics::add(Reason reason, const QString &reference, const QString &source, int score)
+{
+    // Repeated paths in a vector often use the same style, selector and color.
+    for (const auto &entry : std::as_const(entries)) {
+        if (entry.reason == reason && entry.reference == reference && entry.source == source && entry.score == score)
+            return;
+    }
+    if (entries.size() >= 128) {
+        truncated = true;
+        return;
+    }
+    entries.append({reason, reference, source, score});
+}
+
+void ResourceDiagnostics::append(const ResourceDiagnostics &other)
+{
+    for (const auto &entry : other.entries) add(entry.reason, entry.reference, entry.source, entry.score);
+    truncated |= other.truncated;
+}
+
+void ResourceResolver::beginDiagnostics() const
+{
+    diagnostics = {};
+    tracing = true;
+}
+
+ResourceDiagnostics ResourceResolver::takeDiagnostics() const
+{
+    tracing = false;
+    return std::exchange(diagnostics, {});
+}
+
+void ResourceResolver::record(const ResourceRef &ref, ResourceDiagnostics::Reason reason, const QString &source, int score) const
+{
+    if (tracing && !ref.original().isEmpty()) diagnostics.add(reason, ref.original(), source, score);
+}
+
+void ResourceResolver::unresolved(const QString &reference, const QString &detail) const
+{
+    if (tracing && !reference.isEmpty()) diagnostics.add(ResourceDiagnostics::Unresolved, reference, detail);
+}
+
 ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths,
-                                   const QString &labelKey, Qt::LayoutDirection direction)
-    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))), direction(direction)
+                                   const QString &labelKey, Qt::LayoutDirection direction, ResourceConfiguration configuration)
+    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))), direction(direction),
+      configuration(configuration)
 {
     contentsPaths << this->contentsPath;
     foreach (const QString &path, extraContentsPaths) {
@@ -33,11 +100,14 @@ ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringLis
 
 QList<ResourceResolver::Candidate> ResourceResolver::candidates(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    logUnsupportedRef(ref, "resolve resource");
+    if (!ref.isAttribute() && !ref.isValid() && !ref.original().startsWith('#')
+            && !(ref.isFramework() && ref.type() == "color")) record(ref, ResourceDiagnostics::Unresolved);
     QList<Candidate> result = fileCandidates(ref);
     ResourceRef resolved = resolveAlias(ref, preferredType);
+    if (!resolved.original().isEmpty() && !resolved.isValid()) return {};
     if (resolved.isValid()) {
         const QList<Candidate> aliasFiles = fileCandidates(resolved);
+        if (configuration.isPreview()) return aliasFiles;
         foreach (const Candidate &candidate, aliasFiles) {
             bool exists = false;
             foreach (const Candidate &existing, result) {
@@ -95,119 +165,107 @@ QList<ResourceResolver::Candidate> ResourceResolver::bitmapCandidatesByName(cons
 
 ResourceResolver::Value ResourceResolver::resolveBest(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    Value bitmap = resolveBitmap(ref, preferredType);
-    if (bitmap.found) {
-        return bitmap;
+    if (ref.type() == "color" || ref.isAttribute()) {
+        const auto color = resolveColor(ref, preferredType);
+        if (color.found) return color;
     }
-
-    Value xml = resolveXml(ref);
-    if (xml.found) {
-        return xml;
-    }
-
-    return resolveColor(ref);
+    const auto file = resolveFile(ref, preferredType, FileKind::Drawable);
+    return file.found ? file : resolveColor(ref, preferredType);
 }
 
-ResourceResolver::Value ResourceResolver::resolveXml(const ResourceRef &ref) const
+QList<ResourceResolver::Candidate> ResourceResolver::bitmapVariants(const ResourceRef &ref) const
 {
-    QList<Candidate> matches = candidates(ref);
-    std::sort(matches.begin(), matches.end(), [=](const Candidate &a, const Candidate &b) {
-        const int scoreA = xmlScore(a);
-        const int scoreB = xmlScore(b);
-        if (scoreA != scoreB) {
-            return scoreA < scoreB;
-        }
-        return a.filePath < b.filePath;
-    });
+    auto files = candidates(ref);
+    files.removeIf([](const Candidate &file) { return !file.isBitmap; });
+    if (!configuration.isPreview()) return files;
 
-    foreach (const Candidate &candidate, matches) {
-        if (candidate.isXml) {
-            Value value;
-            value.found = true;
-            value.isXml = true;
-            value.filePath = candidate.filePath;
-            value.type = candidate.type;
-            trackResource(candidate.filePath);
-            logFileResolution(ref, "xml", matches, candidate, Icon::Unknown);
-            return value;
-        }
+    // Keep distinct legacy densities, not every API and night variant of each.
+    QMap<Icon::Type, Candidate> selected;
+    for (const auto &file : std::as_const(files)) {
+        const auto density = file.type == Icon::Unknown ? Icon::Mdpi : file.type;
+        const auto previous = selected.constFind(density);
+        if (previous == selected.cend() || score(file, density) < score(previous.value(), density)
+                || (score(file, density) == score(previous.value(), density) && file.filePath < previous->filePath))
+            selected.insert(density, file);
     }
-    return Value();
+    return selected.values();
+}
+
+ResourceResolver::Value ResourceResolver::resolveXml(const ResourceRef &ref, Icon::Type preferredType) const
+{
+    return resolveFile(ref, preferredType, FileKind::Xml);
 }
 
 ResourceResolver::Value ResourceResolver::resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    QList<Candidate> matches = candidates(ref, preferredType);
-    QList<Candidate> bitmaps;
-    foreach (const Candidate &candidate, matches) {
-        if (candidate.isBitmap) {
-            bitmaps.append(candidate);
-        }
-    }
-    if (bitmaps.isEmpty()) {
-        return Value();
-    }
+    return resolveFile(ref, preferredType, FileKind::Bitmap);
+}
 
-    std::sort(bitmaps.begin(), bitmaps.end(), [=](const Candidate &a, const Candidate &b) {
+ResourceResolver::Value ResourceResolver::resolveFile(const ResourceRef &ref, Icon::Type preferredType, FileKind kind) const
+{
+    auto matches = candidates(ref, preferredType);
+    const auto all = tracing ? matches : QList<Candidate>();
+    matches.removeIf([kind](const Candidate &candidate) {
+        if (kind == FileKind::Xml) return !candidate.isXml;
+        if (kind == FileKind::Bitmap) return !candidate.isBitmap;
+        return !candidate.isXml && !candidate.isBitmap;
+    });
+    if (matches.isEmpty()) return {};
+
+    std::sort(matches.begin(), matches.end(), [this, preferredType](const Candidate &a, const Candidate &b) {
         const int scoreA = score(a, preferredType);
         const int scoreB = score(b, preferredType);
-        if (scoreA != scoreB) {
-            return scoreA < scoreB;
-        }
-        return rankForType(a.type) > rankForType(b.type);
+        if (scoreA != scoreB) return scoreA < scoreB;
+        return a.filePath < b.filePath;
     });
 
+    const auto &selected = matches.first();
+    trackResource(selected.filePath);
+    if (tracing) recordFiles(ref, all, selected.filePath, preferredType, kind);
     Value value;
     value.found = true;
-    value.isBitmap = true;
-    value.filePath = bitmaps.first().filePath;
-    trackResource(value.filePath);
-    value.type = bitmaps.first().type;
-    logFileResolution(ref, "bitmap", bitmaps, bitmaps.first(), preferredType);
+    value.isXml = selected.isXml;
+    value.isBitmap = selected.isBitmap;
+    value.filePath = selected.filePath;
+    value.type = selected.type;
     return value;
 }
 
-ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref) const
+ResourceResolver::Value ResourceResolver::colorValue(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    ResourceRef resolved = resolveAlias(ref);
-    if (!resolved.isValid()) {
-        resolved = ref;
+    const auto matches = colorCandidates(ref);
+    if (matches.isEmpty()) return {};
+    const auto selected = std::min_element(matches.cbegin(), matches.cend(), [&](const ColorCandidate &a, const ColorCandidate &b) {
+        const int aScore = valueScore(a.qualifiers, preferredType);
+        const int bScore = valueScore(b.qualifiers, preferredType);
+        return aScore == bScore ? a.filePath < b.filePath : aScore < bScore;
+    });
+    if (configuration.isPreview()) {
+        for (const auto &file : fileCandidates(ref))
+            if (file.isXml && score(file, preferredType) < valueScore(selected->qualifiers, preferredType)) return {};
     }
-
-    QList<ColorCandidate> matches = colorCandidates(resolved);
-    if (!matches.isEmpty()) {
-        std::sort(matches.begin(), matches.end(), [=](const ColorCandidate &a, const ColorCandidate &b) {
-            const int scoreA = valueScore(a.qualifiers);
-            const int scoreB = valueScore(b.qualifiers);
-            if (scoreA != scoreB) {
-                return scoreA < scoreB;
-            }
-            return a.filePath < b.filePath;
-        });
-        Value value;
-        value.found = true;
-        value.color = matches.first().color;
-        trackResource(matches.first().filePath);
-        QStringList candidateFiles;
-        foreach (const ColorCandidate &candidate, matches) {
-            candidateFiles << candidate.filePath;
-        }
-        logValueResolution(resolved, "color", candidateFiles, matches.first().filePath);
-        return value;
+    Value value;
+    value.found = true;
+    value.color = selected->color;
+    trackResource(selected->filePath);
+    if (tracing) {
+        for (const auto &candidate : matches)
+            record(ref, &candidate == &*selected ? ResourceDiagnostics::Selected : ResourceDiagnostics::Alternative,
+                   sourcePath(candidate.filePath, candidate.qualifiers) + " -> " + candidate.color.name(QColor::HexArgb),
+                   valueScore(candidate.qualifiers, preferredType));
     }
-    return Value();
+    return value;
 }
 
-ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type preferredType, int depth) const
+QString ResourceResolver::bestAlias(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    logUnsupportedRef(ref, "resolve alias");
-    if (!ref.isValid() || depth > 8) {
-        return ResourceRef();
+    if (tracing && !excludedValues.isEmpty()) {
+        for (const auto &excluded : excludedValues.value(keyForRef(ref)))
+            record(ref, excluded.first, excluded.second);
     }
-
     QList<AliasCandidate> matches = aliasCandidates(ref);
     if (matches.isEmpty()) {
-        return ResourceRef();
+        return {};
     }
 
     std::sort(matches.begin(), matches.end(), [=](const AliasCandidate &a, const AliasCandidate &b) {
@@ -218,21 +276,43 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
         }
         return a.filePath < b.filePath;
     });
-    QStringList candidateFiles;
-    foreach (const AliasCandidate &candidate, matches) {
-        candidateFiles << QString("%1 [%2] score=%3 -> %4").arg(candidate.filePath,
-                                                                 candidate.qualifiers.join(','),
-                                                                 QString::number(valueScore(candidate.qualifiers, preferredType)),
-                                                                 candidate.value);
+    const auto reportAliases = [&](bool selected) {
+        if (!tracing) return;
+        for (const auto &candidate : std::as_const(matches))
+            record(ref, selected && &candidate == &matches.constFirst() ? ResourceDiagnostics::Selected : ResourceDiagnostics::Alternative,
+                   sourcePath(candidate.filePath, candidate.qualifiers) + " -> " + candidate.value,
+                   valueScore(candidate.qualifiers, preferredType));
+    };
+    // An alias and a literal value/file can be different configurations of the same id.
+    bool useAlias = true;
+    const int best = valueScore(matches.first().qualifiers, preferredType);
+    if (ref.type() == "style") {
+        loadStyles();
+        for (const auto &style : styles.value(ref.name()))
+            if (valueScore(style.qualifiers, preferredType) <= best) useAlias = false;
+    } else if (configuration.isPreview() || ref.type() == "color") {
+        const auto literals = colorCandidates(ref);
+        for (const auto &color : literals)
+            if (valueScore(color.qualifiers, preferredType) <= best) useAlias = false;
+        if (useAlias) {
+            const auto files = fileCandidates(ref);
+            for (const auto &file : files)
+                if (score(file, preferredType) <= best) useAlias = false;
+            if (useAlias && tracing) {
+                for (const auto &color : literals)
+                    record(ref, ResourceDiagnostics::Alternative,
+                           sourcePath(color.filePath, color.qualifiers) + " -> " + color.color.name(QColor::HexArgb),
+                           valueScore(color.qualifiers, preferredType));
+                for (const auto &file : files)
+                    record(ref, ResourceDiagnostics::Alternative, sourcePath(file.filePath, file.qualifiers), score(file, preferredType));
+            }
+        }
     }
-    logValueResolution(ref, "alias", candidateFiles, QString("%1 [%2] -> %3").arg(matches.first().filePath,
-                                                                                  matches.first().qualifiers.join(','),
-                                                                                  matches.first().value));
+    reportAliases(useAlias);
+    if (!useAlias) return {};
 
     trackResource(matches.first().filePath);
-    ResourceRef alias(matches.first().value);
-    ResourceRef next = resolveAlias(alias, preferredType, depth + 1);
-    return next.isValid() ? next : alias;
+    return matches.first().value;
 }
 
 bool ResourceResolver::isBitmapExtension(const QString &extension)
@@ -328,15 +408,34 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
     QXmlStreamReader xml(&file);
     if (!xml.readNextStartElement() || xml.name() != QLatin1String("resources")) return;
     const QStringList qualifiers = QFileInfo(filePath).dir().dirName().split('-').mid(1);
+    const bool eligible = compatible(qualifiers);
     while (xml.readNextStartElement()) {
         if (QThread::currentThread()->isInterruptionRequested()) return;
         const auto tag = xml.name();
         const bool item = tag == QLatin1String("item");
         const auto attributes = xml.attributes();
         const auto type = item ? attributes.value("type") : tag;
-        if (tag == QLatin1String("array") && qualifiers.isEmpty() && filePath.startsWith(contentsPath + "/res/")) {
+        if (!eligible) {
+            // Remember only where the excluded resource lives, not the contents of its style or value.
+            if (type == QLatin1String("style") || type == QLatin1String("color")
+                    || type == QLatin1String("drawable") || type == QLatin1String("mipmap"))
+                excludeValue(type.toString() + "/" + attributes.value("name").toString(), filePath, qualifiers);
+            xml.skipCurrentElement();
+            continue;
+        }
+        // Most APKs need no theme lookup. Defer indexing the style bodies until first use.
+        if (tag == QLatin1String("style") && (styleFiles.isEmpty() || styleFiles.last() != filePath))
+            styleFiles.append(filePath);
+        if (tag == QLatin1String("array") && (qualifiers.isEmpty() || configuration.isPreview())
+                && filePath.startsWith(contentsPath + "/res/")) {
             const auto name = attributes.value("name").toString();
-            arrayFiles.insert(name, arrayFiles.contains(name) ? QString() : filePath);
+            const int rank = valueScore(qualifiers);
+            if (!arrayScores.contains(name) || rank < arrayScores.value(name)) {
+                arrayScores.insert(name, rank);
+                arrayFiles.insert(name, filePath);
+            } else if (rank == arrayScores.value(name)) {
+                arrayFiles.insert(name, QString());
+            }
         }
         if (tag == QLatin1String("drawable") || attributes.value("type") == QLatin1String("drawable")) {
             const QString name = attributes.value("name").toString();
@@ -356,13 +455,13 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
         }
         const QString name = attributes.value("name").toString();
         const QString key = type.toString() + "/" + name;
-        const bool colorEntry = type == QLatin1String("color");
+        const bool colorEntry = type == QLatin1String("color") || type == QLatin1String("drawable");
         const QString text = xml.readElementText(QXmlStreamReader::IncludeChildElements).trimmed();
         if (name.isEmpty()) continue;
-        if (text.startsWith('@')) {
+        if (text.startsWith('@') || text.startsWith('?')) {
             aliases[key].append({text, qualifiers, filePath});
         } else if (colorEntry) {
-            const QColor color(text);
+            const QColor color = literalColor(text);
             if (color.isValid()) colors[key].append({color, qualifiers, filePath});
         }
     }
@@ -378,6 +477,10 @@ void ResourceResolver::loadResourceTableAliases()
             AliasCandidate alias;
             alias.value = tableAlias.value;
             alias.qualifiers = tableAlias.qualifiers;
+            if (!compatible(alias.qualifiers)) {
+                excludeValue(tableAlias.key, tablePath, alias.qualifiers);
+                continue;
+            }
             alias.filePath = tablePath;
             aliases[tableAlias.key].append(alias);
         }
@@ -385,6 +488,10 @@ void ResourceResolver::loadResourceTableAliases()
             ColorCandidate color;
             color.color = tableColor.color;
             color.qualifiers = tableColor.qualifiers;
+            if (!compatible(color.qualifiers)) {
+                excludeValue(tableColor.key, tablePath, color.qualifiers);
+                continue;
+            }
             color.filePath = tablePath;
             colors[tableColor.key].append(color);
         }
@@ -427,13 +534,32 @@ QList<ResourceResolver::AliasCandidate> ResourceResolver::aliasCandidates(const 
     return aliases.value(keyForRef(ref));
 }
 
+static int requiredApi(const QStringList &qualifiers)
+{
+    for (const QString &q : qualifiers) {
+        if (q.startsWith('v') && q.size() > 1 && q.at(1).isDigit())
+            return QStringView(q).mid(1).toInt();
+    }
+    return 0;
+}
+
+void ResourceResolver::excludeValue(const QString &key, const QString &path, const QStringList &qualifiers)
+{
+    const auto reason = requiredApi(qualifiers) > configuration.api ? ResourceDiagnostics::NewerApi
+                                                                   : ResourceDiagnostics::OtherMode;
+    excludedValues[key].append({reason, sourcePath(path, qualifiers)});
+}
+
 QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const ResourceRef &ref) const
 {
     if (!ref.isValid()) return {};
     // Files are fixed for the duration of a load; density scoring still runs per preview.
     const QString key = keyForRef(ref);
     const auto cached = fileCache.constFind(key);
-    if (cached != fileCache.cend()) return cached.value();
+    if (cached != fileCache.cend()) {
+        if (tracing) diagnostics.append(excludedFiles.value(key));
+        return cached.value();
+    }
     QList<Candidate> result = tableFiles.value(key);
 
     for (const QString &path : paths.value(key)) {
@@ -451,75 +577,88 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
                 || (!candidate.isXml && QImageReader(path).canRead());
         result.append(candidate);
     }
+    if (configuration.isPreview()) {
+        ResourceDiagnostics excluded;
+        result.removeIf([&](const Candidate &file) {
+            if (!compatible(file.qualifiers)) {
+                excluded.add(requiredApi(file.qualifiers) > configuration.api ? ResourceDiagnostics::NewerApi
+                                                                              : ResourceDiagnostics::OtherMode,
+                             ref.original(), sourcePath(file.filePath, file.qualifiers));
+                return true;
+            }
+            // Some high-minSdk APKs omit the v26 qualifier entirely.
+            if (configuration.api >= 26 || !file.isXml || xmlRoot(file.filePath).tagName() != "adaptive-icon") return false;
+            excluded.add(ResourceDiagnostics::NeedsApi26, ref.original(), sourcePath(file.filePath));
+            return true;
+        });
+        // Select the mode before separating XML from bitmaps. Otherwise a generic
+        // XML can hide a night-only PNG (or a generic PNG can leak into Day).
+        const auto mode = configuration.night ? QStringLiteral("night") : QStringLiteral("notnight");
+        const auto explicitMode = [&](const Candidate &file) { return file.qualifiers.contains(mode); };
+        if (std::any_of(result.cbegin(), result.cend(), explicitMode)) {
+            result.removeIf([&](const Candidate &file) {
+                if (explicitMode(file)) return false;
+                excluded.add(ResourceDiagnostics::PreferMode, ref.original(), sourcePath(file.filePath));
+                return true;
+            });
+        }
+        if (!excluded.entries.isEmpty()) {
+            excludedFiles.insert(key, excluded);
+            if (tracing) diagnostics.append(excluded);
+        }
+    }
     fileCache.insert(key, result);
     return result;
 }
 
 int ResourceResolver::score(const Candidate &candidate, Icon::Type preferredType) const
 {
-    int result = qualifierPenalty(candidate.qualifiers);
-    const bool nodpi = candidate.qualifiers.contains("nodpi");
-    const bool anydpi = candidate.qualifiers.contains("anydpi");
-
-    if (preferredType == Icon::Unknown) {
-        if (candidate.type == Icon::Unknown) {
-            return result;
-        }
-        return result + 100 + rankForType(candidate.type);
-    }
-
-    if (candidate.type == preferredType) {
-        return result;
-    }
-    if (candidate.type == Icon::Unknown) {
-        return result + (nodpi ? 35 : anydpi ? 45 : 100);
-    }
-    return result + qAbs(rankForType(candidate.type) - rankForType(preferredType)) * 10;
+    const int density = valueScore(candidate.qualifiers, preferredType);
+    if (configuration.isPreview()) return density;
+    // Keep the existing v26 preference between otherwise equivalent XML variants.
+    return density + (candidate.isXml && !candidate.qualifiers.contains("v26") ? 1 : 0);
 }
 
-int ResourceResolver::xmlScore(const Candidate &candidate) const
+bool ResourceResolver::compatible(const QStringList &qualifiers) const
 {
-    int result = qualifierPenalty(candidate.qualifiers);
-    if (!candidate.qualifiers.contains("anydpi")) {
-        result += 30;
-    }
-    if (!candidate.qualifiers.contains("v26")) {
-        result += 10;
-    }
-    return result;
+    return !configuration.isPreview() || (requiredApi(qualifiers) <= configuration.api
+            && !qualifiers.contains(configuration.night ? "notnight" : "night"));
 }
 
 int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type preferredType) const
 {
-    int result = qualifierPenalty(qualifiers);
-    const Icon::Type type = typeFromQualifiers(qualifiers);
-    const bool nodpi = qualifiers.contains("nodpi");
-    const bool anydpi = qualifiers.contains("anydpi");
+    const int penalty = qualifierPenalty(qualifiers);
+    // Lower wins. Mode precedes density, then the newest compatible API breaks ties.
+    const auto rank = [&](int density) {
+        if (!configuration.isPreview()) return penalty + density;
+        const int mode = qualifiers.contains(configuration.night ? "night" : "notnight") ? 0 : 400;
+        return (penalty + mode + density) * (configuration.api + 1)
+                + configuration.api - requiredApi(qualifiers);
+    };
+    if (qualifiers.contains("anydpi")) return rank(0);
 
-    if (preferredType == Icon::Unknown) {
-        return type == Icon::Unknown ? result : result + 100 + rankForType(type);
-    }
-
-    if (type == preferredType) {
-        return result;
-    }
-    if (type == Icon::Unknown) {
-        return result + (nodpi ? 35 : anydpi ? 45 : 100);
-    }
-    return result + qAbs(rankForType(type) - rankForType(preferredType)) * 10;
+    // Android prefers downscaling to upscaling. Unqualified assets act as mdpi;
+    // nodpi (0xffff) follows the highest concrete density in this comparison.
+    const auto type = typeFromQualifiers(qualifiers);
+    const int highest = rankForType(Icon::Xxxhdpi);
+    const int requested = preferredType == Icon::Unknown ? rankForType(Icon::Mdpi) : rankForType(preferredType);
+    const int actual = qualifiers.contains("nodpi") ? highest + 1
+                     : rankForType(type == Icon::Unknown ? Icon::Mdpi : type);
+    const int order = actual >= requested ? actual - requested : highest + 1 + requested - actual;
+    return rank(20 * (1 + order) + (type == Icon::Unknown ? 1 : 0));
 }
 
 int ResourceResolver::qualifierPenalty(const QStringList &qualifiers) const
 {
     int penalty = 0;
     foreach (const QString &qualifier, qualifiers) {
-        if (qualifier == "night") {
+        if (!configuration.isPreview() && qualifier == "night") {
             penalty += 1000;
         } else if (qualifier.startsWith("mcc") || qualifier.startsWith("mnc")) {
             penalty += 600;
         } else if (qualifier.length() == 2 || qualifier.startsWith("b+")) {
             penalty += 500;
-        } else if (qualifier.startsWith('v')) {
+        } else if (!configuration.isPreview() && qualifier.startsWith('v')) {
             bool ok = false;
             const int api = qualifier.mid(1).toInt(&ok);
             if (ok && api > 0) {
@@ -530,95 +669,59 @@ int ResourceResolver::qualifierPenalty(const QStringList &qualifiers) const
     return penalty;
 }
 
-void ResourceResolver::logFileResolution(const ResourceRef &ref, const QString &kind, const QList<Candidate> &candidates, const Candidate &selected, Icon::Type preferredType) const
-{
-    if (candidates.count() < 2) {
-        return;
-    }
-    const QString key = QString("file|%1|%2|%3|%4").arg(kind, ref.original(), QString::number(preferredType), selected.filePath);
-    if (loggedUnsupportedRefs.contains(key)) {
-        return;
-    }
-    loggedUnsupportedRefs.insert(key);
-
-    QStringList lines;
-    foreach (const Candidate &candidate, candidates) {
-        lines << QString("  - %1 [%2] source=%3 score=%4").arg(candidate.dirName + "/" + QFileInfo(candidate.filePath).fileName(),
-                                                              candidate.qualifiers.join(','),
-                                                              sourceLabelForPath(candidate.filePath),
-                                                              QString::number(kind == "xml" ? xmlScore(candidate) : score(candidate, preferredType)));
-    }
-    qDebug().noquote() << QString("Resource %1 candidates for %2:\n%3\nSelected: %4 [%5]")
-                          .arg(kind,
-                               ref.original(),
-                               lines.join("\n"),
-                               selected.dirName + "/" + QFileInfo(selected.filePath).fileName(),
-                               sourceLabelForPath(selected.filePath));
-}
-
-void ResourceResolver::logValueResolution(const ResourceRef &ref, const QString &kind, const QStringList &candidates, const QString &selected) const
-{
-    if (candidates.count() < 2) {
-        return;
-    }
-    const QString key = QString("value|%1|%2|%3").arg(kind, ref.original(), selected);
-    if (loggedUnsupportedRefs.contains(key)) {
-        return;
-    }
-    loggedUnsupportedRefs.insert(key);
-    qDebug().noquote() << QString("Resource %1 candidates for %2:\n  - %3\nSelected: %4")
-                          .arg(kind, ref.original(), candidates.join("\n  - "), selected);
-}
-
 int ResourceResolver::rankForType(Icon::Type type) const
 {
-    switch (type) {
-        case Icon::Ldpi: return 0;
-        case Icon::Mdpi: return 1;
-        case Icon::Hdpi: return 2;
-        case Icon::Tvdpi: return 3;
-        case Icon::Xhdpi: return 4;
-        case Icon::Xxhdpi: return 5;
-        case Icon::Xxxhdpi: return 6;
-        default: return -1;
+    return type >= Icon::Ldpi && type <= Icon::Xxxhdpi ? int(type) - int(Icon::Ldpi) : -1;
+}
+
+QString ResourceResolver::sourcePath(const QString &filePath, const QStringList &qualifiers) const
+{
+    // A decoded split can itself be inside the base directory.
+    for (qsizetype i = contentsPaths.size(); i > 0; --i) {
+        const auto &root = contentsPaths.at(i - 1);
+        if (!filePath.startsWith(root + '/')) continue;
+        const QString label = i == 1 ? "base" : "split:" + QFileInfo(root).fileName();
+        auto source = "[" + label + "] " + QDir::toNativeSeparators(filePath.mid(root.size() + 1));
+        // A table entry can point to an obfuscated path that carries no qualifiers.
+        if (!qualifiers.isEmpty() && !filePath.section('/', -2, -2).endsWith("-" + qualifiers.join('-')))
+            source += " [" + qualifiers.join(',') + "]";
+        return source;
+    }
+    return QDir::toNativeSeparators(filePath);
+}
+
+void ResourceResolver::recordFiles(const ResourceRef &ref, const QList<Candidate> &files, const QString &selected,
+                                   Icon::Type type, FileKind kind) const
+{
+    const auto chosen = std::find_if(files.cbegin(), files.cend(), [&](const Candidate &file) {
+        return file.filePath == selected;
+    });
+    if (chosen == files.cend()) {
+        record(ref, ResourceDiagnostics::Selected, sourcePath(selected));
+        return;
+    }
+    // Bitmap branches enumerate one item per file (or per density in a preview).
+    const auto density = [](const Candidate &file) { return file.type == Icon::Unknown ? Icon::Mdpi : file.type; };
+    const bool separate = kind == FileKind::Variant;
+    if (separate) type = density(*chosen);
+    const bool ranked = !separate || configuration.isPreview();
+    record(ref, ResourceDiagnostics::Selected, sourcePath(selected, chosen->qualifiers), ranked ? score(*chosen, type) : -1);
+    for (const auto &file : files) {
+        if (file.filePath == selected) continue;
+        if ((!file.isXml && !file.isBitmap) || (kind != FileKind::Drawable && file.isXml != chosen->isXml))
+            record(ref, ResourceDiagnostics::OtherFormat, sourcePath(file.filePath));
+        else if (separate && (!ranked || density(file) != type))
+            record(ref, ResourceDiagnostics::Separate, sourcePath(file.filePath));
+        else
+            record(ref, ResourceDiagnostics::Alternative, sourcePath(file.filePath, file.qualifiers), score(file, type));
     }
 }
 
-QString ResourceResolver::sourceLabelForPath(const QString &filePath) const
+ResourceDiagnostics ResourceResolver::bitmapDiagnostics(const ResourceRef &ref, const QString &path, Icon::Type type) const
 {
-    const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(filePath));
-    const QString marker = "/_splits/";
-    const int splitIndex = clean.indexOf(marker);
-    if (splitIndex >= 0) {
-        const QString tail = clean.mid(splitIndex + marker.length());
-        const QString splitName = tail.section('/', 0, 0);
-        if (!splitName.isEmpty()) {
-            return "split:" + splitName;
-        }
-    }
-    if (clean == contentsPath || clean.startsWith(contentsPath + "/")) {
-        return "base";
-    }
-    return "external";
-}
-
-void ResourceResolver::logUnsupportedRef(const ResourceRef &ref, const QString &context) const
-{
-    if (ref.original().isEmpty() || ref.isValid()) {
-        return;
-    }
-    const QString key = context + "|" + ref.original();
-    if (loggedUnsupportedRefs.contains(key)) {
-        return;
-    }
-    loggedUnsupportedRefs.insert(key);
-    if (ref.isRawId()) {
-        qDebug().noquote() << "Unsupported raw resource id while trying to" << context + ":" << ref.original();
-    } else if (ref.isFramework()) {
-        qDebug().noquote() << "Unsupported Android framework resource while trying to" << context + ":" << ref.original();
-    } else if (ref.isAttribute()) {
-        qDebug().noquote() << "Unsupported theme attribute resource while trying to" << context + ":" << ref.original();
-    } else {
-        qDebug().noquote() << "Unsupported resource reference while trying to" << context + ":" << ref.original();
-    }
+    const QScopedValueRollback<bool> preserveSplitUsage(usedSplit);
+    beginDiagnostics();
+    const auto files = candidates(ref);
+    recordFiles(ref, files, path, type, FileKind::Variant);
+    return takeDiagnostics();
 }

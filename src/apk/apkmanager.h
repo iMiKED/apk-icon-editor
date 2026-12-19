@@ -15,6 +15,7 @@ public:
 public slots:
     void unpack(QString filename, QString temp, QString apktool, bool smali, bool disabled = false);
     void loadDisabled();
+    void preview(ResourceConfiguration configuration, bool disabled);
     void pack(Apk::File *apk, const QString &temp, const QString &output);
     void cancel();
     void close();
@@ -22,6 +23,7 @@ public slots:
 signals:
     void unpacked(Apk::File *apk) const;
     void disabledLoaded() const;
+    void previewReady(Apk::File::Prepared data) const;
     void packed(Apk::File *apk, QString message) const;
     void loading(short percentage, QString text = QString()) const;
     void error(QString title, QString text, QString details);

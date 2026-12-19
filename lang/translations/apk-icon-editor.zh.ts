@@ -737,6 +737,38 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>资源诊断...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>取消</translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation>所有资源</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>日间</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>夜间</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>返回编辑</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>资源预览（只读）</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>没有与此配置匹配的图标。</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>当前日期</translation>
     </message>
@@ -1538,6 +1570,109 @@ Download?</source>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>无法预览自适应图标</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>已选择</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>备选项</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>独立变体</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>其他格式</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>日夜模式不符</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>需要更高的 API 级别</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>需要 API 26</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>优先使用当前模式的文件</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>继承</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>已解析</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>未解析</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>循环引用或达到深度上限</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>没有匹配的图标</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>资源诊断</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>此处显示编辑前的原始资源。</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>结果</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>分数</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>来源或值</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>报告已截断。</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>此 APK 中未能显示的图标</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>每个资源优先选择分数最低的选项。分数相同时按文件路径排序。</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>密度优先顺序：anydpi、完全匹配、最接近的更高密度、nodpi、最接近的更低密度。未指定密度时按 mdpi 处理。</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>没有可用的资源详情。</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>关闭</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>复制报告</translation>
     </message>
   </context>
 </TS>

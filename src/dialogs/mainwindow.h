@@ -215,6 +215,11 @@ private:
     void setInitialSize(); ///< Sets the initial sizes for the window and splitter.
     void setIconsLoading(bool loading); ///< Shows or hides the icon list loading state.
     void finishDisabledLoad(bool completed);
+    void requestResourcePreview();
+    void cancelResourcePreview();
+    void finishResourcePreview(Apk::File::Prepared data = {});
+    void resetResourcePreview();
+    void updateResourceControls();
     void updateIconActions(Icon *icon);
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);
@@ -248,6 +253,8 @@ private:
     QStackedWidget *iconsStack;
     QLabel *iconsLoadingLabel;
     BusyIndicator *iconsLoadingIndicator;
+    QPushButton *previewCancel;
+    QTimer *previewDelay;
     QTableView *tableManifest;
     QTableView *tableTitles;
 
@@ -274,6 +281,14 @@ private:
     QWidget *tabProperties;
     QLabel *devicesLabel;
     QComboBox *devices;
+    QComboBox *resourceApi;
+    QComboBox *resourceMode;
+    QToolButton *resourceReset;
+    QLabel *resourceStatus;
+    ResourceConfiguration resourceConfiguration;
+    std::unique_ptr<IconsModel> resourcePreview;
+    QPersistentModelIndex editorSelection;
+    bool loadingPreview = false;
     QPushButton *btnApplyAppName;
     QToolButton *btnAddIcon;
     QToolButton *btnRemoveIcon;
@@ -320,6 +335,7 @@ private:
     QAction *actIconOpen;
     QAction *actIconSave;
     QAction *actExportPreview;
+    QAction *actResourceDiagnostics;
     QAction *actIconRemove;
     QAction *actIconScale;
     QAction *actIconResize;

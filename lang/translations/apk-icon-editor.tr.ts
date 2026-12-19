@@ -737,6 +737,38 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Kaynak tanılama...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>İptal</translation>
+    </message>
+    <message>
+      <source>All resources</source>
+      <translation>Tüm kaynaklar</translation>
+    </message>
+    <message>
+      <source>Day</source>
+      <translation>Gündüz</translation>
+    </message>
+    <message>
+      <source>Night</source>
+      <translation>Gece</translation>
+    </message>
+    <message>
+      <source>Return to editing</source>
+      <translation>Düzenlemeye dön</translation>
+    </message>
+    <message>
+      <source>Resource preview (read-only)</source>
+      <translation>Kaynak önizlemesi (salt okunur)</translation>
+    </message>
+    <message>
+      <source>No icons match this configuration.</source>
+      <translation>Bu yapılandırmaya uygun simge yok.</translation>
+    </message>
+    <message>
       <source>Current date</source>
       <translation>Geçerli tarih</translation>
     </message>
@@ -1538,6 +1570,109 @@ Download?</source>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Uyarlanabilir önizleme kullanılamıyor</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Seçildi</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternatif</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Ayrı sürüm</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Diğer biçim</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Diğer gündüz/gece modu</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Daha yeni API gerekiyor</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>API 26 gerekiyor</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Moda özel dosya tercih edildi</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Devralındı</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Çözümlendi</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Çözümlenemedi</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Döngü veya derinlik sınırı</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Eşleşen simge yok</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Kaynak tanılama</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Düzenleme öncesindeki özgün kaynaklar gösteriliyor.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Sonuç</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Puan</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Kaynak veya değer</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Rapor kısaltıldı.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Bu APK’da görüntülenemeyen simgeler</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Her kaynak için en düşük puan seçilir. Puanlar eşitse dosya yollarının sırası belirleyicidir.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Yoğunluk önceliği: anydpi, tam eşleşme, en yakın yüksek, nodpi, en yakın düşük. Belirtilmemişse mdpi kullanılır.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Kaynak ayrıntıları yok.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Kapat</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Raporu kopyala</translation>
     </message>
   </context>
 </TS>

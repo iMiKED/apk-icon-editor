@@ -57,8 +57,8 @@ void AdaptiveIcon::prepareLiveIcon(const ResourceResolver &resolver, Result &res
         painter.end();
         if (descriptor.monochromeRef == "@mipmap/ic_calendar_monochrome")
             calendar->monochrome = bitmap("@mipmap/ic_calendar_monochrome_live", false);
-        calendar->weekdayColor = resolver.resolveColor(ResourceRef("@color/live_icon_day_of_week_text_color")).color;
-        calendar->dateColor = resolver.resolveColor(ResourceRef("@color/tw_live_icon_date_text_color")).color;
+        calendar->weekdayColor = resolver.resolveColor(ResourceRef("@color/live_icon_day_of_week_text_color"), result.type).color;
+        calendar->dateColor = resolver.resolveColor(ResourceRef("@color/tw_live_icon_date_text_color"), result.type).color;
         descriptor.calendar = calendar;
     }
 }

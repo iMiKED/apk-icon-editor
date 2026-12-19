@@ -15,6 +15,7 @@ public:
     struct IconEntry {
         QString value;
         QString component;
+        QString theme;
         bool round = false;
         bool alias = false;
         bool disabled = false;
@@ -34,6 +35,7 @@ public:
     QString getApplicationRoundIcon() const;
     QString getApplicationBanner() const;
     QString getApplicationLabel() const;
+    QString applicationTheme() const { return theme; }
     QStringList calendarIconArrays() const { return calendarArrays; }
     const ClockMetadata &clockIcon() const { return clock; }
     OemIcon oemIcon() const { return oem; }
@@ -73,6 +75,7 @@ private:
     QDomAttr applicationRoundIcon;
     QDomAttr applicationBanner;
     QDomAttr applicationLabel;
+    QString theme;
     QList<IconEntry> activityIcons;
     QStringList calendarArrays;
     ClockMetadata clock;
