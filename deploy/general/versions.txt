@@ -7,7 +7,8 @@
 * Preview and export icon resources by Android API and Day/Night mode without a modal dialog. Choose All resources to return to editing without losing unsaved changes.
 * Resolve Android system colors and theme attributes in XML icons, including inherited styles and Day/Night variants. Use the default Android palette for wallpaper-dependent colors.
 * Keep shared theme artwork intact when replacing an adaptive foreground.
-* Load Android API levels and version names from android-api.ini at startup. Fix check marks overlapping API and Day/Night values in the Windows dark theme.
+* Load Android API levels, versions and codenames from android-api.ini at startup. Fit the full names in the Android API list.
+* Fix check marks overlapping API and Day/Night values in the Windows dark theme.
 
 
 ## 3.0.4

@@ -297,15 +297,16 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const auto defaults = ResourceConfiguration::apiLevels(dir.filePath("missing.ini"));
-        QCOMPARE(defaults.value(21), QStringLiteral("5.0"));
-        QCOMPARE(defaults.value(32), QStringLiteral("12L"));
-        QCOMPARE(defaults.value(37), QStringLiteral("17"));
+        QCOMPARE(defaults.value(21), QStringLiteral("5.0 (Lollipop)"));
+        QCOMPARE(defaults.value(32), QStringLiteral("12L (Snow Cone)"));
+        QCOMPARE(defaults.value(34), QStringLiteral("14 (Upside Down Cake)"));
+        QCOMPARE(defaults.value(37), QStringLiteral("17 (Cinnamon Bun)"));
 
         const auto path = dir.filePath("android-api.ini");
-        write(path, "[Android]\n38=18\n26=8.0\n32=12L\n0=bad\n-1=bad\nabc=bad\n39=\n[Other]\n40=20\n");
+        write(path, "[Android]\n38=18 (Test Name)\n26=8.0\n32=12L\n0=bad\n-1=bad\nabc=bad\n39=\n[Other]\n40=20\n");
         const auto levels = ResourceConfiguration::apiLevels(path);
         QCOMPARE(levels.keys(), QList<int>({26, 32, 38}));
-        QCOMPARE(levels.value(38), QStringLiteral("18"));
+        QCOMPARE(levels.value(38), QStringLiteral("18 (Test Name)"));
         QCOMPARE(levels.value(26), QStringLiteral("8.0"));
 
         const auto invalid = dir.filePath("invalid.ini");

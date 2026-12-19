@@ -1475,12 +1475,15 @@ void MainWindow::init_gui()
     auto *apiLabel = new QLabel("Android API:", tabIcons);
     resourceApi = new IconSizePresetComboBox(tabIcons);
     resourceApi->setObjectName("resourceApi");
+    resourceApi->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    resourceApi->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
     resourceApi->addItem(QString(), 0);
     const auto levels = ResourceConfiguration::apiLevels(Path::Data::shared() + "android-api.ini");
     for (auto it = levels.cend(); it != levels.cbegin();) {
         --it;
         resourceApi->addItem(QStringLiteral("%1 - Android %2").arg(it.key()).arg(it.value()), it.key());
     }
+    resourceApi->setMaxVisibleItems(resourceApi->count());
     apiLabel->setBuddy(resourceApi);
     resourceMode = new IconSizePresetComboBox(tabIcons);
     resourceMode->setObjectName("resourceMode");
