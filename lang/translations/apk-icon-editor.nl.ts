@@ -737,8 +737,8 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Editor</translation>
+      <source>All resources</source>
+      <translation>Alle bronnen</translation>
     </message>
     <message>
       <source>Day</source>

@@ -737,8 +737,8 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Szerkesztő</translation>
+      <source>All resources</source>
+      <translation>Minden erőforrás</translation>
     </message>
     <message>
       <source>Day</source>

@@ -6,10 +6,32 @@
 #include <QFile>
 #include <QImageReader>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QDebug>
 #include <QGuiApplication>
 #include <QThread>
 #include <QXmlStreamReader>
+
+QMap<int, QString> ResourceConfiguration::apiLevels(const QString &path)
+{
+    const auto readLevels = [](const QString &file) {
+        QMap<int, QString> levels;
+        QSettings settings(file, QSettings::IniFormat);
+        settings.beginGroup("Android");
+        for (const QString &key : settings.childKeys()) {
+            const int api = key.toInt();
+            const QString version = settings.value(key).toString().trimmed();
+            if (api > 0 && api <= 999 && key == QString::number(api) && !version.isEmpty())
+                levels.insert(api, version);
+        }
+        return levels;
+    };
+    const auto levels = readLevels(path);
+    if (!levels.isEmpty()) return levels;
+    qWarning().noquote() << "No Android API levels in" << QDir::toNativeSeparators(path)
+                         << "- using bundled defaults.";
+    return readLevels(":/android-api.ini");
+}
 
 static QString keyForRef(const ResourceRef &ref)
 {
@@ -506,7 +528,7 @@ int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type prefe
     const auto rank = [&](int density) {
         if (!configuration.isPreview()) return penalty + density;
         const int mode = qualifiers.contains(configuration.night ? "night" : "notnight") ? 0 : 400;
-        return (penalty + mode + density) * (ResourceConfiguration::highestApi + 1)
+        return (penalty + mode + density) * (configuration.api + 1)
                 + configuration.api - requiredApi(qualifiers);
     };
     if (qualifiers.contains("anydpi")) return rank(0);

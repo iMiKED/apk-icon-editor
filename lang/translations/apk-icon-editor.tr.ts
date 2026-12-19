@@ -737,8 +737,8 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Düzenleyici</translation>
+      <source>All resources</source>
+      <translation>Tüm kaynaklar</translation>
     </message>
     <message>
       <source>Day</source>

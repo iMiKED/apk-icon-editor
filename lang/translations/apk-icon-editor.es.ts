@@ -737,8 +737,8 @@ Compruebe la instalación de JDK y variable de entorno PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Editor</translation>
+      <source>All resources</source>
+      <translation>Todos los recursos</translation>
     </message>
     <message>
       <source>Day</source>

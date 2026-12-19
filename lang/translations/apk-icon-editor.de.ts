@@ -737,8 +737,8 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Editor</translation>
+      <source>All resources</source>
+      <translation>Alle Ressourcen</translation>
     </message>
     <message>
       <source>Day</source>

@@ -737,8 +737,8 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Επεξεργασία</translation>
+      <source>All resources</source>
+      <translation>Όλοι οι πόροι</translation>
     </message>
     <message>
       <source>Day</source>

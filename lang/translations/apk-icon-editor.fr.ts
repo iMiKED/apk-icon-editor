@@ -737,8 +737,8 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Éditeur</translation>
+      <source>All resources</source>
+      <translation>Toutes les ressources</translation>
     </message>
     <message>
       <source>Day</source>

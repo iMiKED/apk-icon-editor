@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="android-api.ini">../deploy/general/android-api.ini</file>
         <file>fonts/OpenSans-Light.ttf</file>
         <file>gfx/background.png</file>
         <file>gfx/logo-about.png</file>

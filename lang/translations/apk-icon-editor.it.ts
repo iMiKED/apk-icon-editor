@@ -737,8 +737,8 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Editor</translation>
+      <source>All resources</source>
+      <translation>Tutte le risorse</translation>
     </message>
     <message>
       <source>Day</source>

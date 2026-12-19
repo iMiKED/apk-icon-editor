@@ -737,8 +737,8 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>编辑器</translation>
+      <source>All resources</source>
+      <translation>所有资源</translation>
     </message>
     <message>
       <source>Day</source>

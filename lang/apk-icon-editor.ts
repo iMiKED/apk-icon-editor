@@ -736,7 +736,7 @@ Check your JDK installation and PATH environment variable.</source>
 <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
+      <source>All resources</source>
       <translation type="unfinished"></translation>
     </message>
     <message>

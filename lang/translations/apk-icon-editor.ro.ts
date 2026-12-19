@@ -737,8 +737,8 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Editor</source>
-      <translation>Editor</translation>
+      <source>All resources</source>
+      <translation>Toate resursele</translation>
     </message>
     <message>
       <source>Day</source>

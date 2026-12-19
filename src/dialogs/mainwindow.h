@@ -216,6 +216,7 @@ private:
     void setIconsLoading(bool loading); ///< Shows or hides the icon list loading state.
     void finishDisabledLoad(bool completed);
     void requestResourcePreview();
+    void cancelResourcePreview();
     void finishResourcePreview(Apk::File::Prepared data = {});
     void resetResourcePreview();
     void updateResourceControls();
@@ -252,6 +253,8 @@ private:
     QStackedWidget *iconsStack;
     QLabel *iconsLoadingLabel;
     BusyIndicator *iconsLoadingIndicator;
+    QDialogButtonBox *previewCancel;
+    QTimer *previewDelay;
     QTableView *tableManifest;
     QTableView *tableTitles;
 
