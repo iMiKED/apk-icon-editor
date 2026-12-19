@@ -43,6 +43,7 @@ HEADERS += $$PWD/apk.h \
            $$PWD/iconsproxy.h \
            $$PWD/resourceref.h \
            $$PWD/resourcearsc.h \
+           $$PWD/resourcediagnostics.h \
            $$PWD/resourceresolver.h \
            $$PWD/device.h \
            $$PWD/devicemodel.h \

@@ -737,6 +737,10 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Brondiagnose...</translation>
+    </message>
+    <message>
       <source>Cancel</source>
       <translation>Annuleren</translation>
     </message>
@@ -1566,6 +1570,109 @@ Wilt u deze downloaden?</translation>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Adaptief voorbeeld niet beschikbaar</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Geselecteerd</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternatief</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Afzonderlijke variant</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Andere indeling</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Andere dag-/nachtmodus</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Nieuwere API vereist</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>API 26 vereist</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Bestand voor deze modus heeft voorrang</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Overgenomen</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Gevonden</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Niet gevonden</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Cyclus of dieptelimiet</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Geen passend pictogram</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Brondiagnose</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>De oorspronkelijke bronnen van vóór de bewerking worden getoond.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Resultaat</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Score</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Bron of waarde</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Rapport ingekort.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Niet weergegeven pictogrammen in dit APK-bestand</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Per bron wint de laagste score. Bij een gelijke score bepaalt de volgorde van de bestandspaden de keuze.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Voorkeur voor dichtheid: anydpi, exacte overeenkomst, eerstvolgende hogere, nodpi, eerstvolgende lagere. Zonder aanduiding geldt mdpi.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Geen brongegevens beschikbaar.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Sluiten</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Rapport kopiëren</translation>
     </message>
   </context>
 </TS>

@@ -3,6 +3,7 @@
 
 #include "clockicon.h"
 #include "oemicon.h"
+#include "resourcediagnostics.h"
 #include <memory>
 
 #include <QColor>
@@ -187,6 +188,8 @@ public:
     bool isReadOnly() const;
     void setPreviewOnly() { previewOnly = true; }
     QString getResourceRef() const;
+    const ResourceDiagnostics &resourceDiagnostics() const { return diagnostics; }
+    void setResourceDiagnostics(const ResourceDiagnostics &value) { diagnostics = value; }
     QString getFamilyPath() const;
 
     bool revert();                                  ///< Reverts to the image loaded when the APK was opened.
@@ -238,6 +241,7 @@ private:
     EntryRole entryRole;
     QString launcherComponent;
     QString launcherResource;
+    ResourceDiagnostics diagnostics;
     CalendarDay day;
     OemIcon oem = OemIcon::None;
     bool modified;

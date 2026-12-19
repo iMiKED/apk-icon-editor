@@ -6,7 +6,6 @@
 #include <QPen>
 #include <QRegularExpression>
 #include <QScopeGuard>
-#include <QDebug>
 #include <algorithm>
 
 static QSize scaledSize(const QSize &size, int scale)
@@ -136,7 +135,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     const auto foreground = layer(foregroundNode, foregroundRef, &foregroundVector);
     const auto monochrome = layer(monochromeNode, monochromeRef, &monochromePixmap);
     if (!foreground.found) {
-        qDebug() << "Adaptive icon foreground is not renderable:" << (foregroundRef.original().isEmpty() ? QString("inline foreground") : foregroundRef.original());
+        resolver.unresolved(iconRef.original(), "foreground: " + foregroundRef.original());
         return result;
     }
 
@@ -448,7 +447,7 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
         return pixmap;
     }
 
-    qDebug() << "Adaptive drawable XML tag is not renderable:" << tag;
+    resolver.unresolved("<" + tag + ">");
     return QImage();
 }
 

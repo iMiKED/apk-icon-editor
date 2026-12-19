@@ -29,6 +29,7 @@ struct Apk::File::Preparation
         QStringList targets;
         QString component;
         QString resource;
+        ResourceDiagnostics diagnostics;
         bool thumbnail = false;
 
         Preview(const QString &path, const QImage &image, Icon::Type type, Icon::Scope scope,
@@ -49,11 +50,13 @@ struct Apk::File::Preparation
     QList<Manifest::IconEntry> disabledLaunchers;
     QSet<QString> claimed;
     QList<Preview> previews;
+    ResourceDiagnostics issues;
     bool hasThumbnail = false;
 
     void read(bool includeDisabled);
     void readDisabled();
     void readCalendar();
+    void finishDiagnostics(const ResourceResolver &resolver, const ResourceRef &ref, Preview *item);
     QString replacementName(const ResourceResolver &resolver, const QString &xmlPath, const QString &suffix = {});
     QList<Preview> loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
     QList<Preview> loadXmlDrawableIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole);
@@ -159,6 +162,7 @@ std::unique_ptr<IconsModel> Apk::File::previewIcons(const Prepared &data)
 
 void Apk::File::addPreparedIcons(const Prepared &data, IconsModel &model, OemIcon oem, QIcon *thumbnail)
 {
+    model.addResourceIssues(data->issues);
     QList<Icon *> additions;
     for (const auto &item : std::as_const(data->previews)) {
         Icon *icon;
@@ -172,6 +176,7 @@ void Apk::File::addPreparedIcons(const Prepared &data, IconsModel &model, OemIco
             icon = new Icon(item.path, item.image, item.legacy, item.type, item.scope, item.role);
         }
         if (data->configuration.isPreview()) icon->setPreviewOnly();
+        icon->setResourceDiagnostics(item.diagnostics);
         if (thumbnail && item.thumbnail) thumbnail->addPixmap(icon->getPixmap());
         if (item.scope == Icon::ScopeApplication && item.role == Icon::EntryApplicationIcon
                 && item.type != Icon::TvBanner && !icon->isLegacyIcon())
@@ -250,9 +255,13 @@ void Apk::File::Preparation::read(bool includeDisabled)
     if (configuration.isPreview()) {
         const auto append = [&](const QString &ref, Icon::Scope scope, Icon::EntryRole role, bool banner = false) {
             if (interrupted() || ref.isEmpty() || (!banner && adaptiveLayerRefs.contains(resourceKey(ResourceRef(ref))))) return;
-            for (const auto &file : resolver.bitmapVariants(ResourceRef(ref))) {
+            const ResourceRef resource(ref);
+            for (const auto &file : resolver.bitmapVariants(resource)) {
                 const auto image = resolver.image(file.filePath);
-                if (!image.isNull()) previews.append(Preview(file.filePath, image, banner ? Icon::TvBanner : file.type, scope, role));
+                if (image.isNull()) continue;
+                Preview item(file.filePath, image, banner ? Icon::TvBanner : file.type, scope, role);
+                item.diagnostics = resolver.bitmapDiagnostics(resource, file.filePath, file.type);
+                previews.append(item);
             }
         };
         if (appIcons.isEmpty()) append(appIconAttribute, Icon::ScopeApplication, Icon::EntryApplicationIcon);
@@ -279,6 +288,7 @@ void Apk::File::Preparation::read(bool includeDisabled)
             const QString name = file.baseName();
             const QString key = resourceKey(type, name);
             const bool layer = adaptiveLayerRefs.contains(key);
+            const auto first = previews.size();
             if (appIcons.isEmpty() && type == appIconCategory && name == appIconFilename) {
                 if (layer) continue;
                 previews.append(Preview(path, resolver.image(path), Icon::Unknown, Icon::ScopeApplication));
@@ -294,6 +304,10 @@ void Apk::File::Preparation::read(bool includeDisabled)
             }
             if (activityBanners.contains("@" + key))
                 previews.append(Preview(path, resolver.image(path), Icon::TvBanner, Icon::ScopeActivity));
+            if (previews.size() > first) {
+                const auto report = resolver.bitmapDiagnostics(ResourceRef("@" + key), path, Icon::Unknown);
+                for (auto i = first; i < previews.size(); ++i) previews[i].diagnostics = report;
+            }
         }
     }
     if (manifest->oemIcon() != OemIcon::None) {
@@ -368,14 +382,19 @@ void Apk::File::Preparation::readCalendar()
                 for (const auto type : iconDensities) {
                     if (interrupted()) return;
                     resolver.resetSplitUsage();
+                    resolver.beginDiagnostics();
                     const auto source = resolver.resolveBitmap(ref, type);
                     const auto image = resolver.image(source.filePath);
-                    if (image.isNull()) continue;
+                    if (image.isNull()) {
+                        finishDiagnostics(resolver, ref, nullptr);
+                        continue;
+                    }
                     Preview item(source.filePath, image.scaled(device.getIconSize(type).size, Qt::KeepAspectRatio,
                                                                Qt::SmoothTransformation), type, Icon::ScopeCalendar, role);
                     item.drawable.xmlPath = source.filePath;
                     item.drawable.resourceRef = ref.original();
                     item.drawable.rootTag = "bitmap";
+                    finishDiagnostics(resolver, ref, &item);
                     if (isBaseResourcePath(source.filePath) && !resolver.usedSplitResources()) {
                         item.drawable.replacementRef = "@drawable/" + name;
                         item.targets << contentsPath + "/res/drawable-" + ResourceResolver::qualifierForType(type) + "/" + name + ".png";
@@ -546,6 +565,7 @@ void Apk::File::Preparation::readDisabled()
                 Preview bitmap(candidate.filePath, image, candidate.type, Icon::ScopeDisabledLauncher, role);
                 bitmap.legacy.resourceRef = entry.value;
                 bitmap.legacy.readOnly = !isBaseResourcePath(candidate.filePath);
+                bitmap.diagnostics = resolver.bitmapDiagnostics(ref, candidate.filePath, candidate.type);
                 variants.append(bitmap);
             }
         }
@@ -636,19 +656,42 @@ void Apk::File::removeIcon(Icon *icon)
     iconsModel.remove(icon);
 }
 
+void Apk::File::Preparation::finishDiagnostics(const ResourceResolver &resolver, const ResourceRef &ref, Preview *item)
+{
+    const auto report = resolver.takeDiagnostics();
+    if (item) {
+        item->diagnostics = report;
+    } else {
+        // The failure summary spans all densities. Per-density scores would
+        // duplicate the same failed dependency and are not comparable here.
+        issues.add(ResourceDiagnostics::NoMatch, ref.original(), {});
+        for (const auto &entry : report.entries) issues.add(entry.reason, entry.reference, entry.source);
+        issues.truncated |= report.truncated;
+    }
+}
+
 QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Scope scope, Icon::EntryRole entryRole)
 {
     if (!iconRef.isValid()) {
+        if (!iconRef.original().isEmpty()) issues.add(ResourceDiagnostics::Unresolved, iconRef.original(), {});
         return {};
     }
 
     resolver.resetSplitUsage();
+    resolver.beginDiagnostics();
     const ResourceResolver::Value xml = resolver.resolveXml(iconRef);
     if (!xml.found) {
+        if (resolver.bitmapVariants(iconRef).isEmpty()) finishDiagnostics(resolver, iconRef, nullptr);
+        else resolver.takeDiagnostics();
         return {};
     }
+    const auto initial = resolver.takeDiagnostics();
 
     const QString rootTag = resolver.xmlRoot(xml.filePath).tagName();
+    if (rootTag != "adaptive-icon" && !isRenderableStandaloneDrawableRoot(rootTag)) {
+        issues.add(ResourceDiagnostics::NoMatch, iconRef.original(), rootTag);
+        issues.append(initial);
+    }
     if (isRenderableStandaloneDrawableRoot(rootTag)) {
         const auto drawables = loadXmlDrawableIcons(resolver, iconRef, scope, entryRole);
         if (!drawables.isEmpty()) return drawables;
@@ -678,11 +721,13 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             if (interrupted()) return {};
             const QSize size = device.getIconSize(type).size;
             resolver.resetSplitUsage();
+            resolver.beginDiagnostics();
             const AdaptiveIcon::Result result = AdaptiveIcon::resolve(resolver, iconRef, type, size,
                     manifest ? manifest->clockIcon() : ClockMetadata(),
                     manifest && manifest->oemIcon() == OemIcon::LiveIcon
                             && scope == Icon::ScopeApplication && entryRole == Icon::EntryApplicationIcon);
             if (!result.valid) {
+                finishDiagnostics(resolver, iconRef, nullptr);
                 continue;
             }
 
@@ -727,6 +772,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             }
             saveTargets.removeDuplicates();
             Preview item(result.xmlPath, result.image, type, scope, entryRole);
+            finishDiagnostics(resolver, iconRef, &item);
             item.adaptive = descriptor;
             item.targets = saveTargets;
             item.thumbnail = scope == Icon::ScopeApplication && (entryRole == Icon::EntryApplicationIcon || !hasThumbnail);
@@ -752,6 +798,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             descriptor.adaptiveXmlPath = xml.filePath;
             descriptor.readOnly = !isBaseResourcePath(candidate.filePath);
             Preview item(candidate.filePath, resolver.image(candidate.filePath), candidate.type, scope, entryRole);
+            item.diagnostics = resolver.bitmapDiagnostics(iconRef, candidate.filePath, candidate.type);
             item.legacy = descriptor;
             item.thumbnail = !hasAdaptive && scope == Icon::ScopeApplication;
             hasThumbnail |= item.thumbnail;
@@ -776,6 +823,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             }
 
             Preview item(fallback.filePath, resolver.image(fallback.filePath), fallback.type, scope, entryRole);
+            item.diagnostics = resolver.bitmapDiagnostics(iconRef, fallback.filePath, fallback.type);
             item.thumbnail = scope == Icon::ScopeApplication;
             hasThumbnail |= item.thumbnail;
             icons.append(item);
@@ -799,14 +847,18 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlDrawableIc
     Device device;
     for (const auto type : iconDensities) {
         if (interrupted()) return {};
+        resolver.beginDiagnostics();
         const auto xml = resolver.resolveXml(iconRef, type);
-        if (!xml.found) continue;
         const auto tag = resolver.xmlRoot(xml.filePath).tagName();
-        if (!isRenderableStandaloneDrawableRoot(tag)) continue;
-        const auto image = AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, device.getIconSize(type).size);
-        if (image.isNull()) continue;
+        const auto image = isRenderableStandaloneDrawableRoot(tag)
+                ? AdaptiveIcon::renderDrawableXml(resolver, xml.filePath, type, device.getIconSize(type).size) : QImage();
+        if (image.isNull()) {
+            finishDiagnostics(resolver, iconRef, nullptr);
+            continue;
+        }
 
         Preview item(xml.filePath, image, type, scope, entryRole);
+        finishDiagnostics(resolver, iconRef, &item);
         item.drawable.xmlPath = xml.filePath;
         item.drawable.resourceRef = iconRef.original();
         item.drawable.rootTag = tag;

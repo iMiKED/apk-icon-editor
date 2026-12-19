@@ -10,10 +10,10 @@ SOURCES += test_iconvariants.cpp \
     ../../apk/clockicon.cpp ../../apk/oemicon.cpp \
     ../../apk/icon.cpp ../../apk/iconfiles.cpp ../../apk/iconsmodel.cpp ../../apk/iconsproxy.cpp ../../apk/device.cpp \
     ../../apk/resourceref.cpp ../../apk/resourcearsc.cpp ../../apk/resourceresolver.cpp \
-    ../../apk/resourcecolors.cpp \
+    ../../apk/resourcecolors.cpp ../../dialogs/resourcedialog.cpp \
     ../../apk/manifest.cpp ../../apk/manifestmodel.cpp ../../apk/titlesmodel.cpp ../../apk/titlenode.cpp \
     ../../core/globals.cpp ../../dialogs/adaptivereplacementdialog.cpp ../../widgets/decorationdelegate.cpp \
     ../../widgets/drawarea.cpp
 HEADERS += ../../apk/icon.h ../../apk/iconsmodel.h ../../apk/iconsproxy.h \
     ../../apk/device.h ../../apk/manifestmodel.h ../../apk/titlesmodel.h \
-    ../../dialogs/adaptivereplacementdialog.h ../../widgets/drawarea.h
+    ../../dialogs/adaptivereplacementdialog.h ../../dialogs/resourcedialog.h ../../widgets/drawarea.h

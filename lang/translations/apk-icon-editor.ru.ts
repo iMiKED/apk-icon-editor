@@ -737,6 +737,10 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Диагностика ресурсов...</translation>
+    </message>
+    <message>
       <source>Cancel</source>
       <translation>Отмена</translation>
     </message>
@@ -1568,4 +1572,107 @@ Download?</source>
       <translation>Заменить</translation>
     </message>
 </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Выбрано</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Альтернатива</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Отдельный вариант</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Другой формат</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Другой режим дня/ночи</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Нужен более новый API</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>Нужен API 26</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Есть файл для этого режима</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Унаследовано</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Найдено</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Не найдено</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Цикл или предел глубины</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Нет подходящей иконки</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Диагностика ресурсов</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Показаны исходные ресурсы до правок.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Результат</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Оценка</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Источник или значение</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Отчёт сокращён.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Иконки этого APK, которые не удалось отобразить</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Из подходящих вариантов ресурса выбирается вариант с наименьшей оценкой. При равенстве оценок пути сравниваются по алфавиту.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Приоритет плотностей: anydpi, точное совпадение, ближайшая выше, nodpi, ближайшая ниже. Без указания плотности используется mdpi.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Нет сведений о ресурсах.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Закрыть</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Скопировать отчёт</translation>
+    </message>
+  </context>
 </TS>

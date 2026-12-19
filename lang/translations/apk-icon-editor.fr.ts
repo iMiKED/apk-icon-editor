@@ -737,6 +737,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Diagnostic des ressources...</translation>
+    </message>
+    <message>
       <source>Cancel</source>
       <translation>Annuler</translation>
     </message>
@@ -1566,6 +1570,109 @@ Télécharger ?</translation>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Aperçu adaptatif indisponible</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Sélectionné</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternative</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Variante distincte</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Autre format</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Autre mode jour/nuit</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>API plus récente requise</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>API 26 requise</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Fichier propre au mode prioritaire</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Hérité</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Résolu</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Non résolu</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Cycle ou profondeur limite</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Aucune icône correspondante</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Diagnostic des ressources</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Les sources affichées sont celles d’origine, avant modification.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Résultat</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Score</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Source ou valeur</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Rapport tronqué.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Icônes de cet APK non affichées</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Pour chaque ressource, le score le plus bas l’emporte. En cas d’égalité, l’ordre des chemins de fichiers départage les variantes.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Priorité des densités : anydpi, densité exacte, supérieure la plus proche, nodpi, inférieure la plus proche. Sans précision, mdpi est utilisé.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Aucun détail sur les ressources.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Fermer</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Copier le rapport</translation>
     </message>
   </context>
 </TS>

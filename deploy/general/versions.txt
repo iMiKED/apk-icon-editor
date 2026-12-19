@@ -9,6 +9,7 @@
 * Keep shared theme artwork intact when replacing an adaptive foreground.
 * Load Android API levels, versions and codenames from android-api.ini at startup. Fit the full names in the Android API list.
 * Fix check marks overlapping API and Day/Night values in the Windows dark theme.
+* Open Icon > Resource diagnostics to see which files were selected, compare alternatives and trace unresolved theme attributes. Copy the report without filling the main log with candidate lists.
 
 
 ## 3.0.4

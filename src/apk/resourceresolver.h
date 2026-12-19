@@ -72,6 +72,10 @@ public:
     bool hasDrawable(const QString &name) const;
     void resetSplitUsage() const { usedSplit = false; }
     bool usedSplitResources() const { return usedSplit; }
+    void beginDiagnostics() const;
+    ResourceDiagnostics takeDiagnostics() const;
+    void unresolved(const QString &reference, const QString &detail = {}) const;
+    ResourceDiagnostics bitmapDiagnostics(const ResourceRef &ref, const QString &path, Icon::Type type) const;
     void setTheme(const QString &style) { theme = style; }
     QString styledAttribute(const QDomElement &node, const QString &name, Icon::Type type) const;
     Value resolveBest(const ResourceRef &ref, Icon::Type preferredType) const;
@@ -104,17 +108,18 @@ private:
     QList<Candidate> fileCandidates(const ResourceRef &ref) const;
     QList<ColorCandidate> colorCandidates(const ResourceRef &ref) const;
     QList<AliasCandidate> aliasCandidates(const ResourceRef &ref) const;
-    enum class FileKind { Xml, Bitmap, Drawable };
+    enum class FileKind { Xml, Bitmap, Drawable, Variant };
     Value resolveFile(const ResourceRef &ref, Icon::Type preferredType, FileKind kind) const;
     int score(const Candidate &candidate, Icon::Type preferredType) const;
     int valueScore(const QStringList &qualifiers, Icon::Type preferredType = Icon::Unknown) const;
     int qualifierPenalty(const QStringList &qualifiers) const;
     bool compatible(const QStringList &qualifiers) const;
+    void excludeValue(const QString &key, const QString &path, const QStringList &qualifiers);
     int rankForType(Icon::Type type) const;
-    QString sourceLabelForPath(const QString &filePath) const;
-    void logFileResolution(const ResourceRef &ref, const QString &kind, const QList<Candidate> &candidates, const Candidate &selected, Icon::Type preferredType) const;
-    void logValueResolution(const ResourceRef &ref, const QString &kind, const QStringList &candidates, const QString &selected) const;
-    void logUnsupportedRef(const ResourceRef &ref, const QString &context) const;
+    QString sourcePath(const QString &filePath, const QStringList &qualifiers = {}) const;
+    void recordFiles(const ResourceRef &ref, const QList<Candidate> &matches, const QString &selected,
+                     Icon::Type type, FileKind kind) const;
+    void record(const ResourceRef &ref, ResourceDiagnostics::Reason reason, const QString &source = {}, int score = -1) const;
 
     QString contentsPath;
     QStringList contentsPaths;
@@ -136,7 +141,10 @@ private:
     QHash<QString, QString> arrayFiles;
     QHash<QString, int> arrayScores;
     mutable QHash<QString, QList<Candidate>> fileCache;
-    mutable QSet<QString> loggedUnsupportedRefs;
+    mutable QHash<QString, ResourceDiagnostics> excludedFiles;
+    QHash<QString, QList<QPair<ResourceDiagnostics::Reason, QString>>> excludedValues;
+    mutable ResourceDiagnostics diagnostics;
+    mutable bool tracing = false;
     mutable bool usedSplit = false;
 };
 

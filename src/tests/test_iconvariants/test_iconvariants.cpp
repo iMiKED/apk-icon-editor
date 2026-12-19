@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QAbstractItemModelTester>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QColorDialog>
 #include <QFileDialog>
 #include <QLabel>
@@ -11,6 +12,7 @@
 #include <QTemporaryDir>
 #include <QProcess>
 #include <QTreeView>
+#include <QTreeWidget>
 #include <QTranslator>
 #include <QFontDatabase>
 #include "decorationdelegate.h"
@@ -20,6 +22,7 @@
 #include "androidvectorrenderer.h"
 #include "iconsproxy.h"
 #include "adaptivereplacementdialog.h"
+#include "resourcedialog.h"
 #include "drawarea.h"
 
 class TestDecorationDelegate : public DecorationDelegate
@@ -107,7 +110,142 @@ class TestIconVariants : public QObject
         return AndroidVectorRenderer::render(resolver, doc.documentElement(), QSize(48, 48));
     }
 
+    static int decisions(const ResourceDiagnostics &report, ResourceDiagnostics::Reason reason,
+                         const QString &reference, const QString &source)
+    {
+        return std::count_if(report.entries.cbegin(), report.entries.cend(), [&](const auto &entry) {
+            return entry.reason == reason && entry.reference == reference
+                    && QDir::fromNativeSeparators(entry.source).contains(source);
+        });
+    }
+
 private slots:
+    void resourceDiagnostics()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        fixture(root.path());
+        const auto split = root.filePath("_splits/config.xxxhdpi");
+        const auto ref = QStringLiteral("@drawable/foreground");
+        const auto file = read(root.filePath("res/drawable/foreground.xml"));
+        write(split + "/res/drawable-xxxhdpi/foreground.xml", file);
+        write(root.filePath("res/drawable-night/foreground.xml"), file);
+        write(root.filePath("res/drawable-v35/foreground.xml"), file);
+        const auto model = Apk::File::previewIcons(Apk::File::prepare(root.path(), {split}, Qt::LeftToRight, false, {34, false}));
+        const auto icons = adaptiveIcons(*model);
+        QCOMPARE(icons.size(), 7);
+        for (const auto *icon : icons) {
+            const auto &trace = icon->resourceDiagnostics();
+            QCOMPARE(decisions(trace, D::NewerApi, ref, "drawable-v35/foreground.xml"), 1);
+            QCOMPARE(decisions(trace, D::OtherMode, ref, "[base] res/drawable-night/foreground.xml"), 1);
+            QCOMPARE(decisions(trace, D::Selected, "@mipmap/launcher", "[base] res/mipmap-anydpi-v26/launcher.xml"), 1);
+            QCOMPARE(decisions(trace, D::OtherFormat, "@mipmap/launcher", "launcher.png"), 2);
+            const bool small = icon->getType() == Icon::Ldpi || icon->getType() == Icon::Mdpi;
+            QCOMPARE(decisions(trace, small ? D::Alternative : D::Selected, ref, "[split:config.xxxhdpi]"), 1);
+            QCOMPARE(decisions(trace, small ? D::Selected : D::Alternative, ref, "[base] res/drawable/foreground.xml"), 1);
+            int selected = -1, alternative = -1;
+            for (const auto &entry : trace.entries) {
+                if (entry.reference != ref) continue;
+                if (entry.reason == D::Selected) selected = entry.score;
+                if (entry.reason == D::Alternative) alternative = entry.score;
+            }
+            QVERIFY(selected >= 0 && selected < alternative);
+        }
+        ResourceDialog dialog(icons.first(), model->resourceIssues(), "34 / Day", nullptr);
+        auto *tree = dialog.findChild<QTreeWidget *>();
+        QVERIFY(tree);
+        QVERIFY(tree->findItems(ref, Qt::MatchExactly).size() == 1);
+        const auto *group = tree->findItems(ref, Qt::MatchExactly).first();
+        QCOMPARE(group->childCount(), 4);
+        QCOMPARE(group->child(0)->text(0), QString("Selected"));
+        if (QGuiApplication::platformName() == "offscreen") {
+            for (auto *button : dialog.findChildren<QPushButton *>())
+                if (button->text() == "Copy report") button->click();
+            const auto report = QApplication::clipboard()->text();
+            QVERIFY(report.contains("34 / Day"));
+            QVERIFY(report.contains("[split:config.xxxhdpi]"));
+            QVERIFY(report.contains(ref));
+        }
+    }
+
+    void diagnosticFallbacks()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        fixture(root.path());
+        const auto legacy = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, {25, true}));
+        QCOMPARE(legacy->rowCount(), 2);
+        const auto &trace = legacy->first()->resourceDiagnostics();
+        QCOMPARE(decisions(trace, D::NewerApi, "@mipmap/launcher", "launcher.xml"), 1);
+        QCOMPARE(decisions(trace, D::Separate, "@mipmap/launcher", "launcher.png"), 1);
+        QCOMPARE(decisions(trace, D::Selected, "@mipmap/launcher", "launcher.png"), 1);
+        QVERIFY(legacy->resourceIssues().entries.isEmpty());
+
+        write(root.filePath("AndroidManifest.xml"),
+              "<manifest xmlns:android='http://schemas.android.com/apk/res/android' package='test.app'>"
+              "<application android:theme='@style/App.Blue' android:icon='@drawable/test'/></manifest>");
+        write(root.filePath("res/values/styles.xml"),
+              "<resources><style name='App.Blue'/><style name='App'><item name='logo'>?attr/missing</item></style></resources>");
+        write(root.filePath("res/drawable/test.xml"),
+              "<adaptive-icon xmlns:android='http://schemas.android.com/apk/res/android'>"
+              "<foreground android:drawable='?attr/logo'/></adaptive-icon>");
+        Apk::File failed(root.path());
+        QCOMPARE(failed.iconsModel.rowCount(), 0);
+        const auto &issues = failed.iconsModel.resourceIssues();
+        QCOMPARE(decisions(issues, D::NoMatch, "@drawable/test", {}), 1);
+        QCOMPARE(decisions(issues, D::Unresolved, "?attr/missing", "@style/App.Blue"), 1);
+        QCOMPARE(decisions(issues, D::Inherited, "@style/App.Blue / logo", "-> App"), 1);
+        QCOMPARE(decisions(issues, D::Resolved, "?attr/logo", "?attr/missing"), 1);
+        ResourceDialog dialog(nullptr, issues, "All resources", nullptr);
+        const auto *tree = dialog.findChild<QTreeWidget *>();
+        QVERIFY(tree && tree->isColumnHidden(1));
+        QVERIFY(!tree->findItems("?attr/missing", Qt::MatchExactly).isEmpty());
+    }
+
+    void diagnosticTieAndCycle()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir root;
+        write(root.filePath("res/values/a.xml"), "<resources><color name='brand'>#ffff00</color></resources>");
+        write(root.filePath("res/values/b.xml"), "<resources><color name='brand'>#00ffff</color>"
+              "<color name='loop'>@color/loop</color></resources>");
+        const ResourceResolver resolver(root.path());
+        resolver.beginDiagnostics();
+        const ResourceRef ref("@color/brand");
+        QCOMPARE(resolver.resolveColor(ref).color, QColor(Qt::yellow));
+        QCOMPARE(resolver.resolveColor(ref).color, QColor(Qt::yellow));
+        QVERIFY(!resolver.resolveColor(ResourceRef("@color/loop")).found);
+        const auto trace = resolver.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::Selected, ref.original(), "[base] res/values/a.xml"), 1);
+        QCOMPARE(decisions(trace, D::Alternative, ref.original(), "[base] res/values/b.xml"), 1);
+        QCOMPARE(decisions(trace, D::Cycle, "@color/loop", "@color/loop"), 1);
+        resolver.beginDiagnostics();
+        QVERIFY(resolver.takeDiagnostics().entries.isEmpty());
+    }
+
+    void diagnosticValues()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir root;
+        const auto ref = QStringLiteral("@color/tint");
+        write(root.filePath("res/values/colors.xml"), "<resources><color name='tint'>#ff0000</color></resources>");
+        write(root.filePath("res/values-v31/colors.xml"),
+              "<resources><color name='tint'>@android:color/white</color></resources>");
+        write(root.filePath("res/values-night/colors.xml"), "<resources><color name='tint'>#ff00ff</color></resources>");
+        for (const int api : {30, 31}) {
+            const ResourceResolver resolver(root.path(), {}, {}, Qt::LeftToRight, {api, false});
+            resolver.beginDiagnostics();
+            const auto color = resolver.resolveColor(ResourceRef(ref));
+            QCOMPARE(color.color, QColor(api == 30 ? Qt::red : Qt::white));
+            const auto trace = resolver.takeDiagnostics();
+            QCOMPARE(decisions(trace, api == 30 ? D::Selected : D::Alternative, ref, "values/colors.xml"), 1);
+            QCOMPARE(decisions(trace, api == 30 ? D::NewerApi : D::Selected, ref, "values-v31/colors.xml"), 1);
+            QCOMPARE(decisions(trace, D::OtherMode, ref, "values-night/colors.xml"), 1);
+        }
+    }
+
     void launcherThemes()
     {
         QTemporaryDir dir, split;

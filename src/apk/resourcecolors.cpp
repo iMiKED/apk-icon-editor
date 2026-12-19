@@ -1,5 +1,4 @@
 #include "resourceresolver.h"
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QThread>
@@ -174,10 +173,17 @@ QString ResourceResolver::styleItem(QString style, const QString &name, Icon::Ty
 {
     QSet<QString> seen;
     while (!style.isEmpty() && style != "@null" && seen.size() < maxHops) {
-        if (style.startsWith("@android:style/") || style.startsWith("android:style/"))
-            return frameworkItem(style.section('/', 1), name);
+        if (style.startsWith("@android:style/") || style.startsWith("android:style/")) {
+            const auto value = frameworkItem(style.section('/', 1), name);
+            if (tracing && !value.isEmpty())
+                diagnostics.add(ResourceDiagnostics::Resolved, style + " / " + name, value);
+            return value;
+        }
         if (style.startsWith("@style/")) style.remove(0, 7);
-        if (seen.contains(style)) return {};
+        if (seen.contains(style)) {
+            if (tracing) diagnostics.add(ResourceDiagnostics::Cycle, "@style/" + style, name);
+            return {};
+        }
         seen.insert(style);
         loadStyles();
         const auto alias = bestAlias(ResourceRef("@style/" + style), type);
@@ -195,6 +201,20 @@ QString ResourceResolver::styleItem(QString style, const QString &name, Icon::Ty
         });
         trackResource(selected->filePath);
         const auto item = selected->items.constFind(name);
+        if (tracing) {
+            const QString key = "@style/" + style + " / " + name;
+            if (item != selected->items.cend() || !selected->parent.isEmpty()) {
+                const bool inherited = item == selected->items.cend();
+                diagnostics.add(inherited ? ResourceDiagnostics::Inherited : ResourceDiagnostics::Selected, key,
+                                sourcePath(selected->filePath) + " -> " + (inherited ? selected->parent : item.value()),
+                                valueScore(selected->qualifiers, type));
+                for (const auto &other : choices) {
+                    if (&other != &*selected)
+                        diagnostics.add(ResourceDiagnostics::Alternative, key, sourcePath(other.filePath),
+                                        valueScore(other.qualifiers, type));
+                }
+            }
+        }
         if (item != selected->items.cend()) return item.value();
         style = selected->parent;
     }
@@ -226,11 +246,7 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
     QSet<QString> seen;
     while (current.isAttribute() || current.isValid()) {
         if (seen.size() >= maxHops || seen.contains(current.original())) {
-            const auto key = "cycle|" + theme + "|" + ref.original();
-            if (!loggedUnsupportedRefs.contains(key)) {
-                loggedUnsupportedRefs.insert(key);
-                qDebug().noquote() << "Cyclic or excessive resource chain:" << ref.original();
-            }
+            record(ref, ResourceDiagnostics::Cycle, current.original());
             return {};
         }
         seen.insert(current.original());
@@ -240,11 +256,12 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
                 : bestAlias(current, preferredType);
         if (target.isEmpty()) {
             if (current.isAttribute()) {
-                logUnsupportedRef(current, "resolve attribute");
+                record(current, ResourceDiagnostics::Unresolved, theme);
                 return {};
             }
             break;
         }
+        if (current.isAttribute()) record(current, ResourceDiagnostics::Resolved, target);
         current = ResourceRef(target);
     }
     return current.original() == ref.original() ? ResourceRef() : current;
@@ -261,11 +278,12 @@ ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref, I
         Value result;
         if (current.isFramework() && current.type() == "color") {
             result.color = frameworkColor(current.name(), configuration.api);
-            if (!result.color.isValid()) logUnsupportedRef(current, "resolve system color");
+            if (!result.color.isValid()) record(current, ResourceDiagnostics::Unresolved);
+            else if (tracing) record(current, ResourceDiagnostics::Resolved, result.color.name(QColor::HexArgb));
         } else if (!current.isValid()) {
             if (current.isAttribute()) return {};
             if (current.original().startsWith('@')) {
-                logUnsupportedRef(current, "resolve color");
+                record(current, ResourceDiagnostics::Unresolved);
                 return {};
             }
             result.color = literalColor(current.original());
@@ -273,7 +291,11 @@ ResourceResolver::Value ResourceResolver::resolveColor(const ResourceRef &ref, I
             result = colorValue(current, type);
             if (!result.found && (current.type() == "color" || current.type() == "drawable")) {
                 const auto xml = resolveXml(current, type);
-                if (!xml.found || selectors.contains(xml.filePath)) return {};
+                if (!xml.found) return {};
+                if (selectors.contains(xml.filePath)) {
+                    record(current, ResourceDiagnostics::Cycle, sourcePath(xml.filePath));
+                    return {};
+                }
                 selectors.insert(xml.filePath);
                 const auto root = xmlRoot(xml.filePath);
                 if (root.tagName() != "selector") return {};

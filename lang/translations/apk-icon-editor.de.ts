@@ -737,6 +737,10 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Resource diagnostics...</source>
+      <translation>Ressourcendiagnose...</translation>
+    </message>
+    <message>
       <source>Cancel</source>
       <translation>Abbrechen</translation>
     </message>
@@ -1566,6 +1570,109 @@ Herunterladen?</translation>
     <message>
       <source>Adaptive preview unavailable</source>
       <translation>Adaptive Vorschau nicht verfügbar</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResourceDialog</name>
+    <message>
+      <source>Selected</source>
+      <translation>Ausgewählt</translation>
+    </message>
+    <message>
+      <source>Alternative</source>
+      <translation>Alternative</translation>
+    </message>
+    <message>
+      <source>Separate variant</source>
+      <translation>Eigene Variante</translation>
+    </message>
+    <message>
+      <source>Other format</source>
+      <translation>Anderes Format</translation>
+    </message>
+    <message>
+      <source>Other day/night mode</source>
+      <translation>Anderer Tag-/Nachtmodus</translation>
+    </message>
+    <message>
+      <source>Requires newer API</source>
+      <translation>Neuere API erforderlich</translation>
+    </message>
+    <message>
+      <source>Requires API 26</source>
+      <translation>API 26 erforderlich</translation>
+    </message>
+    <message>
+      <source>Mode-specific file preferred</source>
+      <translation>Modusspezifische Datei bevorzugt</translation>
+    </message>
+    <message>
+      <source>Inherited</source>
+      <translation>Geerbt</translation>
+    </message>
+    <message>
+      <source>Resolved</source>
+      <translation>Aufgelöst</translation>
+    </message>
+    <message>
+      <source>Unresolved</source>
+      <translation>Nicht aufgelöst</translation>
+    </message>
+    <message>
+      <source>Cycle or depth limit</source>
+      <translation>Zyklus oder Tiefenlimit</translation>
+    </message>
+    <message>
+      <source>No matching icon</source>
+      <translation>Kein passendes Symbol</translation>
+    </message>
+    <message>
+      <source>Resource diagnostics</source>
+      <translation>Ressourcendiagnose</translation>
+    </message>
+    <message>
+      <source>Showing original sources, before edits.</source>
+      <translation>Angezeigt werden die ursprünglichen Quellen vor der Bearbeitung.</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Ergebnis</translation>
+    </message>
+    <message>
+      <source>Score</source>
+      <translation>Wertung</translation>
+    </message>
+    <message>
+      <source>Source or value</source>
+      <translation>Quelle oder Wert</translation>
+    </message>
+    <message>
+      <source>Report truncated.</source>
+      <translation>Bericht gekürzt.</translation>
+    </message>
+    <message>
+      <source>Unrendered icons in this APK</source>
+      <translation>Nicht dargestellte Symbole in dieser APK</translation>
+    </message>
+    <message>
+      <source>Lowest score wins within a resource. Ties are broken by file path.</source>
+      <translation>Pro Ressource gewinnt die niedrigste Wertung. Bei Gleichstand entscheidet die Reihenfolge der Dateipfade.</translation>
+    </message>
+    <message>
+      <source>Density preference: anydpi, exact match, nearest higher, nodpi, nearest lower. Unqualified files count as mdpi.</source>
+      <translation>Dichtepriorität: anydpi, exakter Treffer, nächsthöhere Dichte, nodpi, nächstniedrigere Dichte. Ohne Angabe gilt mdpi.</translation>
+    </message>
+    <message>
+      <source>No resource details available.</source>
+      <translation>Keine Ressourcendetails verfügbar.</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Schließen</translation>
+    </message>
+    <message>
+      <source>Copy report</source>
+      <translation>Bericht kopieren</translation>
     </message>
   </context>
 </TS>

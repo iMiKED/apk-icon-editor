@@ -4,6 +4,7 @@
 #include "apkfile.h"
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
+#include "resourcedialog.h"
 #include <QHeaderView>
 #include <QSignalBlocker>
 #include <QHBoxLayout>
@@ -1255,6 +1256,8 @@ void MainWindow::init_gui()
     actIconOpen = new QAction(iconActions);
     actIconSave = new QAction(iconActions);
     actExportPreview = new QAction(iconActions);
+    actResourceDiagnostics = new QAction(iconActions);
+    actResourceDiagnostics->setObjectName("resourceDiagnostics");
     menuIconAdd = new QMenu(this);
     actIconRemove = new QAction(iconActions);
     actIconScale = new QAction(iconActions);
@@ -1761,6 +1764,13 @@ void MainWindow::init_slots()
     connect(actIconOpen, SIGNAL(triggered()), this, SLOT(icon_open()));
     connect(actIconSave, SIGNAL(triggered()), this, SLOT(icon_save()));
     connect(actExportPreview, &QAction::triggered, this, [this]() { icon_exportPreview(); });
+    connect(actResourceDiagnostics, &QAction::triggered, this, [this]() {
+        if (!apk || loadingPreview || loadingDisabled) return;
+        const auto &model = resourcePreview ? *resourcePreview : apk->iconsModel;
+        const auto mode = resourcePreview ? " / " + resourceMode->currentText() : QString();
+        ResourceDialog dialog(drawArea->getIcon(), model.resourceIssues(), resourceApi->currentText() + mode, this);
+        dialog.exec();
+    });
     connect(actIconRemove, SIGNAL(triggered()), this, SLOT(removeIcon()));
     connect(actIconScale, SIGNAL(triggered()), this, SLOT(icon_scale()));
     connect(actIconResize, SIGNAL(triggered()), this, SLOT(icon_resize()));
@@ -2035,6 +2045,7 @@ void MainWindow::setLanguage(QString lang)
     actIconOpen->setText(tr("Replace &Icon"));
     actIconSave->setText(tr("&Save Icon"));
     actExportPreview->setText(tr("Export Preview..."));
+    actResourceDiagnostics->setText(tr("Resource diagnostics..."));
     clockLive->setText(tr("Current time"));
     calendarLive->setText(tr("Current date"));
     calendarDate->setLocale(QLocale(currentLang));
@@ -2253,9 +2264,8 @@ void MainWindow::setCurrentIcon(const QModelIndex &index)
     disconnect(effects, 0, 0, 0);
     if (icon) {
         drawArea->setIcon(icon);
-        if (icon && icon->isAdaptiveIcon()) {
-            qDebug().noquote() << "Selected adaptive icon:\n" + icon->getToolTip();
-        }
+        if (icon->isAdaptiveIcon())
+            qDebug().noquote() << "Selected adaptive icon:" << icon->getTitle() << Path::display(icon->getFilename());
 
         const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
         const QSize size = device->getIconSize(*icon).size;
@@ -2330,6 +2340,8 @@ void MainWindow::updateIconActions(Icon *icon)
     actIconOpen->setEnabled(editable);
     actIconSave->setEnabled(icon);
     actExportPreview->setEnabled(icon);
+    const auto *model = resourcePreview ? resourcePreview.get() : (apk ? &apk->iconsModel : nullptr);
+    actResourceDiagnostics->setEnabled(icon || (model && (!model->rowCount() || !model->resourceIssues().entries.isEmpty())));
     actIconScale->setEnabled(bitmapTools);
     actIconResize->setEnabled(bitmapTools);
     actIconRevert->setEnabled(bitmapTools);
