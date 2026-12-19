@@ -33,6 +33,7 @@
 #include <QStyleFactory>
 #include <QStyleHints>
 #include <QStyleOption>
+#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QDateEdit>
 #include <QTimeEdit>
@@ -1475,12 +1476,19 @@ void MainWindow::init_gui()
     resourceApi = new IconSizePresetComboBox(tabIcons);
     resourceApi->setObjectName("resourceApi");
     resourceApi->addItem(QString(), 0);
-    for (int api = ResourceConfiguration::highestApi; api >= 21; --api)
-        resourceApi->addItem(QString::number(api), api);
+    for (const auto &version : ResourceConfiguration::versions) {
+        const auto label = QStringLiteral("%1 - Android %2").arg(version.api).arg(QLatin1String(version.release));
+        resourceApi->addItem(label, version.api);
+    }
     apiLabel->setBuddy(resourceApi);
     resourceMode = new IconSizePresetComboBox(tabIcons);
     resourceMode->setObjectName("resourceMode");
     resourceMode->addItems({QString(), QString()});
+#ifdef Q_OS_WIN
+    // Fusion's menu delegate draws a check mark over text-only combo box items.
+    for (auto *combo : {resourceApi, resourceMode})
+        combo->setItemDelegate(new QStyledItemDelegate(combo));
+#endif
     resourceReset = new QToolButton(tabIcons);
     resourceReset->setObjectName("resourceReset");
     resourceReset->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
@@ -1488,7 +1496,7 @@ void MainWindow::init_gui()
     resourceStatus = new QLabel(tabIcons);
     resourceStatus->setWordWrap(true);
     layoutResources->addWidget(apiLabel);
-    layoutResources->addWidget(resourceApi, 1);
+    layoutResources->addWidget(resourceApi, 2);
     layoutResources->addWidget(resourceMode, 1);
     layoutResources->addWidget(resourceReset);
 
