@@ -2,6 +2,7 @@
 
 
 ## 3.0.6
+* Choose Android API, Day/Night mode, language and layout direction independently in Icons. All resources removes only the API limit. Use the back arrow to reset all four options and return to your unsaved edits.
 * Preview icons by language, region and script using resources from the APK and compatible splits. Fall back to the language or unqualified resources if an exact match is missing.
 * Choose Auto, LTR or RTL to preview layout-specific resources and export mirrored Android vectors marked autoMirrored without changing the editor language.
 * Show the preview language, layout direction and reasons for excluding other variants in Resource diagnostics.

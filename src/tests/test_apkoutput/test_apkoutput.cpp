@@ -31,6 +31,7 @@ QByteArray readFile(const QString &path)
 class TestApkOutput : public QObject
 {
     Q_OBJECT
+    using Mode = ResourceConfiguration::Mode;
 
 private slots:
     void createAndReplace()
@@ -192,20 +193,23 @@ private slots:
             preview = Apk::File::previewIcons(data);
             ++completed;
         });
-        unpacker.preview(&file, {31, false}, false);
+        unpacker.preview(&file, {31, Mode::Day}, false);
         unpacker.cancel();
-        unpacker.preview(&file, {30, true}, false);
-        unpacker.preview(&file, {31, true}, false);
+        unpacker.preview(&file, {30, Mode::Night}, false);
+        unpacker.preview(&file, {31, Mode::Night}, false);
         QTRY_COMPARE(completed, 1);
         QCOMPARE(preview->rowCount(), 1);
         QCOMPARE(preview->first()->thread(), qApp->thread());
         QVERIFY(preview->first()->isReadOnly());
         QCOMPARE(preview->first()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
-        unpacker.preview(&file, {31, true, "ar"}, false);
+        unpacker.preview(&file, {0, Mode::Default, "ar"}, false);
         QTRY_COMPARE(completed, 2);
         QCOMPARE(preview->rowCount(), 1);
         QVERIFY(preview->first()->isReadOnly());
         QCOMPARE(preview->first()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::yellow));
+        unpacker.preview(&file, {0, Mode::Night}, false);
+        QTRY_COMPARE(completed, 3);
+        QCOMPARE(preview->first()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
         QCOMPARE(editor, file.iconsModel.first());
         QCOMPARE(editor->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::red));
         QVERIFY(!editor->isReadOnly());

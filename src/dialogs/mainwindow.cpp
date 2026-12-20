@@ -1535,7 +1535,9 @@ void MainWindow::init_gui()
     resourceMode = new IconSizePresetComboBox(tabIcons);
     resourceMode->setObjectName("resourceMode");
     resourceMode->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    resourceMode->addItems({QString(), QString()});
+    resourceMode->addItem(QString(), int(ResourceConfiguration::Mode::Default));
+    resourceMode->addItem(QString(), int(ResourceConfiguration::Mode::Day));
+    resourceMode->addItem(QString(), int(ResourceConfiguration::Mode::Night));
 
     auto *layoutLocale = new QHBoxLayout;
     resourceLanguage = new QLabel(tabIcons);
@@ -1566,7 +1568,7 @@ void MainWindow::init_gui()
     layoutResources->addWidget(apiLabel);
     layoutResources->addWidget(resourceApi, 1);
     layoutResources->addWidget(resourceMode);
-    layoutResources->addWidget(resourceReset);
+    layoutLocale->addWidget(resourceReset);
 
     listIcons = new QTreeView(this);
     listIcons->setHeaderHidden(true);
@@ -1830,8 +1832,11 @@ void MainWindow::init_slots()
         if (!apk || loadingPreview || loadingDisabled) return;
         const auto &model = resourcePreview ? *resourcePreview : apk->iconsModel;
         QStringList config{resourceApi->currentText()};
-        if (resourcePreview)
-            config << resourceMode->currentText() << resourceLocale->currentText() << resourceDirection->currentText();
+        if (resourcePreview) {
+            config << resourceMode->accessibleName() + ": " + resourceMode->currentText()
+                   << resourceLanguage->text() + " " + resourceLocale->currentText()
+                   << resourceDirection->currentText();
+        }
         ResourceDialog dialog(drawArea->getIcon(), model.resourceIssues(), config.join(" / "), this);
         dialog.exec();
     });
@@ -2079,8 +2084,11 @@ void MainWindow::setLanguage(QString lang)
     tabs->setTabText(2, tr("Properties")); // tr("Details")
     devicesLabel->setText(tr("Icon size preset:"));
     resourceApi->setItemText(0, tr("All resources"));
-    resourceMode->setItemText(0, tr("Day"));
-    resourceMode->setItemText(1, tr("Night"));
+    resourceMode->setItemText(0, tr("Default"));
+    resourceMode->setItemText(1, tr("Day"));
+    resourceMode->setItemText(2, tr("Night"));
+    resourceMode->setToolTip(tr("Day") + " / " + tr("Night"));
+    resourceMode->setAccessibleName(resourceMode->toolTip());
     resourceLanguage->setText(tr("Language") + ":");
     resourceLocale->setItemText(0, tr("Default"));
     resourceDirection->setToolTip(tr("Layout direction"));
@@ -2439,7 +2447,7 @@ void MainWindow::setIconsLoading(bool loading)
     }
     devices->setEnabled(!loading);
     resourceApi->setEnabled(!loading);
-    resourceMode->setEnabled(!loading && resourcePreview);
+    resourceMode->setEnabled(!loading);
     resourceLocale->setEnabled(!loading && resourceLocale->count() > 1);
     resourceDirection->setEnabled(!loading);
     resourceReset->setEnabled(!loading && resourcePreview);
@@ -2458,7 +2466,7 @@ void MainWindow::updateResourceControls()
 {
     if (!loadingPreview) {
         resourceApi->setCurrentIndex(resourceApi->findData(resourceConfiguration.api));
-        resourceMode->setCurrentIndex(resourceConfiguration.night ? 1 : 0);
+        resourceMode->setCurrentIndex(resourceMode->findData(int(resourceConfiguration.mode)));
         resourceLocale->setCurrentIndex(resourceLocale->findData(resourceConfiguration.locale));
         resourceDirection->setCurrentIndex(resourceDirection->findData(int(resourceConfiguration.direction)));
     }
@@ -2466,9 +2474,6 @@ void MainWindow::updateResourceControls()
     automatic.direction = Qt::LayoutDirectionAuto;
     const bool rtl = automatic.effectiveDirection(QGuiApplication::layoutDirection()) == Qt::RightToLeft;
     resourceDirection->setItemText(0, tr("Auto") + (rtl ? " (RTL)" : " (LTR)"));
-    resourceLanguage->setVisible(bool(resourcePreview));
-    resourceLocale->setVisible(bool(resourcePreview));
-    resourceDirection->setVisible(bool(resourcePreview));
     resourceStatus->setVisible(bool(resourcePreview));
     resourceStatus->setText(resourcePreview && !iconsProxy->rowCount()
                             ? tr("No icons match this configuration.") : tr("Resource preview (read-only)"));
@@ -2476,7 +2481,7 @@ void MainWindow::updateResourceControls()
 
 ResourceConfiguration MainWindow::selectedResourceConfiguration() const
 {
-    return {resourceApi->currentData().toInt(), resourceMode->currentIndex() == 1,
+    return {resourceApi->currentData().toInt(), ResourceConfiguration::Mode(resourceMode->currentData().toInt()),
             resourceLocale->currentData().toString(), Qt::LayoutDirection(resourceDirection->currentData().toInt())};
 }
 
@@ -2488,9 +2493,12 @@ void MainWindow::requestResourcePreview()
         resetResourcePreview();
         return;
     }
-    if (config.api == resourceConfiguration.api && config.night == resourceConfiguration.night
+    if (config.api == resourceConfiguration.api && config.mode == resourceConfiguration.mode
             && config.locale == resourceConfiguration.locale && config.direction == resourceConfiguration.direction) return;
-    qDebug() << "Previewing APK resources: API" << config.api << (config.night ? "night" : "notnight")
+    const auto mode = config.mode == ResourceConfiguration::Mode::Night ? "night"
+                    : config.mode == ResourceConfiguration::Mode::Day ? "notnight" : "default";
+    qDebug() << "Previewing APK resources: API" << (config.api ? QString::number(config.api) : QStringLiteral("all"))
+             << "mode" << mode << "locale"
              << (config.locale.isEmpty() ? QStringLiteral("default") : config.locale)
              << (config.effectiveDirection(QGuiApplication::layoutDirection()) == Qt::RightToLeft ? "RTL" : "LTR");
     loadingPreview = true;

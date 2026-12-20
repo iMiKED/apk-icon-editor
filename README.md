@@ -56,9 +56,11 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
 ## Version 3.0.6
-Select a numeric **Android API** in **Icons** to choose a resource **Language**. The list comes from the APK and its loaded splits, not the editor translations. For example, **en-US** prefers US English, then English, then resources without a language. **Default** uses resources without a language. Script variants such as **zh-Hans** and **zh-Hant** remain distinct.
+In **Icons**, choose **Android API**, **Day/Night**, **Language** and layout direction independently. Any non-default choice opens a read-only preview. **All resources** removes only the API limit. For Day/Night, **Default** prefers resources without a mode, then Day, then Night.
 
-**Auto** follows the selected language's layout direction, or the interface direction for **Default**. Choose **LTR** or **RTL** to override it. The preview selects matching directional resources and mirrors vectors marked `autoMirrored` in RTL. **Export Preview** saves the displayed result. **Resource diagnostics** explains the choice. Switch back to **All resources** to resume editing.
+Languages come from the APK and its loaded splits, not the editor translations. The language list is disabled when there are no localized resources. **en-US** prefers US English, then English, then resources without a language. **Default** uses resources without a language. Script variants such as **zh-Hans** and **zh-Hant** remain distinct.
+
+**Auto** follows the selected language's layout direction, or the interface direction for **Default**. Choose **LTR** or **RTL** to override it. The preview selects matching directional resources and mirrors vectors marked `autoMirrored` in RTL. **Export Preview** saves the displayed result. **Resource diagnostics** explains the choice. Use the back arrow to reset all four options and resume editing, or return each option to its default.
 
 See the [3.0.6 release notes](docs/release-notes/v3.0.6.md).
 
@@ -67,7 +69,7 @@ The editor selects XML artwork and its layers separately for each density. In **
 
 In **Icons > Android API**, select a level (for example, **37 - Android 17 (Cinnamon Bun)**), then **Day** or **Night** to preview resources from the decoded APK. The preview excludes newer versions and the opposite mode, falling back to unqualified resources when available. This does not change the window theme or check whether the APK can be installed on that Android version.
 
-The preview is read-only. **Save Icon** and **Export Preview** remain available. Longer updates show progress in **Icons**, where you can cancel to keep the previous view. Choose **All resources** or use the reset button to return to the original selection and any unsaved edits.
+The preview is read-only. **Save Icon** and **Export Preview** remain available. Longer updates show progress in **Icons**, where you can cancel to keep the previous view. Use the reset button to return to the original selection and any unsaved edits.
 
 To update the API list without rebuilding, edit [android-api.ini](deploy/general/android-api.ini) in the same folder as `icon-size-presets.json`. Add one `API=version (codename)` entry (for example, `37=17 (Cinnamon Bun)`) under `[Android]` and restart the editor. Codenames are optional. The list is sorted by descending API level. If no valid entries are found, the editor uses the bundled defaults.
 

@@ -24,7 +24,7 @@ QMap<int, QString> ResourceConfiguration::apiLevels(const QString &path)
         for (const QString &key : settings.childKeys()) {
             const int api = key.toInt();
             const QString version = settings.value(key).toString().trimmed();
-            if (api > 0 && api <= 999 && key == QString::number(api) && !version.isEmpty())
+            if (api > 0 && api <= maxApi && key == QString::number(api) && !version.isEmpty())
                 levels.insert(api, version);
         }
         return levels;
@@ -636,7 +636,8 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
                 return true;
             }
             // Some high-minSdk APKs omit the v26 qualifier entirely.
-            if (configuration.api >= 26 || !file.isXml || xmlRoot(file.filePath).tagName() != "adaptive-icon") return false;
+            if (!configuration.api || configuration.api >= 26 || !file.isXml
+                    || xmlRoot(file.filePath).tagName() != "adaptive-icon") return false;
             excluded.add(ResourceDiagnostics::NeedsApi26, ref.original(), sourcePath(file.filePath));
             return true;
         });
@@ -654,8 +655,13 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
             });
         };
         prefer([this](const auto &q) { return localeRank(q); }, ResourceDiagnostics::PreferLocale);
+        // Auto RTL must not pick a night-only file over neutral artwork in the same language.
+        const auto mode = [this](const auto &q) { return modeRank(q); };
+        if (configuration.mode == ResourceConfiguration::Mode::Default)
+            prefer(mode, ResourceDiagnostics::Alternative);
         prefer([this](const auto &q) { return directionRank(q); }, ResourceDiagnostics::PreferDirection);
-        prefer([this](const auto &q) { return modeRank(q); }, ResourceDiagnostics::PreferMode);
+        if (configuration.mode != ResourceConfiguration::Mode::Default)
+            prefer(mode, ResourceDiagnostics::PreferMode);
         if (!excluded.entries.isEmpty()) {
             excludedFiles.insert(key, excluded);
             if (tracing) diagnostics.append(excluded);
@@ -685,17 +691,24 @@ int ResourceResolver::directionRank(const QStringList &qualifiers) const
 
 int ResourceResolver::modeRank(const QStringList &qualifiers) const
 {
-    return qualifiers.contains(configuration.night ? "night" : "notnight") ? 0 : 1;
+    // With no explicit mode, prefer neutral artwork, then day, then night.
+    if (configuration.mode == ResourceConfiguration::Mode::Default) {
+        if (qualifiers.contains("night")) return 2;
+        return qualifiers.contains("notnight") ? 1 : 0;
+    }
+    return qualifiers.contains(configuration.mode == ResourceConfiguration::Mode::Night ? "night" : "notnight") ? 0 : 1;
 }
 
 std::optional<ResourceDiagnostics::Reason> ResourceResolver::exclusion(const QStringList &qualifiers) const
 {
     if (!configuration.isPreview()) return {};
-    if (requiredApi(qualifiers) > configuration.api) return ResourceDiagnostics::NewerApi;
+    if (configuration.api && requiredApi(qualifiers) > configuration.api) return ResourceDiagnostics::NewerApi;
     if (localeRank(qualifiers) < 0) return ResourceDiagnostics::OtherLocale;
     if (qualifiers.contains(layoutDirection() == Qt::RightToLeft ? "ldltr" : "ldrtl"))
         return ResourceDiagnostics::OtherDirection;
-    if (qualifiers.contains(configuration.night ? "notnight" : "night")) return ResourceDiagnostics::OtherMode;
+    if ((configuration.mode == ResourceConfiguration::Mode::Day && qualifiers.contains("night"))
+            || (configuration.mode == ResourceConfiguration::Mode::Night && qualifiers.contains("notnight")))
+        return ResourceDiagnostics::OtherMode;
     return {};
 }
 
@@ -705,9 +718,16 @@ int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type prefe
     // Keep aliases, colors and styles in the same order as file candidates.
     const auto rank = [&](int density) {
         if (!configuration.isPreview()) return penalty + density;
-        const int configRank = (localeRank(qualifiers) * 2 + directionRank(qualifiers)) * 2 + modeRank(qualifiers);
-        return (penalty + configRank * 400 + density) * (configuration.api + 1)
-                + configuration.api - requiredApi(qualifiers);
+        const int locale = localeRank(qualifiers);
+        const int direction = directionRank(qualifiers);
+        const int mode = modeRank(qualifiers);
+        const int configRank = configuration.mode == ResourceConfiguration::Mode::Default
+                ? (locale * 3 + mode) * 2 + direction
+                : (locale * 2 + direction) * 2 + mode;
+        // Even without a ceiling, API is only a tie-breaker after density.
+        const int limit = configuration.api ? configuration.api : ResourceConfiguration::maxApi;
+        return (penalty + configRank * 400 + density) * (limit + 1)
+                + limit - qMin(limit, requiredApi(qualifiers));
     };
     if (qualifiers.contains("anydpi")) return rank(0);
 

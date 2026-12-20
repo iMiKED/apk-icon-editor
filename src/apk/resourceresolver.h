@@ -15,13 +15,18 @@
 
 struct ResourceConfiguration
 {
+    enum class Mode { Default, Day, Night };
+    static constexpr int maxApi = 999;
     static QMap<int, QString> apiLevels(const QString &path);
 
-    int api = 0; // Zero keeps the editor's complete set of editable resources.
-    bool night = false;
+    int api = 0; // No API ceiling. Other filters may still request a preview.
+    Mode mode = Mode::Default;
     QString locale;
     Qt::LayoutDirection direction = Qt::LayoutDirectionAuto;
-    bool isPreview() const { return api > 0; }
+    bool isPreview() const
+    {
+        return api > 0 || mode != Mode::Default || !locale.isEmpty() || direction != Qt::LayoutDirectionAuto;
+    }
     Qt::LayoutDirection effectiveDirection(Qt::LayoutDirection fallback) const;
 };
 

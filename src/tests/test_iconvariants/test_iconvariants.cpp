@@ -35,6 +35,7 @@ public:
 class TestIconVariants : public QObject
 {
     Q_OBJECT
+    using Mode = ResourceConfiguration::Mode;
     static void write(const QString &path, const QByteArray &bytes)
     {
         QDir().mkpath(QFileInfo(path).absolutePath());
@@ -132,7 +133,7 @@ private slots:
         write(split + "/res/drawable-xxxhdpi/foreground.xml", file);
         write(root.filePath("res/drawable-night/foreground.xml"), file);
         write(root.filePath("res/drawable-v35/foreground.xml"), file);
-        const auto model = Apk::File::previewIcons(Apk::File::prepare(root.path(), {split}, Qt::LeftToRight, false, {34, false}));
+        const auto model = Apk::File::previewIcons(Apk::File::prepare(root.path(), {split}, Qt::LeftToRight, false, {34, Mode::Day}));
         const auto icons = adaptiveIcons(*model);
         QCOMPARE(icons.size(), 7);
         for (const auto *icon : icons) {
@@ -175,7 +176,7 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
         fixture(root.path());
-        const auto legacy = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, {25, true}));
+        const auto legacy = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, {25, Mode::Night}));
         QCOMPARE(legacy->rowCount(), 2);
         const auto &trace = legacy->first()->resourceDiagnostics();
         QCOMPARE(decisions(trace, D::NewerApi, "@mipmap/launcher", "launcher.xml"), 1);
@@ -235,7 +236,7 @@ private slots:
               "<resources><color name='tint'>@android:color/white</color></resources>");
         write(root.filePath("res/values-night/colors.xml"), "<resources><color name='tint'>#ff00ff</color></resources>");
         for (const int api : {30, 31}) {
-            const ResourceResolver resolver(root.path(), {}, {}, Qt::LeftToRight, {api, false});
+            const ResourceResolver resolver(root.path(), {}, {}, Qt::LeftToRight, {api, Mode::Day});
             resolver.beginDiagnostics();
             const auto color = resolver.resolveColor(ResourceRef(ref));
             QCOMPARE(color.color, QColor(api == 30 ? Qt::red : Qt::white));
@@ -325,11 +326,11 @@ private slots:
         QVERIFY(!resolver.resolveColor(ResourceRef("@android:color/private_tone")).found);
         const ResourceRef neutral("@android:color/system_neutral2_600");
         QCOMPARE(resolver.resolveColor(neutral).color, QColor("#5c5e67"));
-        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {30, false});
+        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {30, Mode::Day});
         QVERIFY(!old.resolveColor(neutral).found);
         const ResourceRef surface("@android:color/system_on_surface_dark");
-        const ResourceResolver api33(dir.path(), {}, {}, Qt::LeftToRight, {33, true});
-        const ResourceResolver api34(dir.path(), {}, {}, Qt::LeftToRight, {34, false});
+        const ResourceResolver api33(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Night});
+        const ResourceResolver api34(dir.path(), {}, {}, Qt::LeftToRight, {34, Mode::Day});
         QVERIFY(!api33.resolveColor(surface).found);
         QCOMPARE(api34.resolveColor(surface).color, QColor("#e2e2e9"));
         QVERIFY(!resolver.resolveColor(ResourceRef("@android:color/system_accent1_999")).found);
@@ -353,7 +354,7 @@ private slots:
               "<selector xmlns:android='http://schemas.android.com/apk/res/android'>"
               "<item android:state_pressed='true' android:color='#000000'/>"
               "<item android:color='?attr/colorAccent' android:alpha='0.5'/></selector>");
-        ResourceResolver resolver(dir.path(), {}, {}, Qt::LeftToRight, {33, false});
+        ResourceResolver resolver(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Day});
         resolver.setTheme("@style/Alias");
         QCOMPARE(resolver.resolveColor(ResourceRef("?android:attr/colorAccent")).color, QColor("#cc0000"));
         QCOMPARE(resolver.resolveColor(ResourceRef("?android:colorBackground")).color, QColor("#fafafa"));
@@ -367,7 +368,7 @@ private slots:
         resolver.setTheme("@style/Base.Empty");
         QVERIFY(!resolver.resolveColor(ResourceRef("?brand")).found);
         for (int api : {32, 33}) {
-            ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {api, true});
+            ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {api, Mode::Night});
             night.setTheme("@style/Base.Dark");
             QCOMPARE(vectorImage(night, path).pixelColor(24, 24), QColor(api == 33 ? "#00ff00" : "#3366cc"));
         }
@@ -405,7 +406,7 @@ private slots:
         ResourceResolver resolver(dir.path());
         resolver.setTheme("@style/Theme");
         QCOMPARE(vectorImage(resolver, path).pixelColor(24, 24), QColor(Qt::red));
-        ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {34, true});
+        ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {34, Mode::Night});
         night.setTheme("@style/Theme");
         const auto image = vectorImage(night, path);
         QVERIFY(image.pixelColor(4, 24).blue() < 30);
@@ -470,7 +471,7 @@ private slots:
         write(split.filePath("res/values-ar/strings.xml"), "<resources/>");
         const auto badge = ResourceRef("@drawable/badge");
         const auto resolver = [&](const QString &locale) {
-            return ResourceResolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, false, locale});
+            return ResourceResolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, Mode::Day, locale});
         };
         const auto us = resolver("en-US");
         QCOMPARE(us.availableLocales(), QStringList({"ar", "en", "en-GB", "en-US", "ru", "zh-Hans", "zh-Hant"}));
@@ -500,7 +501,7 @@ private slots:
         write(split.filePath("res/values-en-rGB/alias.xml"),
               "<resources><color name='accent'>@color/blue</color><color name='blue'>#0000ff</color></resources>");
         const auto brand = [&](const QString &tag) {
-            ResourceResolver resolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, false, tag});
+            ResourceResolver resolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, Mode::Day, tag});
             resolver.setTheme("@style/App.Base");
             return resolver.resolveColor(ResourceRef("?attr/brand")).color;
         };
@@ -519,9 +520,9 @@ private slots:
         write(dir.filePath("res/values-night/colors.xml"), "<resources><color name='ink'>#000000</color></resources>");
         write(dir.filePath("res/values-ldrtl/colors.xml"), "<resources><color name='ink'>#0000ff</color></resources>");
         write(dir.filePath("res/values-ar/colors.xml"), "<resources><color name='ink'>#ff0000</color></resources>");
-        const ResourceResolver rtl(dir.path(), {}, {}, Qt::LeftToRight, {34, true, "ar"});
-        const ResourceResolver ltr(dir.path(), {}, {}, Qt::RightToLeft, {34, true, "ar", Qt::LeftToRight});
-        const ResourceResolver fallback(dir.path(), {}, {}, Qt::RightToLeft, {34, true});
+        const ResourceResolver rtl(dir.path(), {}, {}, Qt::LeftToRight, {34, Mode::Night, "ar"});
+        const ResourceResolver ltr(dir.path(), {}, {}, Qt::RightToLeft, {34, Mode::Night, "ar", Qt::LeftToRight});
+        const ResourceResolver fallback(dir.path(), {}, {}, Qt::RightToLeft, {34, Mode::Night});
         QCOMPARE(rtl.layoutDirection(), Qt::RightToLeft);
         QCOMPARE(ltr.layoutDirection(), Qt::LeftToRight);
         QCOMPARE(fallback.layoutDirection(), Qt::RightToLeft);
@@ -549,13 +550,77 @@ private slots:
         QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-ru-mdpi")));
         QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-ru-mdpi/launcher.png")));
         const auto preview = [&](const QString &language) {
-            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {34, false, language}));
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {34, Mode::Day, language}));
         };
         const auto russian = preview("ru-RU");
         QCOMPARE(russian->rowCount(), 1);
         QCOMPARE(russian->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
         QCOMPARE(adaptiveIcons(*preview("en")).size(), 7);
         QCOMPARE(adaptiveIcons(*preview({})).size(), 7);
+    }
+
+    void independentResourceFilters()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        fixture(root.path());
+        const auto foreground = read(root.filePath("res/drawable/foreground.xml"));
+        const auto variant = [&](const QString &folder, const QByteArray &color) {
+            write(root.filePath("res/drawable-" + folder + "/foreground.xml"),
+                  QByteArray(foreground).replace("#ffff0000", color));
+        };
+        variant("ar", "#ffffaa00");
+        variant("ldrtl", "#ff00ff00");
+        variant("night", "#ff0000ff");
+        variant("notnight", "#ff00ffff");
+        variant("ar-ldrtl-night-v34", "#ffff00ff");
+        const auto preview = [&](ResourceConfiguration config, QColor expected) {
+            QVERIFY(config.isPreview());
+            const auto view = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, config));
+            const auto icons = adaptiveIcons(*view);
+            QCOMPARE(icons.size(), 7);
+            QVERIFY(icons.first()->isReadOnly());
+            QCOMPARE(icons.first()->getPixmap().toImage().pixelColor(12, 12), expected);
+        };
+        QVERIFY(!ResourceConfiguration{}.isPreview());
+        preview({34}, Qt::red);
+        preview({0, Mode::Day}, Qt::cyan);
+        preview({0, Mode::Night}, Qt::blue);
+        preview({0, Mode::Default, "ar"}, QColor("#ffaa00"));
+        preview({0, Mode::Default, {}, Qt::LeftToRight}, Qt::red);
+        preview({0, Mode::Default, {}, Qt::RightToLeft}, Qt::green);
+        preview({0, Mode::Night, "ar"}, Qt::magenta);
+        preview({33, Mode::Night, "ar"}, QColor("#ffaa00"));
+        preview({34, Mode::Night, "ar", Qt::LeftToRight}, QColor("#ffaa00"));
+        preview({34, Mode::Night, "ar", Qt::RightToLeft}, Qt::magenta);
+    }
+
+    void unrestrictedResourceApi()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir dir;
+        const auto badge = ResourceRef("@drawable/badge");
+        const auto color = ResourceRef("@color/ink");
+        write(dir.filePath("res/drawable/badge.xml"), "<adaptive-icon/>");
+        write(dir.filePath("res/drawable-v38/logo.xml"), "<vector/>");
+        write(dir.filePath("res/drawable-mdpi/logo.xml"), "<vector/>");
+        write(dir.filePath("res/values/refs.xml"), "<resources><color name='ink'>#000000</color></resources>");
+        write(dir.filePath("res/values-v38/refs.xml"), "<resources><color name='ink'>#ffffff</color></resources>");
+        write(dir.filePath("res/values-ldrtl-night/refs.xml"), "<resources><color name='ink'>#ff0000</color></resources>");
+        const ResourceResolver rtl(dir.path(), {}, {}, Qt::LeftToRight, {0, Mode::Default, "ar"});
+        QCOMPARE(rtl.resolveColor(color).color, QColor(Qt::white));
+        const ResourceResolver all(dir.path(), {}, {}, Qt::LeftToRight, {0, Mode::Day});
+        all.beginDiagnostics();
+        QVERIFY(all.resolveXml(badge).found);
+        QCOMPARE(all.resolveColor(color).color, QColor(Qt::white));
+        QCOMPARE(all.resolveXml(ResourceRef("@drawable/logo"), Icon::Mdpi).filePath,
+                 dir.filePath("res/drawable-mdpi/logo.xml"));
+        const auto trace = all.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::NewerApi, "@color/ink", {}), 0);
+        QCOMPARE(decisions(trace, D::NeedsApi26, "@drawable/badge", {}), 0);
+        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {25});
+        QVERIFY(!old.resolveXml(badge).found);
+        QCOMPARE(old.resolveColor(color).color, QColor(Qt::black));
     }
 
     void resourceConfigurations()
@@ -576,10 +641,10 @@ private slots:
               "<resources><color name='accent'>@color/tint</color><item name='alias' type='drawable'>@drawable/moon</item></resources>");
         write(dir.filePath("res/values-night-v33/refs.xml"), "<resources><color name='accent'>#0000ff</color></resources>");
         write(dir.filePath("res/drawable-night/moon.xml"), "<vector/>");
-        const ResourceResolver day(dir.path(), {}, {}, Qt::LeftToRight, {33, false});
-        const ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {33, true});
-        const ResourceResolver older(dir.path(), {}, {}, Qt::LeftToRight, {30, true});
-        const ResourceResolver newer(dir.path(), {}, {}, Qt::LeftToRight, {37, false});
+        const ResourceResolver day(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Day});
+        const ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Night});
+        const ResourceResolver older(dir.path(), {}, {}, Qt::LeftToRight, {30, Mode::Night});
+        const ResourceResolver newer(dir.path(), {}, {}, Qt::LeftToRight, {37, Mode::Day});
         QCOMPARE(day.resolveXml(layer).filePath, dir.filePath("res/drawable-v33/badge.xml"));
         QCOMPARE(night.resolveXml(layer).filePath, dir.filePath("res/drawable-night-v31/badge.xml"));
         QCOMPARE(older.resolveXml(layer).filePath, dir.filePath("res/drawable/badge.xml"));
@@ -597,22 +662,22 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         fixture(dir.path());
-        const auto preview = [&](int api, bool night) {
-            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, night}));
+        const auto preview = [&](int api, Mode mode) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, mode}));
         };
         QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-night-mdpi-v31")));
         QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-night-mdpi-v31/launcher.png")));
-        const auto night = preview(31, true);
+        const auto night = preview(31, Mode::Night);
         QCOMPARE(night->rowCount(), 1);
         QCOMPARE(night->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
-        QCOMPARE(adaptiveIcons(*preview(30, true)).size(), 7);
-        QCOMPARE(adaptiveIcons(*preview(31, false)).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview(30, Mode::Night)).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview(31, Mode::Day)).size(), 7);
         write(dir.filePath("res/mipmap-notnight-anydpi-v32/launcher.xml"),
               read(dir.filePath("res/mipmap-anydpi-v26/launcher.xml")));
-        const auto day = preview(32, false);
+        const auto day = preview(32, Mode::Day);
         QCOMPARE(day->rowCount(), 7);
         QVERIFY(day->first()->getFilename().contains("-notnight-"));
-        QVERIFY(!preview(32, true)->first()->isAdaptiveIcon());
+        QVERIFY(!preview(32, Mode::Night)->first()->isAdaptiveIcon());
     }
 
     void resourcePreview()
@@ -627,17 +692,17 @@ private slots:
               read(dir.filePath("res/drawable/foreground.xml")).replace("#ffff0000", "#ff0000ff"));
         QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-mdpi-v25")));
         QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-mdpi-v25/launcher.png")));
-        const auto preview = [&](int api, bool night) {
-            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, night}));
+        const auto preview = [&](int api, Mode mode) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, mode}));
         };
         Apk::File editor(dir.path());
-        const auto old = preview(25, true);
+        const auto old = preview(25, Mode::Night);
         QCOMPARE(old->rowCount(), 2);
         QVERIFY(adaptiveIcons(*old).isEmpty());
         QVERIFY(old->first()->isReadOnly());
         QCOMPARE(old->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
         for (int api : {26, 32, 33}) {
-            const auto view = preview(api, api == 33);
+            const auto view = preview(api, api == 33 ? Mode::Night : Mode::Day);
             const auto icons = adaptiveIcons(*view);
             QCOMPARE(icons.size(), 7);
             for (auto *icon : icons) {
@@ -650,8 +715,8 @@ private slots:
         QCOMPARE(read(xml), data);
         write(dir.filePath("AndroidManifest.xml"), read(dir.filePath("AndroidManifest.xml")).replace("@mipmap/launcher", "@drawable/only"));
         write(dir.filePath("res/drawable/only.xml"), data);
-        QCOMPARE(preview(25, false)->rowCount(), 0);
-        QCOMPARE(preview(26, false)->rowCount(), 7);
+        QCOMPARE(preview(25, Mode::Day)->rowCount(), 0);
+        QCOMPARE(preview(26, Mode::Day)->rowCount(), 7);
     }
 
     void densitySpecificLayers()
