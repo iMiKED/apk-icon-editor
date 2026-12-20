@@ -1325,6 +1325,46 @@ Télécharger ?</translation>
       <translation>L'APK a été modifiée. Annuler les changements ?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Importer un masque...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Coller un tracé Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Supprimer le masque sélectionné...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Nom du masque</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Impossible de charger le masque enregistré.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Masque vide ou non valide. Vérifiez le tracé Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Utilisez un PNG avec transparence, un SVG statique ou un masque Android. Le masque doit contenir des zones visibles et transparentes.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Impossible d’enregistrer le masque.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Supprimer le masque enregistré ? Le fichier d’origine sera conservé.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Impossible de supprimer le masque.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Exporter l’aperçu...</translation>
     </message>

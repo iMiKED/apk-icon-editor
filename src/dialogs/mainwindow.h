@@ -224,6 +224,9 @@ private:
     void updateIconActions(Icon *icon);
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);
+    QAction *addPreviewMask(const QString &name);
+    void importPreviewMask(bool paste);
+    void removePreviewMask();
     Qt::Edges framelessResizeEdgesAt(const QPoint &globalPos) const; ///< Returns frameless window resize edges.
     void updateFramelessResizeCursor(const QPoint &globalPos); ///< Updates cursor over frameless resize edges.
     void clearFramelessResizeCursor(); ///< Restores cursor after leaving frameless resize edges.
@@ -375,6 +378,10 @@ private:
     QAction *actPreviewShapeTeardrop;
     QAction *actPreviewShapeHexagon;
     QAction *actPreviewShapeOctagon;
+    QAction *maskSeparator;
+    QAction *actImportMask;
+    QAction *actPasteMask;
+    QAction *actRemoveMask;
     QAction *actPacking;
     QAction *actKeys;
     QAction *actTranslate;

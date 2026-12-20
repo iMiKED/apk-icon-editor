@@ -121,11 +121,23 @@ QPixmap DrawArea::previewPixmap() const
     } else if (!live.isNull()) {
         preview = QPixmap::fromImage(live);
     }
-    if (preview.isNull() || previewShape == PreviewShapeNone) return preview;
+    if (preview.isNull() || (previewShape == PreviewShapeNone && customMask.isNull())) return preview;
 
-    const qreal size = qMin(preview.width(), preview.height());
+    const int size = qMin(preview.width(), preview.height());
+    if (!customMask.isNull()) {
+        QPixmap masked(preview.size());
+        masked.fill(Qt::transparent);
+        QPainter painter(&masked);
+        painter.drawImage((preview.width() - size) / 2, (preview.height() - size) / 2,
+                          customMask.scaled(size, size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        painter.drawPixmap(0, 0, preview);
+        painter.end();
+        return masked;
+    }
+
     QTransform transform;
-    transform.translate((preview.width() - size) / 2, (preview.height() - size) / 2);
+    transform.translate((preview.width() - size) / 2.0, (preview.height() - size) / 2.0);
     transform.scale(size, size);
     QPixmap masked(preview.size());
     masked.fill(Qt::transparent);

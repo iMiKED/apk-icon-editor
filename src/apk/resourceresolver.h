@@ -64,6 +64,8 @@ public:
         QString filePath;
     };
 
+    // Standalone VectorDrawable masks have no APK or layout to resolve against.
+    ResourceResolver() : direction(Qt::LeftToRight), configuration{} {}
     explicit ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths = {},
                               const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto,
                               ResourceConfiguration configuration = {});

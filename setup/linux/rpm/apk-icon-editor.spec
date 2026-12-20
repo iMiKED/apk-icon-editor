@@ -15,6 +15,7 @@ BuildRequires:  gcc-c++
 BuildRequires:  make
 BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qttools-devel
+BuildRequires:  qt6-qtsvg-devel
 BuildRequires:  zlib-devel
 Requires:       java-17-openjdk-devel
 Requires:       hicolor-icon-theme

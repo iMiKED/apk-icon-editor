@@ -1325,6 +1325,46 @@ Descarcati?</translation>
       <translation>APK a fost modificat. Renuntati la Modificari?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Importă o mască...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Lipește un contur Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Elimină masca selectată...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Numele măștii</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Masca salvată nu a putut fi încărcată.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Mască nevalidă sau goală. Verifică traseul Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Folosește un PNG cu transparență, un SVG static sau o mască Android. Masca trebuie să conțină atât zone vizibile, cât și zone transparente.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Masca nu a putut fi salvată.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Elimini masca salvată? Fișierul original va fi păstrat.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Masca nu a putut fi eliminată.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Exportă previzualizarea...</translation>
     </message>

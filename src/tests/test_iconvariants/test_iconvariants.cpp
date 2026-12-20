@@ -24,6 +24,7 @@
 #include "adaptivereplacementdialog.h"
 #include "resourcedialog.h"
 #include "drawarea.h"
+#include "previewmask.h"
 
 class TestDecorationDelegate : public DecorationDelegate
 {
@@ -1143,6 +1144,12 @@ private slots:
         const auto themed = area.previewPixmap().toImage();
         area.setClockTime(QTime(0, 0));
         QVERIFY(themed != area.previewPixmap().toImage());
+        area.setPreviewMask(PreviewMasks::fromData("M0 0H50V100H0Z"));
+        const auto custom = area.previewPixmap().toImage();
+        QCOMPARE(custom.pixelColor(3 * custom.width() / 4, custom.height() / 2).alpha(), 0);
+        QVERIFY(custom.pixelColor(custom.width() / 4, custom.height() / 2).alpha() > 0);
+        area.setClockTime(QTime(9, 15, 45));
+        QVERIFY(custom != area.previewPixmap().toImage());
         QTemporaryDir dir;
         const auto title = dir.filePath("clock.png");
         QVERIFY(themed.save(title));
@@ -2392,6 +2399,135 @@ private slots:
         Icon legacy("launcher.png", solid(Qt::green), {});
         area.setIcon(&legacy);
         QCOMPARE(area.previewPixmap().toImage(), legacy.getPixmap().toImage());
+    }
+
+    void importPreviewMasks()
+    {
+        QTemporaryDir dir;
+        const auto source = dir.filePath("alpha.png");
+        QImage alpha(40, 40, QImage::Format_ARGB32);
+        alpha.fill(Qt::transparent);
+        QPainter paint(&alpha);
+        paint.fillRect(0, 0, 20, 40, QColor(0, 0, 255, 128));
+        paint.end();
+        QVERIFY(alpha.save(source));
+        const auto mask = PreviewMasks::fromFile(source);
+        QCOMPARE(mask.size(), QSize(1024, 1024));
+        QCOMPARE(mask.pixelColor(256, 512), QColor(255, 255, 255, 128));
+        QCOMPARE(mask.pixelColor(768, 512).alpha(), 0);
+
+        const auto svg = PreviewMasks::fromData(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='10 20 80 40'>"
+            "<g transform='translate(10 20)'><rect width='80' height='40' opacity='0.5'/></g></svg>");
+        QVERIFY(!svg.isNull());
+        QCOMPARE(svg.pixelColor(512, 32).alpha(), 0);
+        QVERIFY(qAbs(svg.pixelColor(512, 512).alpha() - 128) <= 1);
+        const auto raw = PreviewMasks::fromData("  M10,10 h80 v80 H10 z \n");
+        QVERIFY(!raw.isNull());
+        QCOMPARE(raw.pixelColor(50, 512).alpha(), 0);
+        QCOMPARE(raw.pixelColor(512, 512).alpha(), 255);
+        QCOMPARE(PreviewMasks::fromData(
+            "<resources><string name='ignore'>irrelevant</string>"
+            "<string name='config_icon_mask'>\"M10,10 H90 V90 H10Z\"</string></resources>"), raw);
+        QCOMPARE(PreviewMasks::fromData("<path android:pathData='M10 10L90 10 90 90 10 90Z'/>"), raw);
+        QCOMPARE(PreviewMasks::fromData("android:pathData = \"M10 10H90V90H10Z\""), raw);
+        QCOMPARE(PreviewMasks::fromData("config_icon_mask='M10,10H90V90H10Z'"), raw);
+        QCOMPARE(PreviewMasks::fromData("<vector><path pathData='M10 10H90V90H10Z'/></vector>"), raw);
+        const auto vector = PreviewMasks::fromData(
+            "<vector xmlns:android='http://schemas.android.com/apk/res/android'"
+            " android:viewportWidth='20' android:viewportHeight='20'>"
+            "<group android:translateX='2'><path android:pathData='M0,2h16v16H0Z'/></group></vector>");
+        QCOMPARE(vector, raw);
+        const auto ring = PreviewMasks::fromData(
+            "<path fillType='evenOdd' pathData='M0 0h100v100H0Z M25 25h50v50H25Z'/>");
+        QVERIFY(!ring.isNull());
+        QCOMPARE(ring.pixelColor(512, 512).alpha(), 0);
+        QCOMPARE(ring.pixelColor(42, 42).alpha(), 255);
+        const auto circle = PreviewMasks::fromData("M50,0 A50,50 0 1,1 50,100 A50,50 0 1,1 50,0Z");
+        QVERIFY(!circle.isNull());
+        QCOMPARE(circle.pixelColor(512, 512).alpha(), 255);
+        QCOMPARE(circle.pixelColor(11, 11).alpha(), 0);
+    }
+
+    void invalidPreviewMasks()
+    {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("flat.png");
+        for (auto color : {Qt::transparent, Qt::red}) {
+            QVERIFY(solid(color).save(path));
+            QVERIFY(PreviewMasks::fromFile(path).isNull());
+        }
+        for (auto input : {"", "M", "M0 0V", "M0 0H50V50X1", "M0 0H50V50L3", "M0,0 L. Z",
+                           "M0,0Q0,1e999 10,10Z", "M0,0A10 10 0 2 0 20 20", "L1,2H30V40Z",
+                           "M0,0h100v100H0Z", "M200 200h100v100H200Z",
+                           "<svg><circle r='6'></svg>", "<resources><string name='other'>M0,0H50V50Z</string></resources>",
+                           "<svg viewBox='0 0 10 10'><image href='file:///missing'/><circle r='2'/></svg>",
+                           "<!DOCTYPE svg [<!ENTITY x '5'>]><svg viewBox='0 0 10 10'><circle r='&x;'/></svg>"}) {
+            QVERIFY2(PreviewMasks::fromData(input).isNull(), input);
+        }
+        QVERIFY(PreviewMasks::fromData(QByteArray(8 * 1024 * 1024 + 1, ' ')).isNull());
+    }
+
+    void storedPreviewMasks()
+    {
+        QTemporaryDir dir;
+        const auto original = dir.filePath("inline.txt");
+        write(original, "M0 0H50V100H0Z");
+        const auto mask = PreviewMasks::fromFile(original);
+        QVERIFY(!mask.isNull());
+        const QDir folder(dir.filePath("settings/masks"));
+        PreviewMasks library(folder);
+        QVERIFY(library.names().isEmpty());
+        QCOMPARE(library.save("A & B", mask), "A & B");
+        QCOMPARE(library.save("A & B", mask), "A & B (2)");
+        QVERIFY(library.save("bad", {}).isEmpty());
+        QVERIFY(QFile::remove(original));
+        PreviewMasks restored(folder);
+        QCOMPARE(restored.names().size(), 2);
+        QCOMPARE(restored.load("A & B"), mask);
+        QVERIFY(!restored.remove("../inline"));
+        QVERIFY(restored.remove("A & B"));
+        QVERIFY(restored.load("A & B").isNull());
+        QCOMPARE(restored.load("A & B (2)"), mask);
+    }
+
+    void customMaskOnlyAffectsAdaptivePreview()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto originalXml = read(xml);
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QVERIFY(!icons.isEmpty());
+        DrawArea area;
+        const auto mask = PreviewMasks::fromData(
+            "<svg viewBox='0 0 100 100'><rect width='50' height='100' fill='blue' opacity='0.5'/></svg>");
+        QVERIFY(!mask.isNull());
+        area.setPreviewMask(mask);
+        for (auto *icon : icons) {
+            area.setIcon(icon);
+            const auto original = icon->getPixmap().toImage();
+            const auto preview = area.previewPixmap().toImage();
+            QCOMPARE(preview.size(), original.size());
+            const auto left = preview.pixelColor(preview.width() / 4, preview.height() / 2);
+            QVERIFY(qAbs(left.alpha() - 128) <= 1);
+            QCOMPARE(left.red(), 255);
+            QCOMPARE(left.blue(), 0);
+            QCOMPARE(preview.pixelColor(preview.width() * 3 / 4, preview.height() / 2).alpha(), 0);
+            QVERIFY(!icon->isModified());
+            const auto file = dir.filePath("original.png");
+            QVERIFY(icon->save(file));
+            QCOMPARE(QImage(file).convertToFormat(original.format()), original);
+        }
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(xml), originalXml);
+        Icon legacy("legacy.png", solid(Qt::blue), {});
+        area.setIcon(&legacy);
+        QCOMPARE(area.previewPixmap().toImage(), legacy.getPixmap().toImage());
+        area.setIcon(icons.first());
+        area.setPreviewShape(DrawArea::PreviewShapeNone);
+        QCOMPARE(area.previewPixmap().toImage(), icons.first()->getPixmap().toImage());
     }
 
     void emptyMonochromeUsesNormalPreview()

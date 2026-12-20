@@ -62,6 +62,10 @@ Languages come from the APK and its loaded splits, not the editor translations. 
 
 **Auto** follows the selected language's layout direction, or the interface direction for **Default**. Choose **LTR** or **RTL** to override it. The preview selects matching directional resources and mirrors vectors marked `autoMirrored` in RTL. **Export Preview** saves the displayed result. **Resource diagnostics** explains the choice. Use the back arrow to reset all four options and resume editing, or return each option to its default.
 
+In **View > Adaptive Icon Preview Shape**, choose **Import Mask...** for a transparent PNG, static SVG, Android XML or path text file. **Paste Android Path...** accepts a named 100 x 100 contour, for example `M50,0 L100,50 L50,100 L0,50 Z` for a diamond. The mask uses opacity, not color. The editor keeps a copy and remembers the selection. Choose **No Mask** to turn it off or **Remove Selected Mask...** to delete the saved copy.
+
+**Export Preview** includes the selected mask on adaptive icons. **Save Icon**, legacy icons and **Pack APK** do not use it.
+
 See the [3.0.6 release notes](docs/release-notes/v3.0.6.md).
 
 ## Version 3.0.5
@@ -138,7 +142,7 @@ Adaptive/vector previews are intended for display, replacement, export, and safe
 
 See [3.0.0 release notes](docs/release-notes/v3.0.0.md) and the complete [version history](deploy/general/versions.txt).
 
-Windows and macOS packages include the Qt WebP plugin. Linux DEB/RPM packages declare the image-format plugin dependency; the Linux TAR archive requires system Qt 6 libraries and image-format plugins.
+Windows and macOS packages include Qt SVG and the Qt WebP plugin. Linux DEB/RPM packages declare the image-format plugin dependency; the Linux TAR archive requires system Qt 6 libraries including Qt SVG and image-format plugins.
 
 Resource candidate diagnostics show how the editor chooses decoded APK resources. Candidates are scored by density and qualifiers, and the resource with the lowest `score` is selected.
 
@@ -212,7 +216,7 @@ Download `SHA256SUMS` alongside your package to verify it. Compare the matching 
 ## Requirements
 #### Recommended:
 - [JDK 64-bit 17](https://adoptium.net/temurin/releases/) (or later) or another current JDK available in `PATH`.
-- [Qt 6.8.3 LTS](https://download.qt.io/archive/qt/6.8/6.8.3/) for building version 3.0.
+- [Qt 6.8.3 LTS](https://download.qt.io/archive/qt/6.8/6.8.3/) including Qt SVG for building version 3.0.6.
 - A patched Apktool `v3.0.3-11-79b63384-SNAPSHOT` build from [upstream PR #4209](https://github.com/iBotPeaches/Apktool/pull/4209) is bundled as `deploy/general/apktool.jar`.
 #### Note for macOS users:
 - Install a full JDK instead of a JRE so `java` and `javac` are available in `PATH`.
@@ -229,10 +233,10 @@ Run `python3 setup/verify_release.py 3.0.6 --tag v3.0.6` with Python 3.11+ to ch
 - Optional installer packaging uses NSIS; see `setup/win32/README.txt`.
 
 #### Linux
-- Install Qt 6 development packages, `make`, `g++`, and zlib development headers.
+- Install Qt 6 development packages including Qt SVG (`qt6-svg-dev` on Debian/Ubuntu), `make`, `g++`, and zlib development headers.
 - Run `qmake6 && make`.
 - Debian packaging is driven by `setup/linux/deb/build.sh`.
-- Fedora/RHEL RPM packaging is driven by `setup/linux/rpm/build.sh` and requires `rpm-build`, `qt6-qtbase-devel`, `qt6-qttools-devel`, `gcc-c++`, `make`, `zlib-devel`, and `java-17-openjdk-devel`.
+- Fedora/RHEL RPM packaging is driven by `setup/linux/rpm/build.sh` and requires `rpm-build`, `qt6-qtbase-devel`, `qt6-qttools-devel`, `qt6-qtsvg-devel`, `gcc-c++`, `make`, `zlib-devel`, and `java-17-openjdk-devel`.
 
 #### macOS
 - Install Qt 6.8.3 for macOS and Xcode 15 or newer.

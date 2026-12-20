@@ -1325,6 +1325,46 @@ Download?</source>
       <translation>Το APK έχει τροποποιηθεί. Να απορριφθούν οι αλλαγές;</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Εισαγωγή μάσκας...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Επικόλληση διαδρομής Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Αφαίρεση επιλεγμένης μάσκας...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Όνομα μάσκας</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Δεν ήταν δυνατή η φόρτωση της αποθηκευμένης μάσκας.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Η μάσκα είναι κενή ή μη έγκυρη. Ελέγξτε τη διαδρομή Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Χρησιμοποιήστε PNG με διαφάνεια, στατικό SVG ή μάσκα Android. Η μάσκα πρέπει να περιέχει ορατές και διαφανείς περιοχές.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση της μάσκας.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Να αφαιρεθεί η αποθηκευμένη μάσκα; Το αρχικό αρχείο θα διατηρηθεί.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Δεν ήταν δυνατή η αφαίρεση της μάσκας.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Εξαγωγή προεπισκόπησης...</translation>
     </message>

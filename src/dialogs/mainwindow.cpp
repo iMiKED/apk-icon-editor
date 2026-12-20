@@ -4,6 +4,7 @@
 #include "apkfile.h"
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
+#include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
 #include <QHeaderView>
@@ -1331,6 +1332,11 @@ void MainWindow::init_gui()
     actPreviewShapeTeardrop = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeTeardrop);
     actPreviewShapeHexagon = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeHexagon);
     actPreviewShapeOctagon = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeOctagon);
+    menuPreviewShape->addSeparator();
+    maskSeparator = menuPreviewShape->addSeparator();
+    actImportMask = menuPreviewShape->addAction(QString());
+    actPasteMask = menuPreviewShape->addAction(QString());
+    actRemoveMask = menuPreviewShape->addAction(QString());
     actPacking = new QAction(this);
     actKeys = new QAction(this);
     menuLang = new QMenu(this);
@@ -1876,8 +1882,22 @@ void MainWindow::init_slots()
     connect(actMonochromeForeground, &QAction::triggered, this, [this]() { chooseMonochromeColor(true); });
     connect(actMonochromeBackground, &QAction::triggered, this, [this]() { chooseMonochromeColor(false); });
     connect(previewShapeActions, &QActionGroup::triggered, this, [this](QAction *action) {
-        drawArea->setPreviewShape(static_cast<DrawArea::PreviewShape>(action->data().toInt()));
+        const auto name = action->property("maskName").toString();
+        actRemoveMask->setEnabled(!name.isEmpty());
+        if (name.isEmpty()) {
+            drawArea->setPreviewShape(static_cast<DrawArea::PreviewShape>(action->data().toInt()));
+            return;
+        }
+        const auto mask = PreviewMasks(Settings::maskDirectory()).load(name);
+        drawArea->setPreviewMask(mask);
+        if (mask.isNull()) {
+            actPreviewShapeNone->trigger();
+            warning(menuPreviewShape->title(), tr("Could not load the saved mask."));
+        }
     });
+    connect(actImportMask, &QAction::triggered, this, [this]() { importPreviewMask(false); });
+    connect(actPasteMask, &QAction::triggered, this, [this]() { importPreviewMask(true); });
+    connect(actRemoveMask, &QAction::triggered, this, &MainWindow::removePreviewMask);
     connect(actPacking, SIGNAL(triggered()), toolDialog, SLOT(open()));
     connect(actKeys, SIGNAL(triggered()), keyManager, SLOT(open()));
     connect(actThemeSystem, &QAction::triggered, [=]() { setTheme(THEME_SYSTEM); });
@@ -1998,7 +2018,18 @@ void MainWindow::settings_load()
     };
     // Choosing a palette also enables themed mode. Restore the user's mode last.
     restoreChoice(monochromePaletteActions, "palette");
-    restoreChoice(previewShapeActions, "shape");
+    // A settings reset keeps the user's files, but clears the selected mask.
+    for (auto *action : previewShapeActions->actions()) {
+        if (action->property("maskName").isValid()) delete action;
+    }
+    QAction *selectedMask = nullptr;
+    const auto masks = PreviewMasks(Settings::maskDirectory()).names();
+    for (const auto &name : masks) {
+        auto *action = addPreviewMask(name);
+        if (name == preview.value("mask").toString()) selectedMask = action;
+    }
+    if (selectedMask) selectedMask->trigger();
+    else restoreChoice(previewShapeActions, "shape");
     restoreChoice(adaptivePreviewModeActions, "mode");
 
     // Recent List:
@@ -2157,6 +2188,9 @@ void MainWindow::setLanguage(QString lang)
     actPreviewShapeTeardrop->setText(tr("Teardrop"));
     actPreviewShapeHexagon->setText(tr("Hexagon"));
     actPreviewShapeOctagon->setText(tr("Octagon"));
+    actImportMask->setText(tr("Import Mask..."));
+    actPasteMask->setText(tr("Paste Android Path..."));
+    actRemoveMask->setText(tr("Remove Selected Mask..."));
     actIconBackground->setText(tr("Preview Background &Color"));
     actPacking->setText(tr("&Repacking"));
     actKeys->setText(tr("Key Manager"));
@@ -2863,6 +2897,82 @@ bool MainWindow::icon_revert()
     if (result) setWindowModified(true);
     drawArea->repaint();
     return result;
+}
+
+QAction *MainWindow::addPreviewMask(const QString &name)
+{
+    auto label = menuPreviewShape->fontMetrics().elidedText(name, Qt::ElideMiddle, Gui::Screen::scaled(340));
+    auto *action = new QAction(label.replace("&", "&&"), previewShapeActions);
+    action->setProperty("maskName", name);
+    action->setCheckable(true);
+    menuPreviewShape->insertAction(maskSeparator, action);
+    return action;
+}
+
+void MainWindow::importPreviewMask(bool paste)
+{
+    QString baseName;
+    QImage image;
+    const auto title = menuPreviewShape->title();
+    if (paste) {
+        QDialog dialog(this);
+        dialog.setWindowTitle(actPasteMask->text());
+        auto *layout = new QVBoxLayout(&dialog);
+        auto *name = new QLineEdit("Android", &dialog);
+        name->setMaxLength(64);
+        auto *data = new QPlainTextEdit(&dialog);
+        data->setPlaceholderText("M50,0 L100,50 L50,100 L0,50 Z");
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        buttons->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
+        layout->addWidget(new QLabel(tr("Mask name"), &dialog));
+        layout->addWidget(name);
+        layout->addWidget(new QLabel("config_icon_mask / pathData (100 x 100)", &dialog));
+        layout->addWidget(data);
+        layout->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        data->setFocus();
+        dialog.resize(Gui::Screen::scaled(440, 290));
+        do {
+            if (!dialog.exec()) return;
+            baseName = name->text();
+            image = PreviewMasks::fromData(data->toPlainText().toUtf8());
+            if (image.isNull()) warning(title, tr("Invalid or empty mask. Check the Android path."));
+        } while (image.isNull());
+    } else {
+        const auto filter = tr("Supported Formats") + " (*.png *.svg *.xml *.txt *.path);;"
+            + tr("All Files") + " (*)";
+        const auto file = QFileDialog::getOpenFileName(this, actImportMask->text(), currentPath, filter);
+        if (file.isEmpty()) return;
+        baseName = QFileInfo(file).completeBaseName();
+        image = PreviewMasks::fromFile(file);
+        if (image.isNull()) {
+            warning(title, tr("Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas."));
+            return;
+        }
+    }
+    const auto name = PreviewMasks(Settings::maskDirectory()).save(baseName, image);
+    if (name.isEmpty()) {
+        error(title, tr("Could not save the mask."), Path::display(Settings::maskDirectory()));
+        return;
+    }
+    addPreviewMask(name)->trigger();
+}
+
+void MainWindow::removePreviewMask()
+{
+    auto *action = previewShapeActions->checkedAction();
+    const auto name = action->property("maskName").toString();
+    if (name.isEmpty()) return;
+    const auto title = menuPreviewShape->title();
+    if (QMessageBox::question(this, title, tr("Remove the saved mask? The original file will not be deleted."),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    if (!PreviewMasks(Settings::maskDirectory()).remove(name)) {
+        error(title, tr("Could not remove the mask."), Path::display(Settings::maskDirectory()));
+        return;
+    }
+    actPreviewShapeNone->trigger();
+    delete action;
 }
 
 void MainWindow::setCustomMonochromeColors(const MonochromeColors &colors)
@@ -3583,7 +3693,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
     Settings::set_preview({
         {"mode", adaptivePreviewModeActions->checkedAction()->data()},
         {"palette", monochromePaletteActions->checkedAction()->data()},
-        {"shape", previewShapeActions->checkedAction()->data()},
+        {"shape", previewShapeActions->checkedAction()->data().toInt()},
+        {"mask", previewShapeActions->checkedAction()->property("maskName").toString()},
         {"foreground", colors.foreground.name()},
         {"background", colors.background.name()}
     });

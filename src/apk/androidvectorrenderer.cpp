@@ -46,43 +46,48 @@ QChar AndroidVectorRenderer::Parser::readCommand()
 bool AndroidVectorRenderer::Parser::readNumber(qreal *value)
 {
     skipSeparators();
-    static const QRegularExpression numberPattern(QStringLiteral(R"(^[+-]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?)"));
-    const QRegularExpressionMatch match = numberPattern.match(data.mid(pos));
+    static const QRegularExpression numberPattern(QStringLiteral(R"([+-]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?)"));
+    const auto match = numberPattern.match(data, pos, QRegularExpression::NormalMatch,
+                                           QRegularExpression::AnchorAtOffsetMatchOption);
     if (!match.hasMatch()) {
         return false;
     }
 
-    *value = match.captured(0).toDouble();
+    bool ok = false;
+    *value = match.capturedView().toDouble(&ok);
+    if (!ok || !qIsFinite(*value)) return false;
     pos += match.capturedLength(0);
     skipSeparators();
     return true;
 }
 
+QPainterPath AndroidVectorRenderer::parsePath(const QString &pathData)
+{
+    return Parser(pathData).parse();
+}
+
 QPainterPath AndroidVectorRenderer::Parser::parse()
 {
-    QChar command;
+    skipSeparators();
     while (hasMore()) {
-        if (nextIsCommand()) {
-            command = readCommand();
-        } else if (command.isNull()) {
-            break;
-        }
-
+        const QChar command = readCommand();
         const bool relative = command.isLower();
         const QChar op = command.toUpper();
+        if (previousCommand.isNull() && op != 'M') return {};
+        skipSeparators();
         if (op == 'Z') {
             path.closeSubpath();
             current = subpathStart;
             previousCommand = op;
-            command = QChar();
             continue;
         }
 
+        if (!hasMore() || nextIsCommand()) return {};
         bool firstMove = true;
         while (hasMore() && !nextIsCommand()) {
             qreal x = 0, y = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0, rx = 0, ry = 0, angle = 0, large = 0, sweep = 0;
             if (op == 'M') {
-                if (!readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&x) || !readNumber(&y)) return {};
                 QPointF p(x, y);
                 if (relative) p += current;
                 if (firstMove) {
@@ -94,23 +99,23 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
                 }
                 current = p;
             } else if (op == 'L') {
-                if (!readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&x) || !readNumber(&y)) return {};
                 QPointF p(x, y);
                 if (relative) p += current;
                 path.lineTo(p);
                 current = p;
             } else if (op == 'H') {
-                if (!readNumber(&x)) break;
+                if (!readNumber(&x)) return {};
                 if (relative) x += current.x();
                 current.setX(x);
                 path.lineTo(current);
             } else if (op == 'V') {
-                if (!readNumber(&y)) break;
+                if (!readNumber(&y)) return {};
                 if (relative) y += current.y();
                 current.setY(y);
                 path.lineTo(current);
             } else if (op == 'C') {
-                if (!readNumber(&x1) || !readNumber(&y1) || !readNumber(&x2) || !readNumber(&y2) || !readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&x1) || !readNumber(&y1) || !readNumber(&x2) || !readNumber(&y2) || !readNumber(&x) || !readNumber(&y)) return {};
                 QPointF c1(x1, y1), c2(x2, y2), p(x, y);
                 if (relative) {
                     c1 += current; c2 += current; p += current;
@@ -119,7 +124,7 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
                 lastControl = c2;
                 current = p;
             } else if (op == 'S') {
-                if (!readNumber(&x2) || !readNumber(&y2) || !readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&x2) || !readNumber(&y2) || !readNumber(&x) || !readNumber(&y)) return {};
                 QPointF c1 = (previousCommand == 'C' || previousCommand == 'S') ? current * 2 - lastControl : current;
                 QPointF c2(x2, y2), p(x, y);
                 if (relative) {
@@ -129,7 +134,7 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
                 lastControl = c2;
                 current = p;
             } else if (op == 'Q') {
-                if (!readNumber(&x1) || !readNumber(&y1) || !readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&x1) || !readNumber(&y1) || !readNumber(&x) || !readNumber(&y)) return {};
                 QPointF c(x1, y1), p(x, y);
                 if (relative) {
                     c += current; p += current;
@@ -138,7 +143,7 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
                 lastControl = c;
                 current = p;
             } else if (op == 'T') {
-                if (!readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&x) || !readNumber(&y)) return {};
                 QPointF c = (previousCommand == 'Q' || previousCommand == 'T') ? current * 2 - lastControl : current;
                 QPointF p(x, y);
                 if (relative) p += current;
@@ -146,13 +151,14 @@ QPainterPath AndroidVectorRenderer::Parser::parse()
                 lastControl = c;
                 current = p;
             } else if (op == 'A') {
-                if (!readNumber(&rx) || !readNumber(&ry) || !readNumber(&angle) || !readNumber(&large) || !readNumber(&sweep) || !readNumber(&x) || !readNumber(&y)) break;
+                if (!readNumber(&rx) || !readNumber(&ry) || !readNumber(&angle) || !readNumber(&large) || !readNumber(&sweep) || !readNumber(&x) || !readNumber(&y)) return {};
+                if ((large != 0 && large != 1) || (sweep != 0 && sweep != 1)) return {};
                 QPointF p(x, y);
                 if (relative) p += current;
                 AndroidVectorRenderer::arcTo(this, current, rx, ry, angle, large != 0, sweep != 0, p);
                 current = p;
             } else {
-                break;
+                return {};
             }
             previousCommand = op;
         }
@@ -245,8 +251,7 @@ void AndroidVectorRenderer::renderNode(const Context &context, QPainter *painter
     } else if (node.tagName() == "path") {
         renderPath(context, painter, node);
     } else if (node.tagName() == "clip-path") {
-        Parser parser(stringAttr(node, "pathData"));
-        QPainterPath clip = parser.parse();
+        QPainterPath clip = parsePath(stringAttr(node, "pathData"));
         clip.setFillRule(fillRule(stringAttr(node, "fillType")));
         painter->setClipPath(clip, Qt::IntersectClip);
     }
@@ -353,8 +358,7 @@ static QPainterPath trimPath(const QPainterPath &path, qreal start, qreal end, q
 
 void AndroidVectorRenderer::renderPath(const Context &context, QPainter *painter, const QDomElement &node)
 {
-    Parser parser(stringAttr(node, "pathData"));
-    QPainterPath path = trimPath(parser.parse(), numberAttr(node, "trimPathStart"),
+    QPainterPath path = trimPath(parsePath(stringAttr(node, "pathData")), numberAttr(node, "trimPathStart"),
                                  numberAttr(node, "trimPathEnd", 1), numberAttr(node, "trimPathOffset"));
     if (path.isEmpty()) {
         return;
@@ -552,6 +556,10 @@ void AndroidVectorRenderer::arcTo(Parser *parser, const QPointF &from, qreal rx,
     if (sweep && delta < 0) delta += 2 * M_PI;
 
     const int segments = qCeil(qAbs(delta) / (M_PI / 2.0));
+    if (!segments) {
+        parser->path.lineTo(to);
+        return;
+    }
     const qreal step = delta / segments;
     for (int i = 0; i < segments; ++i) {
         const qreal t1 = start + i * step;

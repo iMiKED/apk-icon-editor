@@ -1,4 +1,4 @@
-QT += widgets xml network
+QT += widgets xml network svg
 TEMPLATE = app
 CONFIG += c++11
 

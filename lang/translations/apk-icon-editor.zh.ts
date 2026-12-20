@@ -1325,6 +1325,46 @@ Download?</source>
       <translation>APK 已被修改。是否丢弃修改？</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>导入蒙版...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>粘贴 Android 路径...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>移除所选蒙版...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>蒙版名称</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>无法加载已保存的蒙版。</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>蒙版无效或为空。请检查 Android 路径。</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>请选择带透明度的 PNG、静态 SVG 或 Android 蒙版。蒙版必须同时包含可见区域和透明区域。</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>无法保存蒙版。</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>移除已保存的蒙版？原始文件将保留。</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>无法移除蒙版。</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>导出预览...</translation>
     </message>

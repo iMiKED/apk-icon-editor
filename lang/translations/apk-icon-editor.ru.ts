@@ -957,6 +957,46 @@ Check your JDK installation and PATH environment variable.</source>
       <translation>Восьмиугольник</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Импортировать маску...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Вставить контур Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Удалить выбранную маску...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Название маски</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Не удалось загрузить сохранённую маску.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Маска пуста или содержит ошибку. Проверьте контур Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Выберите PNG с прозрачностью, статический SVG или маску Android. Маска должна содержать видимые и прозрачные области.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Не удалось сохранить маску.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Удалить сохранённую маску? Исходный файл останется на месте.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Не удалось удалить маску.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Экспорт предпросмотра...</translation>
     </message>

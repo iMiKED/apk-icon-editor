@@ -1325,6 +1325,46 @@ Download?</source>
       <translation>APK değiştirildi. Değişiklikler silinsin mi?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Maske içe aktar...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android yolunu yapıştır...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Seçili maskeyi kaldır...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Maske adı</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Kaydedilen maske yüklenemedi.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Maske geçersiz veya boş. Android yolunu kontrol edin.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Saydamlık içeren bir PNG, statik bir SVG veya Android maskesi kullanın. Maske hem görünür hem de saydam alanlar içermelidir.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Maske kaydedilemedi.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Kaydedilen maske kaldırılsın mı? Özgün dosya silinmeyecek.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Maske kaldırılamadı.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Önizlemeyi dışa aktar...</translation>
     </message>

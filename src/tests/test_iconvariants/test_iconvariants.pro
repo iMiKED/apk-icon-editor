@@ -1,4 +1,4 @@
-QT += widgets xml testlib
+QT += widgets xml svg testlib
 CONFIG += testcase console c++17
 CONFIG -= app_bundle
 TEMPLATE = app
@@ -13,7 +13,7 @@ SOURCES += test_iconvariants.cpp \
     ../../apk/resourcecolors.cpp ../../dialogs/resourcedialog.cpp \
     ../../apk/manifest.cpp ../../apk/manifestmodel.cpp ../../apk/titlesmodel.cpp ../../apk/titlenode.cpp \
     ../../core/globals.cpp ../../dialogs/adaptivereplacementdialog.cpp ../../widgets/decorationdelegate.cpp \
-    ../../widgets/drawarea.cpp
+    ../../widgets/drawarea.cpp ../../widgets/previewmask.cpp
 HEADERS += ../../apk/icon.h ../../apk/iconsmodel.h ../../apk/iconsproxy.h \
     ../../apk/device.h ../../apk/manifestmodel.h ../../apk/titlesmodel.h \
     ../../dialogs/adaptivereplacementdialog.h ../../dialogs/resourcedialog.h ../../widgets/drawarea.h

@@ -2,7 +2,7 @@ Source: apk-icon-editor-reborn
 Section: editors
 Priority: optional
 Maintainer: iMiKED <M-I-B@yandex.ru>
-Build-Depends: debhelper (>= 13), qt6-base-dev, qt6-tools-dev-tools, g++, make, zlib1g-dev
+Build-Depends: debhelper (>= 13), qt6-base-dev, qt6-tools-dev-tools, qt6-svg-dev, g++, make, zlib1g-dev
 Standards-Version: 4.7.0
 Homepage: https://github.com/iMiKED/apk-icon-editor
 Vcs-Git: https://github.com/iMiKED/apk-icon-editor.git

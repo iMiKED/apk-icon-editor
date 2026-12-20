@@ -65,7 +65,8 @@ public:
     void syncPaletteBackground();
 
     /// Clips adaptive icon previews to the specified launcher shape.
-    void setPreviewShape(PreviewShape shape) { previewShape = shape; update(); }
+    void setPreviewShape(PreviewShape shape) { customMask = {}; previewShape = shape; update(); }
+    void setPreviewMask(const QImage &mask) { customMask = mask; previewShape = PreviewShapeNone; update(); }
 
     /// Sets the adaptive icon preview mode.
     void setAdaptivePreviewMode(AdaptivePreviewMode mode) { adaptivePreviewMode = mode; update(); }
@@ -97,6 +98,7 @@ private:
     bool customBackground; ///< Whether the preview background was selected by the user.
     QSize bounds;      ///< Size of the template border.
     PreviewShape previewShape; ///< Optional adaptive icon preview clipping shape.
+    QImage customMask;
     AdaptivePreviewMode adaptivePreviewMode; ///< Normal or themed adaptive icon preview mode.
     MonochromePalette monochromePalette = PaletteAutomatic;
     MonochromeColors customColors;

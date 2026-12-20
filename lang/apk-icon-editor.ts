@@ -954,6 +954,46 @@ Check your JDK installation and PATH environment variable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Import Mask...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste Android Path...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove Selected Mask...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mask name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not load the saved mask.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid or empty mask. Check the Android path.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save the mask.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove the saved mask? The original file will not be deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not remove the mask.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Export Preview...</source>
         <translation type="unfinished"></translation>
     </message>

@@ -6,6 +6,8 @@
 * Preview icons by language, region and script using resources from the APK and compatible splits. Fall back to the language or unqualified resources if an exact match is missing.
 * Choose Auto, LTR or RTL to preview layout-specific resources and export mirrored Android vectors marked autoMirrored without changing the editor language.
 * Show the preview language, layout direction and reasons for excluding other variants in Resource diagnostics.
+* Import custom adaptive icon masks from transparent PNG, SVG, Android config_icon_mask XML or pathData. Paste Android paths and switch between saved masks across sessions.
+* Apply custom masks to the preview and Export Preview only. Save Icon, legacy bitmaps and packed APKs keep their original shape.
 
 
 ## 3.0.5

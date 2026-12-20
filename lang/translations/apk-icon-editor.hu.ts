@@ -1325,6 +1325,46 @@ Frissíted?</translation>
       <translation>Az APK-t módosítottad. Elveted a változásokat?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Maszk importálása...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android-útvonal beillesztése...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Kijelölt maszk eltávolítása...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Maszk neve</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>A mentett maszk nem tölthető be.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Érvénytelen vagy üres maszk. Ellenőrizze az Android-útvonalat.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Használjon átlátszó hátterű PNG-t, statikus SVG-t vagy Android-maszkot. A maszknak látható és átlátszó részeket is tartalmaznia kell.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>A maszk nem menthető.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Eltávolítja a mentett maszkot? Az eredeti fájl megmarad.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>A maszk nem távolítható el.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Előnézet exportálása...</translation>
     </message>

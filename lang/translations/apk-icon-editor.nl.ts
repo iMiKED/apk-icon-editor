@@ -1325,6 +1325,46 @@ Wilt u deze downloaden?</translation>
       <translation>De APK is aangepast. Wilt u de wijzigingen verwerpen?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Masker importeren...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android-pad plakken...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Geselecteerd masker verwijderen...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Maskernaam</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Het opgeslagen masker kan niet worden geladen.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Ongeldig of leeg masker. Controleer het Android-pad.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Gebruik een PNG met transparantie, een statische SVG of een Android-masker. Het masker moet zowel zichtbare als transparante delen bevatten.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Het masker kan niet worden opgeslagen.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Opgeslagen masker verwijderen? Het oorspronkelijke bestand blijft behouden.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Het masker kan niet worden verwijderd.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Voorbeeld exporteren...</translation>
     </message>

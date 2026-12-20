@@ -1325,6 +1325,46 @@ Herunterladen?</translation>
       <translation>APK wurde verändert. Änderungen verwerfen?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Maske importieren...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android-Pfad einfügen...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Ausgewählte Maske entfernen...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Name der Maske</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Die gespeicherte Maske konnte nicht geladen werden.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Ungültige oder leere Maske. Prüfen Sie den Android-Pfad.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Verwenden Sie eine PNG-Datei mit Transparenz, eine statische SVG-Datei oder eine Android-Maske. Die Maske muss sichtbare und transparente Bereiche enthalten.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Die Maske konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Gespeicherte Maske entfernen? Die Originaldatei bleibt erhalten.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Die Maske konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Vorschau exportieren...</translation>
     </message>
