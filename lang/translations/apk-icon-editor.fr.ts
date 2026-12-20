@@ -737,6 +737,26 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Par défaut</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Sens de lecture</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>De gauche à droite</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>De droite à gauche</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Diagnostic des ressources...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Télécharger ?</translation>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Autre langue ou région</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Variante linguistique plus proche privilégiée</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Autre sens de lecture</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Fichier adapté au sens de lecture privilégié</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Sélectionné</translation>

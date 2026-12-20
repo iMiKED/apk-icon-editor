@@ -737,6 +737,26 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Alapértelmezett</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Elrendezés iránya</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Balról jobbra</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Jobbról balra</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Erőforrás-diagnosztika...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Frissíted?</translation>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Más nyelv vagy régió</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Pontosabban illeszkedő nyelvi változat kiválasztva</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Más elrendezési irány</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>A kiválasztott iránynak megfelelő fájl előnyben</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Kiválasztva</translation>

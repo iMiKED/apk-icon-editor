@@ -737,6 +737,26 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>По умолчанию</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Направление</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Слева направо</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Справа налево</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Авто</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Диагностика ресурсов...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Download?</source>
 </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Другой язык или регион</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Выбран более подходящий языковой вариант</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Другое направление</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Выбран файл для заданного направления</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Выбрано</translation>

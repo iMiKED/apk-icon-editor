@@ -737,6 +737,26 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Προεπιλογή</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Κατεύθυνση διάταξης</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Από αριστερά προς τα δεξιά</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Από δεξιά προς τα αριστερά</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Αυτόματα</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Διαγνωστικά πόρων...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Download?</source>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Άλλη γλώσσα ή περιοχή</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Προτιμήθηκε πιο κατάλληλη γλωσσική παραλλαγή</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Άλλη κατεύθυνση διάταξης</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Προτιμήθηκε αρχείο για την επιλεγμένη κατεύθυνση</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Επιλέχθηκε</translation>

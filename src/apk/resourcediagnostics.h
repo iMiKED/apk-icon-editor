@@ -10,7 +10,8 @@ struct ResourceDiagnostics
 {
     enum Reason {
         Selected, Alternative, Separate, OtherFormat, OtherMode, NewerApi,
-        NeedsApi26, PreferMode, Inherited, Resolved, Unresolved, Cycle, NoMatch
+        NeedsApi26, PreferMode, OtherLocale, PreferLocale, OtherDirection, PreferDirection,
+        Inherited, Resolved, Unresolved, Cycle, NoMatch
     };
     struct Entry {
         Reason reason;

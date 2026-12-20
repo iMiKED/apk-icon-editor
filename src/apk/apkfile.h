@@ -41,6 +41,7 @@ namespace Apk {
         QString getFilePath() const;
         QString getContentsPath() const;
         const QStringList &splitPaths() const { return splits; }
+        const QStringList &resourceLocales() const { return locales; }
         QIcon getThumbnail() const;
 
         bool getApksigner() const;
@@ -79,6 +80,7 @@ namespace Apk {
         QString filePath;     ///< APK filename.
         QString contentsPath; ///< Path to APK contents directory.
         QStringList splits;
+        QStringList locales;
         QSet<QString> appliedDrawableRefs;
         Prepared pending;
 

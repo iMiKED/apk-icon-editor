@@ -220,6 +220,7 @@ private:
     void finishResourcePreview(Apk::File::Prepared data = {});
     void resetResourcePreview();
     void updateResourceControls();
+    ResourceConfiguration selectedResourceConfiguration() const;
     void updateIconActions(Icon *icon);
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);
@@ -283,6 +284,9 @@ private:
     QComboBox *devices;
     QComboBox *resourceApi;
     QComboBox *resourceMode;
+    QLabel *resourceLanguage;
+    QComboBox *resourceLocale;
+    QComboBox *resourceDirection;
     QToolButton *resourceReset;
     QLabel *resourceStatus;
     ResourceConfiguration resourceConfiguration;

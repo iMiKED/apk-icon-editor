@@ -12,6 +12,7 @@
 #include <QContextMenuEvent>
 #include <QIcon>
 #include <QLabel>
+#include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
@@ -806,17 +807,17 @@ protected:
     }
 };
 
-class ResourceApiComboBox : public IconSizePresetComboBox
+class ResourceComboBox : public IconSizePresetComboBox
 {
 public:
-    explicit ResourceApiComboBox(QWidget *parent) : IconSizePresetComboBox(parent)
+    explicit ResourceComboBox(QWidget *parent) : IconSizePresetComboBox(parent)
     {
         setSizeAdjustPolicy(AdjustToContents);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         connect(this, &QComboBox::currentTextChanged, this, &QWidget::setToolTip);
     }
 
-    // Only the popup needs room for the longest codename in android-api.ini.
+    // Keep parenthesized Android codenames and native language names in the popup.
     QSize minimumSizeHint() const override
     {
         QSize size = IconSizePresetComboBox::minimumSizeHint();
@@ -1521,7 +1522,7 @@ void MainWindow::init_gui()
 
     auto *layoutResources = new QHBoxLayout;
     auto *apiLabel = new QLabel("Android API:", tabIcons);
-    resourceApi = new ResourceApiComboBox(tabIcons);
+    resourceApi = new ResourceComboBox(tabIcons);
     resourceApi->setObjectName("resourceApi");
     resourceApi->addItem(QString(), 0);
     const auto levels = ResourceConfiguration::apiLevels(Path::Data::shared() + "android-api.ini");
@@ -1535,9 +1536,25 @@ void MainWindow::init_gui()
     resourceMode->setObjectName("resourceMode");
     resourceMode->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     resourceMode->addItems({QString(), QString()});
+
+    auto *layoutLocale = new QHBoxLayout;
+    resourceLanguage = new QLabel(tabIcons);
+    resourceLocale = new ResourceComboBox(tabIcons);
+    resourceLocale->setObjectName("resourceLocale");
+    resourceLocale->addItem(QString(), QString());
+    resourceLanguage->setBuddy(resourceLocale);
+    resourceDirection = new IconSizePresetComboBox(tabIcons);
+    resourceDirection->setObjectName("resourceDirection");
+    resourceDirection->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    resourceDirection->addItem(QString(), int(Qt::LayoutDirectionAuto));
+    resourceDirection->addItem("LTR", int(Qt::LeftToRight));
+    resourceDirection->addItem("RTL", int(Qt::RightToLeft));
+    layoutLocale->addWidget(resourceLanguage);
+    layoutLocale->addWidget(resourceLocale, 1);
+    layoutLocale->addWidget(resourceDirection);
 #ifdef Q_OS_WIN
     // Fusion's menu delegate draws a check mark over text-only combo box items.
-    for (auto *combo : {resourceApi, resourceMode})
+    for (auto *combo : {resourceApi, resourceMode, resourceLocale, resourceDirection})
         combo->setItemDelegate(new QStyledItemDelegate(combo));
 #endif
     resourceReset = new QToolButton(tabIcons);
@@ -1676,6 +1693,7 @@ void MainWindow::init_gui()
 
     layoutIcons->addLayout(layoutDevices);
     layoutIcons->addLayout(layoutResources);
+    layoutIcons->addLayout(layoutLocale);
     layoutIcons->addWidget(resourceStatus);
     layoutIcons->addWidget(liveControls);
     layoutIcons->addWidget(iconsStack);
@@ -1811,8 +1829,10 @@ void MainWindow::init_slots()
     connect(actResourceDiagnostics, &QAction::triggered, this, [this]() {
         if (!apk || loadingPreview || loadingDisabled) return;
         const auto &model = resourcePreview ? *resourcePreview : apk->iconsModel;
-        const auto mode = resourcePreview ? " / " + resourceMode->currentText() : QString();
-        ResourceDialog dialog(drawArea->getIcon(), model.resourceIssues(), resourceApi->currentText() + mode, this);
+        QStringList config{resourceApi->currentText()};
+        if (resourcePreview)
+            config << resourceMode->currentText() << resourceLocale->currentText() << resourceDirection->currentText();
+        ResourceDialog dialog(drawArea->getIcon(), model.resourceIssues(), config.join(" / "), this);
         dialog.exec();
     });
     connect(actIconRemove, SIGNAL(triggered()), this, SLOT(removeIcon()));
@@ -1823,8 +1843,8 @@ void MainWindow::init_slots()
     connect(actIconClone, SIGNAL(triggered()), this, SLOT(cloneIcons()));
     connect(actIconBackground, SIGNAL(triggered()), this, SLOT(setPreviewColor()));
     connect(actViewActivities, &QAction::toggled, iconsProxy, &IconsProxy::setShowActivities);
-    connect(resourceApi, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
-    connect(resourceMode, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
+    for (auto *combo : {resourceApi, resourceMode, resourceLocale, resourceDirection})
+        connect(combo, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
     connect(resourceReset, &QToolButton::clicked, this, &MainWindow::resetResourcePreview);
     connect(actViewDisabledLaunchers, &QAction::toggled, this, [this](bool show) {
         const QPersistentModelIndex current = iconsProxy->mapToSource(listIcons->currentIndex());
@@ -2061,6 +2081,12 @@ void MainWindow::setLanguage(QString lang)
     resourceApi->setItemText(0, tr("All resources"));
     resourceMode->setItemText(0, tr("Day"));
     resourceMode->setItemText(1, tr("Night"));
+    resourceLanguage->setText(tr("Language") + ":");
+    resourceLocale->setItemText(0, tr("Default"));
+    resourceDirection->setToolTip(tr("Layout direction"));
+    resourceDirection->setAccessibleName(resourceDirection->toolTip());
+    resourceDirection->setItemData(1, tr("Left to right"), Qt::ToolTipRole);
+    resourceDirection->setItemData(2, tr("Right to left"), Qt::ToolTipRole);
     resourceReset->setToolTip(tr("Return to editing"));
     resourceReset->setAccessibleName(resourceReset->toolTip());
     updateResourceControls();
@@ -2414,6 +2440,8 @@ void MainWindow::setIconsLoading(bool loading)
     devices->setEnabled(!loading);
     resourceApi->setEnabled(!loading);
     resourceMode->setEnabled(!loading && resourcePreview);
+    resourceLocale->setEnabled(!loading && resourceLocale->count() > 1);
+    resourceDirection->setEnabled(!loading);
     resourceReset->setEnabled(!loading && resourcePreview);
     actViewDisabledLaunchers->setEnabled(!loading && !resourcePreview);
     const bool editable = apk && !loading && !resourcePreview;
@@ -2431,27 +2459,44 @@ void MainWindow::updateResourceControls()
     if (!loadingPreview) {
         resourceApi->setCurrentIndex(resourceApi->findData(resourceConfiguration.api));
         resourceMode->setCurrentIndex(resourceConfiguration.night ? 1 : 0);
+        resourceLocale->setCurrentIndex(resourceLocale->findData(resourceConfiguration.locale));
+        resourceDirection->setCurrentIndex(resourceDirection->findData(int(resourceConfiguration.direction)));
     }
+    auto automatic = selectedResourceConfiguration();
+    automatic.direction = Qt::LayoutDirectionAuto;
+    const bool rtl = automatic.effectiveDirection(QGuiApplication::layoutDirection()) == Qt::RightToLeft;
+    resourceDirection->setItemText(0, tr("Auto") + (rtl ? " (RTL)" : " (LTR)"));
+    resourceLanguage->setVisible(bool(resourcePreview));
+    resourceLocale->setVisible(bool(resourcePreview));
+    resourceDirection->setVisible(bool(resourcePreview));
     resourceStatus->setVisible(bool(resourcePreview));
     resourceStatus->setText(resourcePreview && !iconsProxy->rowCount()
                             ? tr("No icons match this configuration.") : tr("Resource preview (read-only)"));
 }
 
+ResourceConfiguration MainWindow::selectedResourceConfiguration() const
+{
+    return {resourceApi->currentData().toInt(), resourceMode->currentIndex() == 1,
+            resourceLocale->currentData().toString(), Qt::LayoutDirection(resourceDirection->currentData().toInt())};
+}
+
 void MainWindow::requestResourcePreview()
 {
     if (!apk || loadingPreview || loadingDisabled) return;
-    const int api = resourceApi->currentData().toInt();
-    if (!api) {
+    const auto config = selectedResourceConfiguration();
+    if (!config.isPreview()) {
         resetResourcePreview();
         return;
     }
-    const bool night = resourceMode->currentIndex() == 1;
-    if (api == resourceConfiguration.api && night == resourceConfiguration.night) return;
-    qDebug() << "Previewing APK resources: API" << api << (night ? "night" : "notnight");
+    if (config.api == resourceConfiguration.api && config.night == resourceConfiguration.night
+            && config.locale == resourceConfiguration.locale && config.direction == resourceConfiguration.direction) return;
+    qDebug() << "Previewing APK resources: API" << config.api << (config.night ? "night" : "notnight")
+             << (config.locale.isEmpty() ? QStringLiteral("default") : config.locale)
+             << (config.effectiveDirection(QGuiApplication::layoutDirection()) == Qt::RightToLeft ? "RTL" : "LTR");
     loadingPreview = true;
     iconActions->setEnabled(false);
     setIconsLoading(true);
-    apkManager->preview({api, night}, actViewDisabledLaunchers->isChecked());
+    apkManager->preview(config, actViewDisabledLaunchers->isChecked());
 }
 
 void MainWindow::cancelResourcePreview()
@@ -2471,7 +2516,7 @@ void MainWindow::finishResourcePreview(Apk::File::Prepared data)
         if (!resourcePreview) editorSelection = current;
         const auto *selected = static_cast<Icon *>(current.internalPointer());
         auto next = Apk::File::previewIcons(data);
-        resourceConfiguration = {resourceApi->currentData().toInt(), resourceMode->currentIndex() == 1};
+        resourceConfiguration = selectedResourceConfiguration();
         // Keep the old source alive until the tree and drawing area have detached.
         setCurrentIcon(QModelIndex());
         resourcePreview.swap(next);
@@ -2566,6 +2611,12 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 {
     this->apk = apk;
     setActiveApk(apk->getFilePath());
+    for (const auto &tag : apk->resourceLocales()) {
+        const QLocale locale(tag);
+        // Qt calls the default English locale "American English", even for bare en.
+        const auto name = tag == "en" ? QLocale::languageToString(locale.language()) : locale.nativeLanguageName();
+        resourceLocale->addItem(name.isEmpty() ? tag : tag + " (" + name + ")", tag);
+    }
 
     // Set models:
 
@@ -2991,6 +3042,7 @@ void MainWindow::apk_close()
     resourcePreview.reset();
     editorSelection = QModelIndex();
     resourceConfiguration = {};
+    while (resourceLocale->count() > 1) resourceLocale->removeItem(resourceLocale->count() - 1);
     updateResourceControls();
     tableManifest->setModel(NULL);
     tableTitles->setModel(NULL);

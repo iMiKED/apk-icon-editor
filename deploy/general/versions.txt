@@ -1,6 +1,12 @@
 # Version History
 
 
+## 3.0.6
+* Preview icons by language, region and script using resources from the APK and compatible splits. Fall back to the language or unqualified resources if an exact match is missing.
+* Choose Auto, LTR or RTL to preview layout-specific resources and export mirrored Android vectors marked autoMirrored without changing the editor language.
+* Show the preview language, layout direction and reasons for excluding other variants in Resource diagnostics.
+
+
 ## 3.0.5
 * Select icon resources by Android density, including tvdpi (213 dpi), anydpi and nodpi. Show tvdpi between mdpi and hdpi.
 * Resolve XML icons and their layers separately for each preview size. Export the selected artwork and replace or revert all sizes together without merging different XML designs.

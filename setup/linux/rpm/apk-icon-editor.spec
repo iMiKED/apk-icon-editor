@@ -1,9 +1,9 @@
-%global app_version 3.0.5
+%global app_version 3.0.6
 %global _missing_build_ids_terminate_build 0
 %global debug_package %{nil}
 
 Name:           apk-icon-editor-reborn
-Version:        3.0.5
+Version:        3.0.6
 Release:        1%{?dist}
 Summary:        Simple APK resource editor
 
@@ -45,6 +45,9 @@ qmake6 PREFIX=%{_prefix} "DEFINES+=CI"
 %{_datadir}/icons/hicolor/*/mimetypes/application-vnd.android.package-archive.png
 
 %changelog
+* Sun Dec 20 2026 iMiKED <M-I-B@yandex.ru> - 3.0.6-1
+- Preview icon resources by language, region and layout direction.
+
 * Sat Dec 19 2026 iMiKED <M-I-B@yandex.ru> - 3.0.5-1
 - Select launcher XML and layer resources for each preview density.
 

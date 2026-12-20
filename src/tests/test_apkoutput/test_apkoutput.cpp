@@ -177,8 +177,12 @@ private slots:
         QVERIFY(icon.save(base.filePath("res/drawable-mdpi/main.png")));
         icon.fill(Qt::blue);
         QVERIFY(icon.save(split.filePath("res/drawable-night-mdpi-v31/main.png")));
+        QVERIFY(QDir().mkpath(split.filePath("res/drawable-ar-ldrtl-mdpi")));
+        icon.fill(Qt::yellow);
+        QVERIFY(icon.save(split.filePath("res/drawable-ar-ldrtl-mdpi/main.png")));
 
         Apk::File file(base.path(), {split.path()});
+        QCOMPARE(file.resourceLocales(), QStringList{"ar"});
         auto *editor = file.iconsModel.first();
         QVERIFY(editor);
         Apk::Unpacker unpacker;
@@ -197,6 +201,11 @@ private slots:
         QCOMPARE(preview->first()->thread(), qApp->thread());
         QVERIFY(preview->first()->isReadOnly());
         QCOMPARE(preview->first()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::blue));
+        unpacker.preview(&file, {31, true, "ar"}, false);
+        QTRY_COMPARE(completed, 2);
+        QCOMPARE(preview->rowCount(), 1);
+        QVERIFY(preview->first()->isReadOnly());
+        QCOMPARE(preview->first()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::yellow));
         QCOMPARE(editor, file.iconsModel.first());
         QCOMPARE(editor->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::red));
         QVERIFY(!editor->isReadOnly());

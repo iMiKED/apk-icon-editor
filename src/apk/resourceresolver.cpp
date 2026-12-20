@@ -5,6 +5,7 @@
 #include <QDomDocument>
 #include <QFile>
 #include <QImageReader>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QScopedValueRollback>
 #include <QSettings>
@@ -33,6 +34,46 @@ QMap<int, QString> ResourceConfiguration::apiLevels(const QString &path)
     qWarning().noquote() << "No Android API levels in" << QDir::toNativeSeparators(path)
                          << "- using bundled defaults.";
     return readLevels(":/android-api.ini");
+}
+
+Qt::LayoutDirection ResourceConfiguration::effectiveDirection(Qt::LayoutDirection fallback) const
+{
+    if (!isPreview()) return fallback;
+    if (direction != Qt::LayoutDirectionAuto) return direction;
+    if (locale.isEmpty()) return fallback;
+    return QLocale(locale).textDirection();
+}
+
+// Keep the APK's explicit locale ahead of less specific alternatives. Only infer
+// a script, never a country: selecting en must not select en-US or en-GB.
+static QHash<QString, int> previewLocales(const QString &tag)
+{
+    QHash<QString, int> ranks;
+    const auto add = [&](const QString &key) {
+        if (!ranks.contains(key)) ranks.insert(key, int(ranks.size()));
+    };
+    if (!tag.isEmpty()) {
+        add(tag);
+        const auto parts = tag.split('-');
+        const auto language = parts.first();
+        const bool hasScript = parts.value(1).size() == 4 && parts.value(1).at(0).isLetter();
+        const auto region = parts.value(hasScript ? 2 : 1);
+        const QLocale locale(tag);
+        QString script;
+        if (hasScript) script = parts.at(1);
+        else if (locale.language() != QLocale::C) script = QLocale::scriptToCode(locale.script());
+        if (region.size() == 2 || region.size() == 3) {
+            if (!script.isEmpty()) add(language + "-" + script + "-" + region);
+            const auto regional = language + "-" + region;
+            // A regional default (e.g. zh-TW) can imply a different script.
+            if (!hasScript || QLocale::scriptToCode(QLocale(regional).script()) == script)
+                add(regional);
+        }
+        if (!script.isEmpty()) add(language + "-" + script);
+        add(language);
+    }
+    add(QString());
+    return ranks;
 }
 
 static QString keyForRef(const ResourceRef &ref)
@@ -84,8 +125,9 @@ void ResourceResolver::unresolved(const QString &reference, const QString &detai
 
 ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths,
                                    const QString &labelKey, Qt::LayoutDirection direction, ResourceConfiguration configuration)
-    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))), direction(direction),
-      configuration(configuration)
+    : contentsPath(QDir::cleanPath(QDir::fromNativeSeparators(contentsPath))),
+      direction(configuration.effectiveDirection(direction)), configuration(configuration),
+      localeRanks(previewLocales(configuration.locale))
 {
     contentsPaths << this->contentsPath;
     foreach (const QString &path, extraContentsPaths) {
@@ -352,6 +394,13 @@ Qt::LayoutDirection ResourceResolver::layoutDirection() const
     return direction == Qt::LayoutDirectionAuto ? QGuiApplication::layoutDirection() : direction;
 }
 
+QStringList ResourceResolver::availableLocales() const
+{
+    auto result = locales.values();
+    result.sort();
+    return result;
+}
+
 QDomElement ResourceResolver::xmlRoot(const QString &path) const
 {
     if (path.isEmpty()) return {};
@@ -382,6 +431,8 @@ void ResourceResolver::indexResources(const QString &labelKey)
             if (QThread::currentThread()->isInterruptionRequested()) return;
             const QString dir = dirs.next();
             const QString type = dirs.fileName().section('-', 0, 0);
+            const auto tag = ResourceArsc::localeTag(dirs.fileName().split('-').mid(1));
+            if (!tag.isEmpty()) locales.insert(tag);
             QDirIterator files(dir, QDir::Files);
             while (files.hasNext()) {
                 if (QThread::currentThread()->isInterruptionRequested()) return;
@@ -408,18 +459,18 @@ void ResourceResolver::parseValuesFile(const QString &filePath, const QString &l
     QXmlStreamReader xml(&file);
     if (!xml.readNextStartElement() || xml.name() != QLatin1String("resources")) return;
     const QStringList qualifiers = QFileInfo(filePath).dir().dirName().split('-').mid(1);
-    const bool eligible = compatible(qualifiers);
+    const auto excluded = exclusion(qualifiers);
     while (xml.readNextStartElement()) {
         if (QThread::currentThread()->isInterruptionRequested()) return;
         const auto tag = xml.name();
         const bool item = tag == QLatin1String("item");
         const auto attributes = xml.attributes();
         const auto type = item ? attributes.value("type") : tag;
-        if (!eligible) {
+        if (excluded) {
             // Remember only where the excluded resource lives, not the contents of its style or value.
             if (type == QLatin1String("style") || type == QLatin1String("color")
                     || type == QLatin1String("drawable") || type == QLatin1String("mipmap"))
-                excludeValue(type.toString() + "/" + attributes.value("name").toString(), filePath, qualifiers);
+                excludeValue(type.toString() + "/" + attributes.value("name").toString(), filePath, qualifiers, *excluded);
             xml.skipCurrentElement();
             continue;
         }
@@ -473,12 +524,13 @@ void ResourceResolver::loadResourceTableAliases()
         const QString tablePath = QDir::cleanPath(root + "/resources.arsc");
         if (QThread::currentThread()->isInterruptionRequested()) return;
         const ResourceArsc::Table table = ResourceArsc::readTable(tablePath);
+        locales.unite(table.locales);
         foreach (const ResourceArsc::Alias &tableAlias, table.aliases) {
             AliasCandidate alias;
             alias.value = tableAlias.value;
             alias.qualifiers = tableAlias.qualifiers;
-            if (!compatible(alias.qualifiers)) {
-                excludeValue(tableAlias.key, tablePath, alias.qualifiers);
+            if (const auto reason = exclusion(alias.qualifiers)) {
+                excludeValue(tableAlias.key, tablePath, alias.qualifiers, *reason);
                 continue;
             }
             alias.filePath = tablePath;
@@ -488,8 +540,8 @@ void ResourceResolver::loadResourceTableAliases()
             ColorCandidate color;
             color.color = tableColor.color;
             color.qualifiers = tableColor.qualifiers;
-            if (!compatible(color.qualifiers)) {
-                excludeValue(tableColor.key, tablePath, color.qualifiers);
+            if (const auto reason = exclusion(color.qualifiers)) {
+                excludeValue(tableColor.key, tablePath, color.qualifiers, *reason);
                 continue;
             }
             color.filePath = tablePath;
@@ -543,10 +595,9 @@ static int requiredApi(const QStringList &qualifiers)
     return 0;
 }
 
-void ResourceResolver::excludeValue(const QString &key, const QString &path, const QStringList &qualifiers)
+void ResourceResolver::excludeValue(const QString &key, const QString &path, const QStringList &qualifiers,
+                                    ResourceDiagnostics::Reason reason)
 {
-    const auto reason = requiredApi(qualifiers) > configuration.api ? ResourceDiagnostics::NewerApi
-                                                                   : ResourceDiagnostics::OtherMode;
     excludedValues[key].append({reason, sourcePath(path, qualifiers)});
 }
 
@@ -580,10 +631,8 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
     if (configuration.isPreview()) {
         ResourceDiagnostics excluded;
         result.removeIf([&](const Candidate &file) {
-            if (!compatible(file.qualifiers)) {
-                excluded.add(requiredApi(file.qualifiers) > configuration.api ? ResourceDiagnostics::NewerApi
-                                                                              : ResourceDiagnostics::OtherMode,
-                             ref.original(), sourcePath(file.filePath, file.qualifiers));
+            if (const auto reason = exclusion(file.qualifiers)) {
+                excluded.add(*reason, ref.original(), sourcePath(file.filePath, file.qualifiers));
                 return true;
             }
             // Some high-minSdk APKs omit the v26 qualifier entirely.
@@ -591,17 +640,22 @@ QList<ResourceResolver::Candidate> ResourceResolver::fileCandidates(const Resour
             excluded.add(ResourceDiagnostics::NeedsApi26, ref.original(), sourcePath(file.filePath));
             return true;
         });
-        // Select the mode before separating XML from bitmaps. Otherwise a generic
-        // XML can hide a night-only PNG (or a generic PNG can leak into Day).
-        const auto mode = configuration.night ? QStringLiteral("night") : QStringLiteral("notnight");
-        const auto explicitMode = [&](const Candidate &file) { return file.qualifiers.contains(mode); };
-        if (std::any_of(result.cbegin(), result.cend(), explicitMode)) {
+        // Choose the configuration before splitting XML and bitmap branches.
+        // A qualified PNG can supersede an otherwise valid default XML.
+        const auto prefer = [&](auto rank, ResourceDiagnostics::Reason reason) {
+            if (result.size() < 2) return;
+            int best = rank(result.constFirst().qualifiers);
+            for (const auto &file : std::as_const(result))
+                best = qMin(best, rank(file.qualifiers));
             result.removeIf([&](const Candidate &file) {
-                if (explicitMode(file)) return false;
-                excluded.add(ResourceDiagnostics::PreferMode, ref.original(), sourcePath(file.filePath));
+                if (rank(file.qualifiers) == best) return false;
+                excluded.add(reason, ref.original(), sourcePath(file.filePath, file.qualifiers));
                 return true;
             });
-        }
+        };
+        prefer([this](const auto &q) { return localeRank(q); }, ResourceDiagnostics::PreferLocale);
+        prefer([this](const auto &q) { return directionRank(q); }, ResourceDiagnostics::PreferDirection);
+        prefer([this](const auto &q) { return modeRank(q); }, ResourceDiagnostics::PreferMode);
         if (!excluded.entries.isEmpty()) {
             excludedFiles.insert(key, excluded);
             if (tracing) diagnostics.append(excluded);
@@ -619,20 +673,40 @@ int ResourceResolver::score(const Candidate &candidate, Icon::Type preferredType
     return density + (candidate.isXml && !candidate.qualifiers.contains("v26") ? 1 : 0);
 }
 
-bool ResourceResolver::compatible(const QStringList &qualifiers) const
+int ResourceResolver::localeRank(const QStringList &qualifiers) const
 {
-    return !configuration.isPreview() || (requiredApi(qualifiers) <= configuration.api
-            && !qualifiers.contains(configuration.night ? "notnight" : "night"));
+    return localeRanks.value(ResourceArsc::localeTag(qualifiers), -1);
+}
+
+int ResourceResolver::directionRank(const QStringList &qualifiers) const
+{
+    return qualifiers.contains("ldrtl") || qualifiers.contains("ldltr") ? 0 : 1;
+}
+
+int ResourceResolver::modeRank(const QStringList &qualifiers) const
+{
+    return qualifiers.contains(configuration.night ? "night" : "notnight") ? 0 : 1;
+}
+
+std::optional<ResourceDiagnostics::Reason> ResourceResolver::exclusion(const QStringList &qualifiers) const
+{
+    if (!configuration.isPreview()) return {};
+    if (requiredApi(qualifiers) > configuration.api) return ResourceDiagnostics::NewerApi;
+    if (localeRank(qualifiers) < 0) return ResourceDiagnostics::OtherLocale;
+    if (qualifiers.contains(layoutDirection() == Qt::RightToLeft ? "ldltr" : "ldrtl"))
+        return ResourceDiagnostics::OtherDirection;
+    if (qualifiers.contains(configuration.night ? "notnight" : "night")) return ResourceDiagnostics::OtherMode;
+    return {};
 }
 
 int ResourceResolver::valueScore(const QStringList &qualifiers, Icon::Type preferredType) const
 {
     const int penalty = qualifierPenalty(qualifiers);
-    // Lower wins. Mode precedes density, then the newest compatible API breaks ties.
+    // Keep aliases, colors and styles in the same order as file candidates.
     const auto rank = [&](int density) {
         if (!configuration.isPreview()) return penalty + density;
-        const int mode = qualifiers.contains(configuration.night ? "night" : "notnight") ? 0 : 400;
-        return (penalty + mode + density) * (configuration.api + 1)
+        const int configRank = (localeRank(qualifiers) * 2 + directionRank(qualifiers)) * 2 + modeRank(qualifiers);
+        return (penalty + configRank * 400 + density) * (configuration.api + 1)
                 + configuration.api - requiredApi(qualifiers);
     };
     if (qualifiers.contains("anydpi")) return rank(0);
@@ -655,8 +729,8 @@ int ResourceResolver::qualifierPenalty(const QStringList &qualifiers) const
         if (!configuration.isPreview() && qualifier == "night") {
             penalty += 1000;
         } else if (qualifier.startsWith("mcc") || qualifier.startsWith("mnc")) {
-            penalty += 600;
-        } else if (qualifier.length() == 2 || qualifier.startsWith("b+")) {
+            penalty += configuration.isPreview() ? 10000 : 600;
+        } else if (!configuration.isPreview() && (qualifier.length() == 2 || qualifier.startsWith("b+"))) {
             penalty += 500;
         } else if (!configuration.isPreview() && qualifier.startsWith('v')) {
             bool ok = false;

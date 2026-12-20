@@ -452,6 +452,112 @@ private slots:
         QCOMPARE(ResourceConfiguration::apiLevels(invalid), defaults);
     }
 
+    void resourceLocales()
+    {
+        using D = ResourceDiagnostics;
+        QCOMPARE(ResourceArsc::localeTag({"mcc310", "en", "rUS", "v26"}), "en-US");
+        QCOMPARE(ResourceArsc::localeTag({"b+es+419"}), "es-419");
+        QCOMPARE(ResourceArsc::localeTag({"b+fil+PH"}), "fil-PH");
+        QCOMPARE(ResourceArsc::localeTag({"iw"}), "he");
+        QVERIFY(ResourceArsc::localeTag({"tv", "tvdpi", "ldrtl"}).isEmpty());
+        QTemporaryDir root, split;
+        QVERIFY(root.isValid() && split.isValid());
+        for (const auto &folder : {"drawable", "drawable-en", "drawable-en-rGB", "drawable-ru",
+                                   "drawable-b+zh+Hans", "drawable-b+zh+Hant", "drawable-en-rUS-v36"}) {
+            write(root.filePath(QString("res/%1/badge.xml").arg(folder)), "<vector/>");
+        }
+        write(split.filePath("res/drawable-en-rUS/badge.xml"), "<vector/>");
+        write(split.filePath("res/values-ar/strings.xml"), "<resources/>");
+        const auto badge = ResourceRef("@drawable/badge");
+        const auto resolver = [&](const QString &locale) {
+            return ResourceResolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, false, locale});
+        };
+        const auto us = resolver("en-US");
+        QCOMPARE(us.availableLocales(), QStringList({"ar", "en", "en-GB", "en-US", "ru", "zh-Hans", "zh-Hant"}));
+        us.beginDiagnostics();
+        QCOMPARE(us.resolveXml(badge).filePath, split.filePath("res/drawable-en-rUS/badge.xml"));
+        const auto trace = us.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::OtherLocale, "@drawable/badge", "drawable-en-rGB/"), 1);
+        QCOMPARE(decisions(trace, D::PreferLocale, "@drawable/badge", "drawable-en/"), 1);
+        QCOMPARE(decisions(trace, D::NewerApi, "@drawable/badge", "drawable-en-rUS-v36/"), 1);
+        QCOMPARE(resolver("en-AU").resolveXml(badge).filePath, root.filePath("res/drawable-en/badge.xml"));
+        QCOMPARE(resolver("zh-Hans").resolveXml(badge).filePath, root.filePath("res/drawable-b+zh+Hans/badge.xml"));
+        QCOMPARE(resolver("zh-TW").resolveXml(badge).filePath, root.filePath("res/drawable-b+zh+Hant/badge.xml"));
+        for (const auto &tag : {"", "ar", "fr-CA"})
+            QCOMPARE(resolver(tag).resolveXml(badge).filePath, root.filePath("res/drawable/badge.xml"));
+        write(root.filePath("res/drawable-zh-rTW/badge.xml"), "<vector/>");
+        QCOMPARE(resolver("zh-Hans-TW").resolveXml(badge).filePath, root.filePath("res/drawable-b+zh+Hans/badge.xml"));
+    }
+
+    void localizedThemeAndAlias()
+    {
+        QTemporaryDir root, split;
+        write(root.filePath("res/values/styles.xml"),
+              "<resources><style name='App.Base' parent='Palette'/><style name='Palette'>"
+              "<item name='brand'>#ff0000</item></style><color name='accent'>#00ff00</color></resources>");
+        write(split.filePath("res/values-en/styles.xml"),
+              "<resources><style name='Palette'><item name='brand'>@color/accent</item></style></resources>");
+        write(split.filePath("res/values-en-rGB/alias.xml"),
+              "<resources><color name='accent'>@color/blue</color><color name='blue'>#0000ff</color></resources>");
+        const auto brand = [&](const QString &tag) {
+            ResourceResolver resolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, false, tag});
+            resolver.setTheme("@style/App.Base");
+            return resolver.resolveColor(ResourceRef("?attr/brand")).color;
+        };
+        QCOMPARE(brand("en-GB"), QColor(Qt::blue));
+        QCOMPARE(brand("en-US"), QColor(Qt::green));
+        QCOMPARE(brand("ru"), QColor(Qt::red));
+    }
+
+    void resourceDirection()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const auto &folder : {"drawable", "drawable-night", "drawable-ldrtl", "drawable-ldltr"})
+            write(dir.filePath(QString("res/%1/mark.xml").arg(folder)), "<vector/>");
+        write(dir.filePath("res/values-night/colors.xml"), "<resources><color name='ink'>#000000</color></resources>");
+        write(dir.filePath("res/values-ldrtl/colors.xml"), "<resources><color name='ink'>#0000ff</color></resources>");
+        write(dir.filePath("res/values-ar/colors.xml"), "<resources><color name='ink'>#ff0000</color></resources>");
+        const ResourceResolver rtl(dir.path(), {}, {}, Qt::LeftToRight, {34, true, "ar"});
+        const ResourceResolver ltr(dir.path(), {}, {}, Qt::RightToLeft, {34, true, "ar", Qt::LeftToRight});
+        const ResourceResolver fallback(dir.path(), {}, {}, Qt::RightToLeft, {34, true});
+        QCOMPARE(rtl.layoutDirection(), Qt::RightToLeft);
+        QCOMPARE(ltr.layoutDirection(), Qt::LeftToRight);
+        QCOMPARE(fallback.layoutDirection(), Qt::RightToLeft);
+        QCOMPARE(rtl.resolveColor(ResourceRef("@color/ink")).color, QColor(Qt::red));
+        QCOMPARE(fallback.resolveColor(ResourceRef("@color/ink")).color, QColor(Qt::blue));
+        const auto mark = ResourceRef("@drawable/mark");
+        rtl.beginDiagnostics();
+        QCOMPARE(rtl.resolveXml(mark).filePath, dir.filePath("res/drawable-ldrtl/mark.xml"));
+        const auto trace = rtl.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::OtherDirection, "@drawable/mark", "drawable-ldltr/"), 1);
+        QCOMPARE(decisions(trace, D::PreferDirection, "@drawable/mark", "drawable-night/"), 1);
+        QCOMPARE(ltr.resolveXml(mark).filePath, dir.filePath("res/drawable-ldltr/mark.xml"));
+        const QByteArray shape = "<path android:pathData='M0,0 H16 V48 H0 Z' android:fillColor='@color/ink'/>";
+        const QByteArray mirror = "android:autoMirrored='true'";
+        QCOMPARE(vectorImage(rtl, shape), vectorImage(ltr, shape, mirror));
+        const auto image = vectorImage(rtl, shape, mirror);
+        QCOMPARE(image.pixelColor(42, 24), QColor(Qt::red));
+        QCOMPARE(image.pixelColor(6, 24).alpha(), 0);
+    }
+
+    void localeBeforeFormat()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-ru-mdpi")));
+        QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-ru-mdpi/launcher.png")));
+        const auto preview = [&](const QString &language) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {34, false, language}));
+        };
+        const auto russian = preview("ru-RU");
+        QCOMPARE(russian->rowCount(), 1);
+        QCOMPARE(russian->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
+        QCOMPARE(adaptiveIcons(*preview("en")).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview({})).size(), 7);
+    }
+
     void resourceConfigurations()
     {
         QTemporaryDir dir;

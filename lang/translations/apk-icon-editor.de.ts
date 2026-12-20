@@ -737,6 +737,26 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Standard</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Schreibrichtung</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Von links nach rechts</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Von rechts nach links</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Ressourcendiagnose...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Herunterladen?</translation>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Andere Sprache oder Region</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Genauer passende Sprachvariante bevorzugt</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Andere Schreibrichtung</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Datei für die gewählte Schreibrichtung bevorzugt</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Ausgewählt</translation>

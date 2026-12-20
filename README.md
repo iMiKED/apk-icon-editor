@@ -55,6 +55,13 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.6
+Select a numeric **Android API** in **Icons** to choose a resource **Language**. The list comes from the APK and its loaded splits, not the editor translations. For example, **en-US** prefers US English, then English, then resources without a language. **Default** uses resources without a language. Script variants such as **zh-Hans** and **zh-Hant** remain distinct.
+
+**Auto** follows the selected language's layout direction, or the interface direction for **Default**. Choose **LTR** or **RTL** to override it. The preview selects matching directional resources and mirrors vectors marked `autoMirrored` in RTL. **Export Preview** saves the displayed result. **Resource diagnostics** explains the choice. Switch back to **All resources** to resume editing.
+
+See the [3.0.6 release notes](docs/release-notes/v3.0.6.md).
+
 ## Version 3.0.5
 The editor selects XML artwork and its layers separately for each density. In **Icons**, select a size to see its source in the tooltip. **Save Icon** exports that size. **Replace Icon** and **Revert** still work on the whole branch, even when two sizes use different XML files. Icons that need split resources remain read-only.
 
@@ -209,9 +216,9 @@ Download `SHA256SUMS` alongside your package to verify it. Compare the matching 
 - Install a full JDK instead of a JRE so `java` and `javac` are available in `PATH`.
 
 ## Build
-The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.5`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
+The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.6`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
 
-Run `python3 setup/verify_release.py 3.0.5 --tag v3.0.5` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
+Run `python3 setup/verify_release.py 3.0.6 --tag v3.0.6` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
 
 #### Windows
 - Install Qt 6.8.3 with the `msvc2022_64` component.

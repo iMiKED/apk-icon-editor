@@ -736,6 +736,26 @@ Check your JDK installation and PATH environment variable.</source>
 <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation type="unfinished"></translation>
     </message>
@@ -1564,6 +1584,22 @@ Download?</source>
 </context>
 <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation type="unfinished"></translation>

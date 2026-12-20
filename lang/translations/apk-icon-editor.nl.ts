@@ -737,6 +737,26 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Standaard</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Indelingsrichting</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Van links naar rechts</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Van rechts naar links</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Brondiagnose...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Wilt u deze downloaden?</translation>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Andere taal of regio</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Beter passende taalvariant gekozen</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Andere indelingsrichting</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Bestand voor de gekozen richting heeft voorrang</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Geselecteerd</translation>

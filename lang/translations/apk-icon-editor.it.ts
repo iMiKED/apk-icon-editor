@@ -737,6 +737,26 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Predefinito</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Direzione del layout</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Da sinistra a destra</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Da destra a sinistra</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Diagnostica risorse...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Scaricarla?</translation>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Altra lingua o area geografica</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Preferita una variante linguistica più adatta</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Altra direzione del layout</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Preferito il file per la direzione selezionata</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Selezionato</translation>

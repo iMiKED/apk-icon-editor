@@ -737,6 +737,26 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Implicit</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Direcția de afișare</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>De la stânga la dreapta</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>De la dreapta la stânga</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Automat</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Diagnosticarea resurselor...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Descarcati?</translation>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Altă limbă sau regiune</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>A fost preferată o variantă lingvistică mai apropiată</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Altă direcție de afișare</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>A fost preferat fișierul pentru direcția selectată</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Selectat</translation>

@@ -737,6 +737,26 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>默认</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>布局方向</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>从左到右</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>从右到左</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>自动</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>资源诊断...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Download?</source>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>其他语言或地区</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>优先使用更匹配的语言版本</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>其他布局方向</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>优先使用与所选方向匹配的文件</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>已选择</translation>

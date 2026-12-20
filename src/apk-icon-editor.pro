@@ -3,8 +3,8 @@ TEMPLATE = app
 CONFIG += c++11
 
 TARGET = apk-icon-editor-reborn
-VERSION = 3.0.5
-APP_VERSION = 3.0.5
+VERSION = 3.0.6
+APP_VERSION = 3.0.6
 
 QMAKE_TARGET_PRODUCT = APK Icon Editor Reborn
 QMAKE_TARGET_COMPANY = Alexander Gorishnyak / iMiKED

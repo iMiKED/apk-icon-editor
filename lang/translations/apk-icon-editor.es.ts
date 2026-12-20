@@ -737,6 +737,26 @@ Compruebe la instalación de JDK y variable de entorno PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Predeterminado</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Dirección del diseño</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>De izquierda a derecha</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>De derecha a izquierda</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Diagnóstico de recursos...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Download?</source>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Otro idioma o región</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Se prefirió una variante de idioma más adecuada</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Otra dirección del diseño</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Se prefirió el archivo para la dirección elegida</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Seleccionado</translation>

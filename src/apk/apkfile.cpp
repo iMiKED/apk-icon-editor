@@ -142,7 +142,8 @@ Apk::File::File(const QString &path, const QStringList &splits)
 }
 
 Apk::File::File(Prepared data)
-    : contentsPath(data->contentsPath), splits(data->splitContentsPaths), manifest(std::move(data->manifest))
+    : contentsPath(data->contentsPath), splits(data->splitContentsPaths),
+      locales(data->resources->availableLocales()), manifest(std::move(data->manifest))
 {
     manifestModel.initialize(manifest.get());
     for (const auto &title : data->resources->titles())

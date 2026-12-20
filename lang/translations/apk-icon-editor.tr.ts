@@ -737,6 +737,26 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Varsayılan</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Düzen yönü</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Soldan sağa</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Sağdan sola</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Otomatik</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Kaynak tanılama...</translation>
     </message>
@@ -1574,6 +1594,22 @@ Download?</source>
   </context>
   <context>
     <name>ResourceDialog</name>
+    <message>
+      <source>Other language or region</source>
+      <translation>Başka bir dil veya bölge</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Daha uygun bir dil seçeneği tercih edildi</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Başka bir düzen yönü</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Seçilen yöne uygun dosya tercih edildi</translation>
+    </message>
     <message>
       <source>Selected</source>
       <translation>Seçildi</translation>
