@@ -5,10 +5,14 @@
 #include <QDialog>
 #include <QFutureWatcher>
 #include <QPointer>
+#include <QProcess>
+#include <QTemporaryDir>
+#include <memory>
 
 class DrawArea;
 class Icon;
 class IconsProxy;
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QProgressBar;
@@ -39,6 +43,7 @@ private:
     void updateSelection();
     void start();
     void writeNext();
+    void createArchive();
     void finish(const QString &error = {});
 
     const DrawArea &preview;
@@ -49,13 +54,16 @@ private:
     QWidget *options;
     QWidget *destination;
     QRadioButton *previews;
-    QLineEdit *folder;
+    QCheckBox *zip;
+    QLineEdit *outputPath;
     QLabel *status;
     QProgressBar *progress;
     QPushButton *exportButton;
     QPushButton *openButton;
     QPushButton *cancelButton;
     QFutureWatcher<QString> writer;
+    std::unique_ptr<QTemporaryDir> staging;
+    QProcess archiver;
     bool running = false;
     bool stopping = false;
 };

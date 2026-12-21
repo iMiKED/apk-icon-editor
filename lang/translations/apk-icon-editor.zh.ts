@@ -1830,6 +1830,38 @@ Download?</source>
       <translation>重试</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>ZIP 压缩包</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>文件：</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>保存 ZIP 压缩包</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>导出为 ZIP 需要使用 JDK 中的 jar 工具。</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>正在创建 ZIP 压缩包...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>无法创建 ZIP 压缩包。</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>已停止导出，未保存 ZIP 压缩包。</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>压缩包中的 PNG 文件数：%1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>PNG 文件数：%1</translation>
     </message>

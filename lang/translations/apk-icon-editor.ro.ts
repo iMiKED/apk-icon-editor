@@ -1830,6 +1830,38 @@ Descarcati?</translation>
       <translation>Reîncearcă</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>Arhivă ZIP</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Fișier:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>Salvează arhiva ZIP</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Exportul în ZIP necesită utilitarul jar din JDK.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>Se creează arhiva ZIP...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Nu s-a putut crea arhiva ZIP.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Export oprit. Nu a fost salvată nicio arhivă ZIP.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>Fișiere PNG în ZIP: %1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>Fișiere PNG: %1</translation>
     </message>

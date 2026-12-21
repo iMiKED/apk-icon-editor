@@ -1830,6 +1830,38 @@ Frissíted?</translation>
       <translation>Újra</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>ZIP-archívum</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Fájl:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP-archívum mentése</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>A ZIP-exportáláshoz a JDK jar eszköze szükséges.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP-archívum létrehozása...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Nem sikerült létrehozni a ZIP-archívumot.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Az exportálás leállt. A ZIP-archívum nem lett mentve.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>PNG-fájlok a ZIP-archívumban: %1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>PNG-fájlok: %1</translation>
     </message>

@@ -1830,6 +1830,38 @@ Scaricarla?</translation>
       <translation>Riprova</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>Archivio ZIP</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>File:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>Salva archivio ZIP</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>L’esportazione in ZIP richiede lo strumento jar del JDK.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>Creazione dell’archivio ZIP...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Impossibile creare l’archivio ZIP.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Esportazione interrotta. Nessun archivio ZIP salvato.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>File PNG nello ZIP: %1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>File PNG: %1</translation>
     </message>

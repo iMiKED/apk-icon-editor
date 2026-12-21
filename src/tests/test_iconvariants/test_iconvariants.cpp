@@ -215,6 +215,82 @@ private slots:
         QVERIFY(!small->isModified() && !old->isModified());
     }
 
+    void batchExportZip()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto stem = dir.filePath(QString::fromUtf8("Иконки 1.2"));
+        IconsModel model;
+        IconsProxy icons;
+        AdaptiveIconDescriptor adaptive;
+        adaptive.xmlPath = "res/drawable/icon.xml";
+        adaptive.resourceRef = "@drawable/icon";
+        auto *first = new Icon(adaptive.xmlPath, solid(Qt::red), {}, adaptive, Icon::Xxxhdpi);
+        adaptive.xmlPath = "res/mipmap/icon.xml";
+        adaptive.resourceRef = "@mipmap/icon";
+        auto *second = new Icon(adaptive.xmlPath, solid(Qt::blue), {}, adaptive, Icon::Xxxhdpi);
+        auto *small = new Icon("res/mipmap/icon.png", solid(Qt::green, 48), {}, Icon::Mdpi);
+        model.addIcons({first, second, small});
+        icons.setSourceModel(&model);
+        DrawArea area;
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        IconExportDialog dialog(icons, area, stem + ".apk", {}, {});
+        dialog.show();
+        auto *path = dialog.findChild<QLineEdit *>();
+        auto *zip = dialog.findChild<QCheckBox *>();
+        QVERIFY(zip && !zip->isChecked());
+        const auto folder = path->text();
+        zip->click();
+        QCOMPARE(path->text(), folder + ".zip");
+        path->setText(stem);
+        zip->click();
+        QCOMPARE(path->text(), folder);
+        zip->click();
+        QCOMPARE(path->text(), stem);
+        auto *densities = dialog.findChildren<QTreeWidget *>().last()->topLevelItem(1);
+        for (int i = 0; i < densities->childCount(); ++i)
+            if (densities->child(i)->text(0) == "mdpi") densities->child(i)->setCheckState(0, Qt::Unchecked);
+        dialog.findChildren<QRadioButton *>().last()->click();
+        auto *buttons = dialog.findChild<QDialogButtonBox *>();
+        auto *progress = dialog.findChild<QProgressBar *>();
+        write(stem + ".zip", "existing");
+        write(dir.filePath("blocked"), "keep");
+        path->setText(dir.filePath("blocked/test.zip"));
+        buttons->accepted();
+        QTRY_VERIFY(path->isEnabled());
+        QCOMPARE(progress->value(), 0);
+        QCOMPARE(read(dir.filePath("blocked")), QByteArray("keep"));
+        path->setText(stem);
+        buttons->accepted();
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(stem + "-2.zip"), 15000);
+        QCOMPARE(QDir::fromNativeSeparators(path->text()), stem + "-2.zip");
+        QCOMPARE(progress->value(), 2);
+        QCOMPARE(progress->maximum(), 2);
+        QCOMPARE(read(stem + ".zip"), QByteArray("existing"));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).size(), 3);
+        QTemporaryDir extracted;
+        QVERIFY(extracted.isValid());
+        QProcess reader;
+        reader.setWorkingDirectory(extracted.path());
+        reader.start("jar", {"xf", stem + "-2.zip"});
+        QVERIFY(reader.waitForFinished());
+        QCOMPARE(reader.exitCode(), 0);
+        const QDir output(extracted.path());
+        const auto names = output.entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
+        const QString base = "app-icon-adaptive-xxxhdpi-192x192-preview";
+        QCOMPARE(names.size(), 2);
+        QVERIFY(names.contains(base + ".png"));
+        QVERIFY(names.contains(base + "-2.png"));
+        QList<QColor> colors;
+        for (const auto &name : names) {
+            const QImage image(output.filePath(name));
+            QCOMPARE(image.size(), QSize(192, 192));
+            QCOMPARE(image.pixelColor(0, 0).alpha(), 0);
+            colors << image.pixelColor(96, 96);
+        }
+        QVERIFY(colors.contains(Qt::red) && colors.contains(Qt::blue));
+    }
+
     void batchExportCancellation()
     {
         QTemporaryDir dir;
@@ -244,6 +320,25 @@ private slots:
         QVERIFY(output.exists("app-day01-day-dynamic-xxxhdpi-192x192.png"));
         QVERIFY(output.exists("app-day02-day-dynamic-xxxhdpi-192x192.png"));
         dialog.close();
+
+        for (int stopAt : {2, 31}) {
+            IconExportDialog archived(icons, area, apk, {}, {});
+            archived.show();
+            archived.findChild<QCheckBox *>()->click();
+            auto *bar = archived.findChild<QProgressBar *>();
+            connect(bar, &QProgressBar::valueChanged, &archived, [&](int value) {
+                if (value != stopAt) return;
+                if (stopAt == 31)
+                    QTimer::singleShot(0, &archived, [&]() { QTest::keyClick(&archived, Qt::Key_Escape); });
+                else
+                    QTest::keyClick(&archived, Qt::Key_Escape);
+            });
+            archived.findChild<QDialogButtonBox *>()->accepted();
+            QTRY_VERIFY(archived.findChild<QLabel *>()->text().contains("No ZIP"));
+            QVERIFY(!QFile::exists(dir.filePath("date-icons.zip")));
+            QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot),
+                     QStringList{"date-icons"});
+        }
 
         write(dir.filePath("blocked"), "keep");
         IconExportDialog failed(icons, area, apk, {}, {});

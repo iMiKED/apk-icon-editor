@@ -1830,6 +1830,38 @@ Wilt u deze downloaden?</translation>
       <translation>Opnieuw proberen</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>ZIP-archief</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Bestand:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP-archief opslaan</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Voor export naar ZIP is het hulpprogramma jar uit de JDK vereist.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP-archief maken...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Kan het ZIP-archief niet maken.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Export gestopt. Er is geen ZIP-archief opgeslagen.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>PNG-bestanden in het ZIP-archief: %1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>PNG-bestanden: %1</translation>
     </message>

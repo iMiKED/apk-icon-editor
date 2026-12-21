@@ -1820,6 +1820,38 @@ Download?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>ZIP archive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save ZIP archive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ZIP export requires the jar tool from the JDK.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Creating ZIP archive...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not create ZIP archive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export stopped. No ZIP archive was saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PNG files in ZIP: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>PNG files: %1</source>
         <translation type="unfinished"></translation>
     </message>

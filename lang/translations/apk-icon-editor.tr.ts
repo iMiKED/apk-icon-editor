@@ -1830,6 +1830,38 @@ Download?</source>
       <translation>Yeniden dene</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>ZIP arşivi</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Dosya:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP arşivini kaydet</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>ZIP olarak dışa aktarmak için JDK içindeki jar aracı gerekir.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP arşivi oluşturuluyor...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>ZIP arşivi oluşturulamadı.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Dışa aktarma durduruldu. ZIP arşivi kaydedilmedi.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>ZIP içindeki PNG dosyası sayısı: %1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>PNG dosyaları: %1</translation>
     </message>

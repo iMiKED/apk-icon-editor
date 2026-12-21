@@ -1830,6 +1830,38 @@ Download?</source>
       <translation>Επανάληψη</translation>
     </message>
     <message>
+      <source>ZIP archive</source>
+      <translation>Αρχείο ZIP</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Αρχείο:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>Αποθήκευση αρχείου ZIP</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Η εξαγωγή σε ZIP απαιτεί το εργαλείο jar του JDK.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>Δημιουργία αρχείου ZIP...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Δεν ήταν δυνατή η δημιουργία του αρχείου ZIP.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Η εξαγωγή διακόπηκε. Δεν αποθηκεύτηκε αρχείο ZIP.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>Αρχεία PNG στο ZIP: %1</translation>
+    </message>
+    <message>
       <source>PNG files: %1</source>
       <translation>Αρχεία PNG: %1</translation>
     </message>

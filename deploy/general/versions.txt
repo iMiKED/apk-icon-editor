@@ -10,6 +10,7 @@
 * Apply custom masks to adaptive previews and exported previews only. Save Icon, legacy bitmaps and packed APKs keep their original shape.
 * Fix flashing dialogs on Windows. Show invalid Android paths in the mask editor without closing it or losing the input.
 * Add Icon > Export All Icons to save PNGs by branch, calendar day, variant and density. Choose original images or previews with the current mask, palette, time and date.
+* Export the selected PNGs to a single ZIP archive. Cancelling leaves no partial archive and existing ZIP files are never overwritten.
 * Keep existing files by numbering duplicates. Show export progress, cancel between files or retry a failed write in another folder.
 
 
