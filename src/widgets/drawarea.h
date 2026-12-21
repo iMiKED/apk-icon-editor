@@ -44,6 +44,8 @@ public:
 
     /// Draws the specified \c icon in the preview area.
     void setIcon(Icon *icon);
+    void setLayer(IconLayer layer);
+    IconLayer layer() const { return activeLayer; }
 
     /// Sets the size of the border which will represent the default icon size.
     /// \param bounds Size of the template border.
@@ -95,6 +97,7 @@ protected:
 
 private:
     Icon *icon;        ///< Currently previewed icon.
+    IconLayer activeLayer = IconLayer::Composite;
     QColor background; ///< Preview area background color.
     bool customBackground; ///< Whether the preview background was selected by the user.
     QSize bounds;      ///< Size of the template border.

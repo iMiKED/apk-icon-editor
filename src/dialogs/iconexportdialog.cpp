@@ -72,14 +72,22 @@ QString publish(File &file, const QFileInfo &target)
     return target.fileName();
 }
 
-QString savePng(const QImage &image, const QString &directory, const QString &stem)
+QString saveExport(const LayerSource &source, bool xml, const QString &directory, const QString &stem)
 {
     const QDir output(directory);
     if (!output.mkpath(".")) return QDir::toNativeSeparators(directory);
     QTemporaryFile file(output.filePath(".icon-XXXXXX"));
-    if (!file.open() || !image.save(&file, "PNG") || !file.flush()) return file.errorString();
+    if (!file.open()) return file.errorString();
+    if (xml) {
+        const auto data = source.xmlData();
+        if (data.isEmpty()) return QDir::toNativeSeparators(source.path);
+        if (file.write(data) != data.size()) return file.errorString();
+    } else if (!source.pngImage().save(&file, "PNG")) {
+        return file.errorString();
+    }
+    if (!file.flush()) return file.errorString();
     file.close();
-    const auto error = publish(file, QFileInfo(output, stem + ".png"));
+    const auto error = publish(file, QFileInfo(output, stem + (xml ? ".xml" : ".png")));
     if (error.isEmpty()) file.setAutoRemove(false);
     return error;
 }
@@ -151,8 +159,12 @@ IconExportDialog::IconExportDialog(const IconsProxy &icons, const DrawArea &prev
     auto *originals = new QRadioButton(tr("Original images"), options);
     originals->setChecked(true);
     previews = new QRadioButton(tr("Previews"), options);
+    previews->setObjectName("exportPreviews");
+    layers = new QRadioButton(tr("Layers"), options);
+    layers->setObjectName("exportLayers");
     modes->addWidget(originals);
     modes->addWidget(previews);
+    modes->addWidget(layers);
     modes->addStretch();
     fields->addLayout(modes);
 
@@ -164,14 +176,16 @@ IconExportDialog::IconExportDialog(const IconsProxy &icons, const DrawArea &prev
     fields->addLayout(lists, 1);
     auto *root = option(branches->invisibleRootItem(), tr("Branches"));
     auto *variants = option(filters->invisibleRootItem(), tr("Variants"));
+    auto *layerGroup = option(filters->invisibleRootItem(), tr("Layers"));
     auto *densities = option(filters->invisibleRootItem(), tr("Densities"));
-    for (auto *group : {root, variants, densities}) {
+    for (auto *group : {root, variants, densities, layerGroup}) {
         auto font = group->font(0);
         font.setBold(true);
         group->setFont(0, font);
     }
     QHash<QModelIndex, QTreeWidgetItem *> days;
     QHash<QString, QTreeWidgetItem *> types;
+    QMap<IconLayer, QTreeWidgetItem *> layerTypes;
     QHash<QString, QTreeWidgetItem *> sizes;
     const auto variant = [&](const QString &key, const QString &label) {
         auto *&item = types[key];
@@ -217,6 +231,17 @@ IconExportDialog::IconExportDialog(const IconsProxy &icons, const DrawArea &prev
         items.append({icon, branch, type, sizes[dpi], false});
         if (icon->hasThemedPixmap())
             items.append({icon, branch, variant("monochrome", tr("Monochrome")), sizes[dpi], true});
+        if (icon->isAdaptiveIcon()) {
+            for (auto id : {IconLayer::Foreground, IconLayer::Background, IconLayer::Monochrome}) {
+                if (icon->layerSource(id).image.isNull()) continue;
+                auto *&filter = layerTypes[id];
+                if (!filter) {
+                    filter = option(layerGroup, Icon::layerName(id));
+                    filter->setData(0, Qt::UserRole, Icon::layerKey(id));
+                }
+                items.append({icon, branch, filter, sizes[dpi], false, id});
+            }
+        }
     };
     for (int row = 0; row < icons.rowCount(); ++row) {
         const auto index = icons.index(row, 0);
@@ -249,7 +274,21 @@ IconExportDialog::IconExportDialog(const IconsProxy &icons, const DrawArea &prev
     browse->setToolTip(tr("Choose folder"));
     path->addWidget(browse);
     zip = new QCheckBox(tr("ZIP archive"), destination);
+    zip->setObjectName("exportZip");
     path->addWidget(zip);
+    includeXml = new QCheckBox(tr("Include layer XML"), options);
+    includeXml->setObjectName("includeLayerXml");
+    includeXml->hide();
+    modes->addWidget(includeXml);
+    layers->setVisible(!layerTypes.isEmpty());
+    layerGroup->setHidden(true);
+    connect(layers, &QRadioButton::toggled, this, [this, variants, layerGroup](bool enabled) {
+        variants->setHidden(enabled);
+        layerGroup->setHidden(!enabled);
+        includeXml->setVisible(enabled);
+        updateSelection();
+    });
+    connect(includeXml, &QCheckBox::toggled, this, &IconExportDialog::updateSelection);
     layout->addWidget(destination);
     connect(zip, &QCheckBox::toggled, this, [this, pathLabel, browse, otherPath = defaultFolder + ".zip"](bool checked) mutable {
         pathLabel->setText(checked ? tr("File:") : tr("Folder:"));
@@ -334,12 +373,24 @@ IconExportDialog::IconExportDialog(const IconsProxy &icons, const DrawArea &prev
 void IconExportDialog::updateSelection()
 {
     selected.clear();
+    bool hasXml = false;
     for (const auto &item : std::as_const(items)) {
+        if (layers->isChecked() != (item.layer != IconLayer::Composite)) continue;
         if (item.branch->checkState(0) == Qt::Checked && item.variant->checkState(0) == Qt::Checked
-                && item.density->checkState(0) == Qt::Checked)
+                && item.density->checkState(0) == Qt::Checked) {
             selected.append(item);
+            if (layers->isChecked() && item.icon && item.icon->layerSource(item.layer).hasXml()) {
+                hasXml = true;
+                if (includeXml->isChecked()) {
+                    auto xml = item;
+                    xml.xml = true;
+                    selected.append(xml);
+                }
+            }
+        }
     }
-    status->setText(tr("PNG files: %1").arg(selected.size()));
+    includeXml->setEnabled(hasXml);
+    status->setText((layers->isChecked() ? tr("Files: %1") : tr("PNG files: %1")).arg(selected.size()));
     exportButton->setEnabled(!selected.isEmpty() && !outputPath->text().trimmed().isEmpty());
 }
 
@@ -357,7 +408,7 @@ void IconExportDialog::start()
     }
     running = true;
     destination->setEnabled(false);
-    status->setText(tr("PNG files: %1").arg(selected.size()));
+    status->setText((layers->isChecked() ? tr("Files: %1") : tr("PNG files: %1")).arg(selected.size()));
     exportButton->hide();
     if (zip->isChecked()) {
         const auto jar = jarExecutable();
@@ -403,19 +454,22 @@ void IconExportDialog::writeNext()
         return;
     }
 
-    QImage image;
-    if (previews->isChecked())
-        image = preview.previewFor(*icon, item.monochrome, time, date).toImage();
+    LayerSource source;
+    if (item.layer != IconLayer::Composite)
+        source = icon->layerSource(item.layer);
+    else if (previews->isChecked())
+        source.image = preview.previewFor(*icon, item.monochrome, time, date).toImage();
     else if (item.monochrome)
-        image = icon->getAdaptiveDescriptor().monochromeMask.convertToFormat(QImage::Format_ARGB32);
+        source.image = icon->getAdaptiveDescriptor().monochromeMask;
     else
-        image = icon->getPixmap().toImage();
+        source.image = icon->getPixmap().toImage();
 
-    const auto stem = fileStem(*icon, item.variant->data(0, Qt::UserRole).toString(),
-                               previews->isChecked(), image.size());
+    const auto variant = (layers->isChecked() ? QStringLiteral("layer-") : QString())
+            + item.variant->data(0, Qt::UserRole).toString();
+    const auto stem = fileStem(*icon, variant, previews->isChecked(), source.image.size());
     // Keep Qt widgets and pixmaps on the GUI thread. Only one file is in flight.
     const auto directory = staging ? staging->filePath("png") : QDir::fromNativeSeparators(outputPath->text());
-    writer.setFuture(QtConcurrent::run(savePng, image, directory, stem));
+    writer.setFuture(QtConcurrent::run(saveExport, source, item.xml, directory, stem));
 }
 
 void IconExportDialog::createArchive()
@@ -446,7 +500,9 @@ void IconExportDialog::finish(const QString &error)
         outputPath->setFocus();
         return;
     }
-    if (zip->isChecked())
+    if (layers->isChecked() && !(zip->isChecked() && stopping))
+        status->setText((count < selected.size() ? tr("Export stopped. Files saved: %1") : tr("Files saved: %1")).arg(count));
+    else if (zip->isChecked())
         status->setText(stopping ? tr("Export stopped. No ZIP archive was saved.") : tr("PNG files in ZIP: %1").arg(count));
     else if (count < selected.size())
         status->setText(tr("Export stopped. PNG files saved: %1").arg(count));

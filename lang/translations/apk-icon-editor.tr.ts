@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Ön plan</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Arka plan</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Tek renkli katman</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Birleşik simge</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Akrep ve yelkovan</translation>
     </message>
@@ -736,6 +752,34 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Yeni görsel</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Gömülü XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Katman XML dosyasını kaydet</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Katmanı PNG olarak kaydet</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Mevcut dosya değiştirilsin mi?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Katman şu konuma kaydedilemedi:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Varsayılan</translation>
@@ -1761,6 +1805,26 @@ Download?</source>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Katmanlar</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Katman XML dosyalarını ekle</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Dosya sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Dışa aktarma durduruldu. Kaydedilen dosya sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Kaydedilen dosya sayısı: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Tüm simgeleri dışa aktar</translation>

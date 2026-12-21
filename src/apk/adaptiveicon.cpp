@@ -15,6 +15,25 @@ static QSize scaledSize(const QSize &size, int scale)
 
 static const int previewOversample = 2;
 
+static QByteArray inlineDrawableXml(const QDomElement &layer)
+{
+    QDomDocument result;
+    auto drawable = result.importNode(layer.firstChildElement(), true).toElement();
+    if (drawable.isNull()) return {};
+    // Namespace declarations can live on either enclosing element.
+    for (auto node = layer; !node.isNull(); node = node.parentNode().toElement()) {
+        const auto attributes = node.attributes();
+        for (int i = 0; i < attributes.count(); ++i) {
+            const auto attr = attributes.item(i);
+            const auto name = attr.nodeName();
+            if ((name == "xmlns" || name.startsWith("xmlns:")) && !drawable.hasAttribute(name))
+                drawable.setAttribute(name, attr.nodeValue());
+        }
+    }
+    result.appendChild(drawable);
+    return result.toByteArray(4);
+}
+
 static QImage monochromeMask(const QImage &layer, const QColor &color, const QRectF &layerRect,
                              const QSize &renderSize, const QSize &finalSize)
 {
@@ -168,6 +187,32 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     result.descriptor.monochromeColor = monochrome.color;
     result.descriptor.monochromeMask = monochromeMask(monochromePixmap, monochrome.color,
                                                       adaptiveLayerRect(renderSize), renderSize, size);
+    // The launcher crops the outer margin. Keep it for inspection and export.
+    // Raster resources retain their own pixels; scalable artwork uses a 108dp canvas.
+    const QSize canvas = adaptiveLayerSize(size * 1.5);
+    const auto retain = [&](IconLayer id, const ResourceResolver::Value &value, QImage image) {
+        LayerSource source;
+        source.path = value.filePath;
+        if (value.isXml) {
+            source.kind = value.filePath.isEmpty() ? LayerSource::InlineXml : LayerSource::Xml;
+            if (source.kind == LayerSource::InlineXml) {
+                source.path = xml.filePath;
+                source.inlineXml = inlineDrawableXml(root.firstChildElement(Icon::layerKey(id)));
+            }
+            image = image.scaled(canvas, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        } else if (value.color.isValid()) {
+            source.kind = LayerSource::Color;
+            source.color = value.color;
+            image = QImage(canvas, QImage::Format_ARGB32_Premultiplied);
+            image.fill(value.color);
+        }
+        if (image.isNull()) return;
+        source.image = id == IconLayer::Monochrome ? image.convertToFormat(QImage::Format_Alpha8) : image;
+        result.descriptor.layers.insert(id, source);
+    };
+    retain(IconLayer::Foreground, foreground, foregroundVector);
+    retain(IconLayer::Background, background, backgroundPixmap);
+    retain(IconLayer::Monochrome, monochrome, monochromePixmap);
     if (!clock.resource.isEmpty() && (clock.resource == iconRef.original()
             || resolver.resolveXml(ResourceRef(clock.resource), type).filePath == xml.filePath)) {
         auto preview = std::make_shared<ClockIcon>();

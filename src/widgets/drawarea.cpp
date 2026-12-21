@@ -29,8 +29,16 @@ DrawArea::DrawArea(QWidget *parent) : QLabel(parent)
 void DrawArea::setIcon(Icon *icon)
 {
     this->icon = icon;
+    setLayer(activeLayer);
     setAllowHover(!icon);
     repaint();
+}
+
+void DrawArea::setLayer(IconLayer layer)
+{
+    activeLayer = icon && layer != IconLayer::Composite && !icon->layerSource(layer).image.isNull()
+            ? layer : IconLayer::Composite;
+    update();
 }
 
 void DrawArea::resetBackground()
@@ -94,11 +102,14 @@ static QPainterPath maskPath(DrawArea::PreviewShape shape)
 
 bool DrawArea::usesThemedPreview() const
 {
-    return icon && adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap();
+    return icon && activeLayer == IconLayer::Composite
+            && adaptivePreviewMode == AdaptivePreviewThemed && icon->hasThemedPixmap();
 }
 
 QPixmap DrawArea::previewPixmap() const
 {
+    if (icon && activeLayer != IconLayer::Composite)
+        return QPixmap::fromImage(icon->layerSource(activeLayer).pngImage());
     return icon ? previewFor(*icon, usesThemedPreview(), clockTime, calendarDate) : QPixmap();
 }
 
@@ -153,6 +164,29 @@ QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time,
 
 void DrawArea::paintEvent(QPaintEvent *event)
 {
+    if (icon && activeLayer != IconLayer::Composite) {
+        const auto image = previewPixmap();
+        if (image.isNull()) return;
+        const auto available = rect().adjusted(8, 8, -8, -8);
+        if (available.isEmpty()) return;
+        QRect target(QPoint(), image.size().scaled(available.size().boundedTo(image.size()), Qt::KeepAspectRatio));
+        target.moveCenter(rect().center());
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        if (customBackground) {
+            painter.fillRect(target, background);
+        } else {
+            QPixmap grid(16, 16);
+            grid.fill(QColor(230, 230, 230));
+            QPainter tiles(&grid);
+            tiles.fillRect(0, 0, 8, 8, QColor(188, 188, 188));
+            tiles.fillRect(8, 8, 8, 8, QColor(188, 188, 188));
+            tiles.end();
+            painter.drawTiledPixmap(target, grid);
+        }
+        painter.drawPixmap(target, image);
+        return;
+    }
     if (icon) {
 
         // Border bounds:

@@ -222,6 +222,8 @@ private:
     void updateResourceControls();
     ResourceConfiguration selectedResourceConfiguration() const;
     void updateIconActions(Icon *icon);
+    void updateLayerControls(Icon *icon);
+    bool saveLayer(QString filename, bool xml);
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);
     QAction *addPreviewMask(const QString &name);
@@ -272,6 +274,11 @@ private:
     QWidget *customTitleBar;
     QMenuBar *mainMenuBar;
     DrawArea *drawArea;
+    QWidget *layerControls;
+    QComboBox *layerChoice;
+    QLabel *layerSize;
+    QLabel *layerSource;
+    QToolButton *saveLayerXml;
     QWidget *liveControls;
     QCheckBox *clockLive;
     QTimeEdit *clockTime;

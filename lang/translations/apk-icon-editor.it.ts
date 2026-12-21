@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Primo piano</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Sfondo</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Livello monocromatico</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Icona composta</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Lancette delle ore e dei minuti</translation>
     </message>
@@ -736,6 +752,34 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Immagine sostitutiva</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML incorporato: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Salva XML del livello</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Salva livello come PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Sostituire il file esistente?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Impossibile salvare il livello in:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Predefinito</translation>
@@ -1761,6 +1805,26 @@ Scaricarla?</translation>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Livelli</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Includi XML dei livelli</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>File: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Esportazione interrotta. File salvati: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>File salvati: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Esporta tutte le icone</translation>

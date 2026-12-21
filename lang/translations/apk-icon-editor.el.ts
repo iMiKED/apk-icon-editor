@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Προσκήνιο</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Φόντο</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Μονόχρωμο επίπεδο</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Σύνθετο εικονίδιο</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Δείκτες ώρας και λεπτών</translation>
     </message>
@@ -736,6 +752,34 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Εικόνα αντικατάστασης</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Ενσωματωμένο XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Αποθήκευση XML επιπέδου</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Αποθήκευση επιπέδου ως PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Αντικατάσταση του υπάρχοντος αρχείου;
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση του επιπέδου στο αρχείο:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Προεπιλογή</translation>
@@ -1761,6 +1805,26 @@ Download?</source>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Επίπεδα</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Συμπερίληψη XML επιπέδων</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Αρχεία: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Η εξαγωγή διακόπηκε. Αποθηκευμένα αρχεία: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Αποθηκευμένα αρχεία: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Εξαγωγή όλων των εικονιδίων</translation>

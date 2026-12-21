@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Vordergrund</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Hintergrund</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monochrom</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Gesamtsymbol</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Stunden- und Minutenzeiger</translation>
     </message>
@@ -736,6 +752,34 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Ersatzbild</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Eingebettetes XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Ebenen-XML speichern</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Ebene als PNG speichern</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Vorhandene Datei ersetzen?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Ebene konnte nicht gespeichert werden unter:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Standard</translation>
@@ -1761,6 +1805,26 @@ Herunterladen?</translation>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Ebenen</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Ebenen-XML einschließen</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Dateien: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Export gestoppt. Gespeicherte Dateien: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Gespeicherte Dateien: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Alle Symbole exportieren</translation>

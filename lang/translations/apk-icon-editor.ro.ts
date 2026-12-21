@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Prim-plan</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Fundal</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Strat monocrom</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Pictogramă compusă</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Ace pentru ore și minute</translation>
     </message>
@@ -736,6 +752,34 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Imagine de înlocuire</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML încorporat: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Salvează XML-ul stratului</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Salvează stratul ca PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Înlocuiți fișierul existent?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Nu s-a putut salva stratul în:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Implicit</translation>
@@ -1761,6 +1805,26 @@ Descarcati?</translation>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Straturi</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Include XML-ul straturilor</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Fișiere: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Export oprit. Fișiere salvate: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Fișiere salvate: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Exportă toate pictogramele</translation>

@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Premier plan</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Arrière-plan</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Calque monochrome</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Icône composée</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Aiguilles des heures et des minutes</translation>
     </message>
@@ -736,6 +752,34 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Image de remplacement</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML intégré : %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Enregistrer le XML du calque</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Enregistrer le calque en PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Remplacer le fichier existant ?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Impossible d’enregistrer le calque dans :
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Par défaut</translation>
@@ -1761,6 +1805,26 @@ Télécharger ?</translation>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Calques</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Inclure le XML des calques</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Fichiers : %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Exportation arrêtée. Fichiers enregistrés : %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Fichiers enregistrés : %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Exporter toutes les icônes</translation>

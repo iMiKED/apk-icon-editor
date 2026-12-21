@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Előtér</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Háttér</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Egyszínű réteg</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Összetett ikon</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Óra- és percmutató</translation>
     </message>
@@ -736,6 +752,34 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Cserekép</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Beágyazott XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Réteg XML-fájljának mentése</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Réteg mentése PNG-ként</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Lecseréli a meglévő fájlt?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>A réteget nem sikerült menteni ide:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Alapértelmezett</translation>
@@ -1761,6 +1805,26 @@ Frissíted?</translation>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Rétegek</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Rétegek XML-fájljai is</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Az exportálás leállt. Mentett fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Mentett fájlok: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Összes ikon exportálása</translation>

@@ -126,6 +126,136 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void inspectAdaptiveLayers()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto foreground = dir.filePath("res/drawable/foreground.xml");
+        const auto vector = read(foreground);
+        const auto original = read(xml).replace("</adaptive-icon>",
+            "<monochrome><vector android:width='108dp' android:height='108dp' "
+            "android:viewportWidth='108' android:viewportHeight='108'>"
+            "<path android:fillColor='#ff00ff00' android:pathData='M0,0H12V108H0Z'/>"
+            "</vector></monochrome></adaptive-icon>");
+        write(xml, original);
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(icons.size(), 7);
+        auto *icon = icons.last();
+        const auto fg = icon->layerSource(IconLayer::Foreground);
+        QCOMPARE(fg.image.size(), QSize(432, 432));
+        QCOMPARE(fg.xmlData(), vector);
+        const auto bg = icon->layerSource(IconLayer::Background);
+        QCOMPARE(bg.kind, LayerSource::Color);
+        QCOMPARE(bg.image.pixelColor(0, 0), QColor(Qt::white));
+        QVERIFY(!bg.hasXml());
+        const auto mono = icon->layerSource(IconLayer::Monochrome);
+        QCOMPARE(mono.kind, LayerSource::InlineXml);
+        QDomDocument doc;
+        QVERIFY(doc.setContent(mono.xmlData(), QDomDocument::ParseOption::UseNamespaceProcessing));
+        QCOMPARE(doc.documentElement().tagName(), QString("vector"));
+        // This strip is outside the visible launcher viewport, but part of the full mask.
+        QVERIFY(!icon->hasThemedPixmap());
+        QCOMPARE(mono.pngImage().pixelColor(4, 8), QColor(Qt::black));
+        QCOMPARE(mono.pngImage().pixelColor(100, 8).alpha(), 0);
+        DrawArea area;
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        area.setIcon(icon);
+        area.setLayer(IconLayer::Foreground);
+        QCOMPARE(area.previewPixmap().toImage().pixelColor(0, 0), QColor(Qt::red));
+        area.setIcon(icons.at(1));
+        QCOMPARE(area.previewPixmap().size(), QSize(108, 108));
+        area.setLayer(IconLayer::Monochrome);
+        QCOMPARE(area.previewPixmap().toImage().pixelColor(1, 1), QColor(Qt::black));
+        area.setIcon(nullptr);
+        QCOMPARE(area.layer(), IconLayer::Composite);
+        QVERIFY(!icon->isModified());
+        QCOMPARE(read(xml), original);
+
+        QVERIFY(apk.iconsModel.replaceAdaptive(icon, artwork(), {Qt::yellow, {}}, false));
+        QVERIFY(!icon->layerSource(IconLayer::Foreground).hasXml());
+        QCOMPARE(icon->layerSource(IconLayer::Background).image.pixelColor(0, 0), QColor(Qt::yellow));
+        QCOMPARE(icon->layerSource(IconLayer::Monochrome).xmlData(), mono.xmlData());
+        QVERIFY(apk.iconsModel.revert(icon));
+        QCOMPARE(icon->layerSource(IconLayer::Foreground).xmlData(), vector);
+    }
+
+    void rasterLayerUsesOriginalSize()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path(), true, true);
+        Apk::File apk(dir.path());
+        auto *icon = adaptiveIcons(apk.iconsModel).first();
+        DrawArea area;
+        area.setIcon(icon);
+        area.setLayer(IconLayer::Monochrome);
+        QCOMPARE(area.layer(), IconLayer::Composite);
+        area.setLayer(IconLayer::Foreground);
+        QCOMPARE(area.previewPixmap().size(), QSize(48, 48));
+        QVERIFY(!icon->layerSource(IconLayer::Foreground).hasXml());
+        QVERIFY(icon->replace(solid(Qt::blue, 64)));
+        QCOMPARE(area.previewPixmap().size(), QSize(64, 64));
+        QCOMPARE(area.previewPixmap().toImage().pixelColor(2, 2), QColor(Qt::blue));
+        Icon bitmap("legacy.png", solid(Qt::red), {});
+        area.setIcon(&bitmap);
+        QCOMPARE(area.layer(), IconLayer::Composite);
+    }
+
+    void exportAdaptiveLayers()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File apk(dir.path());
+        IconsProxy icons;
+        icons.setSourceModel(&apk.iconsModel);
+        DrawArea area;
+        auto *icon = adaptiveIcons(apk.iconsModel).last();
+        area.setIcon(icon);
+        area.setLayer(IconLayer::Background);
+        const QDir output(dir.filePath("sample-icons"));
+        const auto name = QStringLiteral("app-launcher-layer-foreground-xxxhdpi-432x432");
+        const auto vector = read(dir.filePath("res/drawable/foreground.xml"));
+        for (const bool zip : {false, true}) {
+            IconExportDialog dialog(icons, area, dir.filePath("sample.apk"), {}, {});
+            dialog.show();
+            auto *layers = dialog.findChild<QRadioButton *>("exportLayers");
+            auto *xml = dialog.findChild<QCheckBox *>("includeLayerXml");
+            QVERIFY(layers && layers->isVisible() && xml);
+            layers->click();
+            auto *filters = dialog.findChildren<QTreeWidget *>().last();
+            auto *sizes = filters->topLevelItem(2);
+            for (int i = 0; i < sizes->childCount(); ++i)
+                if (sizes->child(i)->text(0) != "xxxhdpi") sizes->child(i)->setCheckState(0, Qt::Unchecked);
+            auto *group = filters->topLevelItem(1);
+            QCOMPARE(group->childCount(), 2);
+            group->child(1)->setCheckState(0, Qt::Unchecked);
+            QVERIFY(xml->isEnabled());
+            xml->click();
+            if (zip) dialog.findChild<QCheckBox *>("exportZip")->click();
+            dialog.findChild<QDialogButtonBox *>()->accepted();
+            auto *progress = dialog.findChild<QProgressBar *>();
+            if (zip) {
+                const auto archive = output.path() + ".zip";
+                QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(archive), 15000);
+                QProcess jar;
+                jar.setWorkingDirectory(dir.path());
+                jar.start("jar", {"xf", archive});
+                QVERIFY(jar.waitForFinished());
+                QCOMPARE(jar.exitCode(), 0);
+                QCOMPARE(read(dir.filePath(name + ".xml")), vector);
+                QCOMPARE(read(dir.filePath(name + ".png")), read(output.filePath(name + ".png")));
+            } else {
+                QTRY_COMPARE(progress->value(), 2);
+                QCOMPARE(output.entryList(QDir::Files).size(), 2);
+                QCOMPARE(read(output.filePath(name + ".xml")), vector);
+                QCOMPARE(QImage(output.filePath(name + ".png")).pixelColor(0, 0), QColor(Qt::red));
+            }
+            QVERIFY(!icon->isModified());
+            QCOMPARE(area.layer(), IconLayer::Background);
+        }
+    }
+
     void batchExport()
     {
         QTemporaryDir dir;
@@ -192,13 +322,13 @@ private slots:
         root->setCheckState(0, Qt::Unchecked);
         QVERIFY(!button(masked, QDialogButtonBox::AcceptRole)->isEnabled());
         root->setCheckState(0, Qt::Checked);
-        auto *densities = filters->topLevelItem(1);
+        auto *densities = filters->topLevelItem(2);
         for (int i = 0; i < densities->childCount(); ++i)
             if (densities->child(i)->text(0) == "xxxhdpi") densities->child(i)->setCheckState(0, Qt::Unchecked);
         auto *variants = filters->topLevelItem(0);
         for (int i = 0; i < variants->childCount(); ++i)
             if (variants->child(i)->data(0, Qt::UserRole) == "legacy") variants->child(i)->setCheckState(0, Qt::Unchecked);
-        masked.findChildren<QRadioButton *>().last()->click();
+        masked.findChild<QRadioButton *>("exportPreviews")->click();
         button(masked, QDialogButtonBox::AcceptRole)->click();
         progress = masked.findChild<QProgressBar *>();
         QCOMPARE(progress->maximum(), 3);
@@ -245,7 +375,7 @@ private slots:
         IconExportDialog dialog(icons, area, stem + ".apk", {}, {});
         dialog.show();
         auto *path = dialog.findChild<QLineEdit *>();
-        auto *zip = dialog.findChild<QCheckBox *>();
+        auto *zip = dialog.findChild<QCheckBox *>("exportZip");
         QVERIFY(zip && !zip->isChecked());
         const auto folder = path->text();
         zip->click();
@@ -255,10 +385,10 @@ private slots:
         QCOMPARE(path->text(), folder);
         zip->click();
         QCOMPARE(path->text(), stem);
-        auto *densities = dialog.findChildren<QTreeWidget *>().last()->topLevelItem(1);
+        auto *densities = dialog.findChildren<QTreeWidget *>().last()->topLevelItem(2);
         for (int i = 0; i < densities->childCount(); ++i)
             if (densities->child(i)->text(0) == "mdpi") densities->child(i)->setCheckState(0, Qt::Unchecked);
-        dialog.findChildren<QRadioButton *>().last()->click();
+        dialog.findChild<QRadioButton *>("exportPreviews")->click();
         auto *buttons = dialog.findChild<QDialogButtonBox *>();
         auto *progress = dialog.findChild<QProgressBar *>();
         write(stem + ".zip", "existing");
@@ -337,7 +467,7 @@ private slots:
         for (int stopAt : {2, 31}) {
             IconExportDialog archived(icons, area, apk, {}, {});
             archived.show();
-            archived.findChild<QCheckBox *>()->click();
+            archived.findChild<QCheckBox *>("exportZip")->click();
             auto *bar = archived.findChild<QProgressBar *>();
             connect(bar, &QProgressBar::valueChanged, &archived, [&](int value) {
                 if (value != stopAt) return;
@@ -1410,7 +1540,7 @@ private slots:
         proxy.setSourceModel(&apk.iconsModel);
         IconExportDialog batch(proxy, area, dir.filePath("clock.apk"), QTime(9, 15, 45), {});
         batch.show();
-        batch.findChildren<QRadioButton *>().last()->click();
+        batch.findChild<QRadioButton *>("exportPreviews")->click();
         batch.findChild<QDialogButtonBox *>()->accepted();
         const auto *progress = batch.findChild<QProgressBar *>();
         QVERIFY(progress->maximum() > 0);

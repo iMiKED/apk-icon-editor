@@ -380,6 +380,22 @@
 <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation type="unfinished"></translation>
     </message>
@@ -735,6 +751,32 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Default</source>
       <translation type="unfinished"></translation>
@@ -1751,6 +1793,26 @@ Download?</source>
 </context>
 <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Export All Icons</source>
         <translation type="unfinished"></translation>

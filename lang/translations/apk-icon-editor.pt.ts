@@ -380,6 +380,22 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Foreground</source>
+      <translation>Primeiro plano</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Fundo</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Camada monocromática</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Ícone composto</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Ponteiros das horas e dos minutos</translation>
     </message>
@@ -736,6 +752,34 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Replacement image</source>
+      <translation>Imagem de substituição</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML incorporado: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Guardar XML da camada</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Guardar camada como PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Substituir o ficheiro existente?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Não foi possível guardar a camada em:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Padrão</translation>
@@ -1761,6 +1805,26 @@ Baixar?</translation>
   </context>
   <context>
     <name>IconExportDialog</name>
+    <message>
+      <source>Layers</source>
+      <translation>Camadas</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Incluir XML das camadas</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Ficheiros: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Exportação interrompida. Ficheiros guardados: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Ficheiros guardados: %1</translation>
+    </message>
     <message>
       <source>Export All Icons</source>
       <translation>Exportar todos os ícones</translation>

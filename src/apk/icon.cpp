@@ -4,6 +4,7 @@
 #include "iconfiles.h"
 #include <QDir>
 #include <QDomDocument>
+#include <QFile>
 #include <QFileInfo>
 #include <QPainter>
 #include <QLabel>
@@ -12,6 +13,21 @@
 static QString drawableRef(const QString &path)
 {
     return "@drawable/" + QFileInfo(path).completeBaseName();
+}
+
+QByteArray LayerSource::xmlData() const
+{
+    if (kind == InlineXml) return inlineXml;
+    if (kind != Xml) return {};
+    QFile file(path);
+    if (!file.open(QFile::ReadOnly)) return {};
+    const auto data = file.readAll();
+    return file.error() == QFile::NoError ? data : QByteArray();
+}
+
+QImage LayerSource::pngImage() const
+{
+    return image.format() == QImage::Format_Alpha8 ? image.convertToFormat(QImage::Format_ARGB32) : image;
 }
 
 Icon::Icon(QString filename, Type type, Scope scope, EntryRole entryRole)
@@ -558,6 +574,39 @@ QString Icon::getToolTip() const
 QPixmap Icon::getPixmap() const
 {
     return hasReplacementBackground() ? replacementLayers.preview : pixmapFx;
+}
+
+QString Icon::layerName(IconLayer layer)
+{
+    switch (layer) {
+        case IconLayer::Foreground: return tr("Foreground");
+        case IconLayer::Background: return tr("Background");
+        case IconLayer::Monochrome: return tr("Monochrome");
+        default: return tr("Combined icon");
+    }
+}
+
+QString Icon::layerKey(IconLayer layer)
+{
+    switch (layer) {
+        case IconLayer::Foreground: return "foreground";
+        case IconLayer::Background: return "background";
+        case IconLayer::Monochrome: return "monochrome";
+        default: return {};
+    }
+}
+
+LayerSource Icon::layerSource(IconLayer layer) const
+{
+    if (!isAdaptiveIcon()) return {};
+    if (modified && (layer == IconLayer::Foreground || (layer == IconLayer::Background && hasReplacementBackground()))) {
+        LayerSource source;
+        source.kind = LayerSource::Replacement;
+        if (!hasReplacementBackground()) source.image = pixmapFx.toImage();
+        else source.image = (layer == IconLayer::Foreground ? replacementLayers.foreground : replacementLayers.background).toImage();
+        return source;
+    }
+    return adaptiveDescriptor.layers.value(layer);
 }
 
 QPixmap Icon::getThemedPixmap(const MonochromeColors &colors, const QImage &mask) const

@@ -1,6 +1,12 @@
 # Version History
 
 
+## 3.0.7
+* Inspect the full foreground, background and monochrome layers of adaptive icons, including their dimensions and sources, without applying a launcher mask.
+* Save the selected layer as a transparent PNG with Ctrl+S or export its decoded drawable XML when available.
+* Export selected adaptive layers by branch and density to a folder or ZIP, optionally including XML alongside PNG files.
+
+
 ## 3.0.6
 * Choose Android API, Day/Night mode, language and layout direction independently in Icons. All resources removes only the API limit. Use the back arrow to reset all four options and return to your unsaved edits.
 * Preview icons by language, region and script using resources from the APK and compatible splits. Fall back to the language or unqualified resources if an exact match is missing.

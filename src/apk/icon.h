@@ -33,7 +33,24 @@ struct MonochromeColors {
     QColor background = QColor(232, 234, 237);
 };
 
+enum class IconLayer { Composite, Foreground, Background, Monochrome };
+
+struct LayerSource {
+    enum Kind { Bitmap, Xml, InlineXml, Color, Replacement };
+    Kind kind = Bitmap;
+    QImage image;
+    QString path;
+    QColor color;
+    QByteArray inlineXml;
+
+    bool hasXml() const { return kind == Xml || kind == InlineXml; }
+    QByteArray xmlData() const;
+    QImage pngImage() const;
+};
+
 struct AdaptiveIconDescriptor {
+    // Keep visual sources separate from the paths eligible for bitmap write-back.
+    QMap<IconLayer, LayerSource> layers;
     QString resourceRef;
     QString xmlPath;
     QString familyXmlPath; // Stable across density-specific source files and legacy siblings.
@@ -157,6 +174,9 @@ public:
     QString getTitle() const;                       ///< Returns the user-friendly icon title.
     QString getToolTip() const;
     QPixmap getPixmap() const;                      ///< Returns the icon with the applied visual effects.
+    static QString layerName(IconLayer layer);
+    static QString layerKey(IconLayer layer);
+    LayerSource layerSource(IconLayer layer) const;
     QPixmap getThemedPixmap(const MonochromeColors &colors = {}, const QImage &mask = {}) const;
     bool hasClockPreview() const { return !modified && adaptiveDescriptor.clock != nullptr; }
     bool hasCalendarPreview() const { return !modified && adaptiveDescriptor.calendar != nullptr; }
