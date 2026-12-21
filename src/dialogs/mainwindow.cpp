@@ -29,7 +29,6 @@
 #include <QDebug>
 #include <QPainter>
 #include <QProxyStyle>
-#include <QPointer>
 #include <QResizeEvent>
 #include <QRegion>
 #include <QSettings>
@@ -966,7 +965,7 @@ static HWND hwndForWidget(QWidget *widget)
     return widget ? reinterpret_cast<HWND>(widget->winId()) : nullptr;
 }
 
-static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefresh = false)
+static void setWindowsFramelessFrame(QWidget *widget)
 {
     if (!widget || !widget->isWindow() || !widget->windowFlags().testFlag(Qt::FramelessWindowHint)) {
         return;
@@ -980,7 +979,6 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
     using GetWindowLongPtrFunc = LONG_PTR (WINAPI *)(HWND, int);
     using SetWindowLongPtrFunc = LONG_PTR (WINAPI *)(HWND, int, LONG_PTR);
     using SetWindowPosFunc = BOOL (WINAPI *)(HWND, HWND, int, int, int, int, UINT);
-    using GetWindowRectFunc = BOOL (WINAPI *)(HWND, LPRECT);
     HMODULE user32 = LoadLibraryW(L"user32.dll");
     if (!user32) {
         return;
@@ -989,7 +987,6 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
     auto getWindowLongPtr = reinterpret_cast<GetWindowLongPtrFunc>(GetProcAddress(user32, "GetWindowLongPtrW"));
     auto setWindowLongPtr = reinterpret_cast<SetWindowLongPtrFunc>(GetProcAddress(user32, "SetWindowLongPtrW"));
     auto setWindowPos = reinterpret_cast<SetWindowPosFunc>(GetProcAddress(user32, "SetWindowPos"));
-    auto getWindowRect = reinterpret_cast<GetWindowRectFunc>(GetProcAddress(user32, "GetWindowRect"));
     if (!getWindowLongPtr || !setWindowLongPtr || !setWindowPos) {
         FreeLibrary(user32);
         return;
@@ -1013,30 +1010,12 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
 
     UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
     setWindowPos(hwnd, nullptr, 0, 0, 0, 0, flags);
-    if (forceNativeFrameRefresh && getWindowRect) {
-        RECT rect;
-        if (getWindowRect(hwnd, &rect)) {
-            const int width = rect.right - rect.left;
-            const int height = rect.bottom - rect.top;
-            setWindowPos(hwnd, nullptr, 0, 0, width, height + 1,
-                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-            setWindowPos(hwnd, nullptr, 0, 0, width, height,
-                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        }
-    }
     FreeLibrary(user32);
 }
-#endif
 
-static void setWindowsDarkTitleBar(QWidget *widget, bool dark, bool forceNativeFrameRefresh = false)
+// Apply DWM colors before the first paint. Resizing on activation causes visible flashes.
+static void setWindowsDarkTitleBar(QWidget *widget, bool dark)
 {
-#ifdef Q_OS_WIN
-    if (!widget || !widget->isWindow() || qobject_cast<QMenu *>(widget)) {
-        return;
-    }
-
-    setWindowsFramelessFrame(widget, forceNativeFrameRefresh);
-
     using DwmSetWindowAttributeFunc = HRESULT (WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
     HMODULE module = LoadLibraryW(L"dwmapi.dll");
     if (!module) {
@@ -1064,67 +1043,13 @@ static void setWindowsDarkTitleBar(QWidget *widget, bool dark, bool forceNativeF
             setAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, &systemDarkCaption, sizeof(systemDarkCaption));
         }
 
-        auto applyCaptionColors = [&]() {
-            setAttribute(hwnd, DWMWA_CAPTION_COLOR, &captionColor, sizeof(captionColor));
-            setAttribute(hwnd, DWMWA_BORDER_COLOR, &borderColor, sizeof(borderColor));
-            setAttribute(hwnd, DWMWA_TEXT_COLOR, &textColor, sizeof(textColor));
-        };
-        applyCaptionColors();
-        using SetWindowPosFunc = BOOL (WINAPI *)(HWND, HWND, int, int, int, int, UINT);
-        using GetWindowRectFunc = BOOL (WINAPI *)(HWND, LPRECT);
-        HMODULE user32 = LoadLibraryW(L"user32.dll");
-        if (user32) {
-            auto setWindowPos = reinterpret_cast<SetWindowPosFunc>(GetProcAddress(user32, "SetWindowPos"));
-            auto getWindowRect = reinterpret_cast<GetWindowRectFunc>(GetProcAddress(user32, "GetWindowRect"));
-            if (setWindowPos) {
-                setWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-                if (forceNativeFrameRefresh && getWindowRect) {
-                    RECT rect;
-                    if (getWindowRect(hwnd, &rect)) {
-                        const int width = rect.right - rect.left;
-                        const int height = rect.bottom - rect.top;
-                        setWindowPos(hwnd, nullptr, 0, 0, width, height + 1,
-                                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        setWindowPos(hwnd, nullptr, 0, 0, width, height,
-                                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-                    }
-                }
-            }
-            applyCaptionColors();
-            using RedrawWindowFunc = BOOL (WINAPI *)(HWND, const RECT *, HRGN, UINT);
-            auto redrawWindow = reinterpret_cast<RedrawWindowFunc>(GetProcAddress(user32, "RedrawWindow"));
-            if (redrawWindow) {
-                redrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW | RDW_ALLCHILDREN);
-            }
-            FreeLibrary(user32);
-        }
+        setAttribute(hwnd, DWMWA_CAPTION_COLOR, &captionColor, sizeof(captionColor));
+        setAttribute(hwnd, DWMWA_BORDER_COLOR, &borderColor, sizeof(borderColor));
+        setAttribute(hwnd, DWMWA_TEXT_COLOR, &textColor, sizeof(textColor));
     }
     FreeLibrary(module);
-#else
-    Q_UNUSED(widget)
-    Q_UNUSED(dark)
-    Q_UNUSED(forceNativeFrameRefresh)
+}
 #endif
-}
-
-static void setWindowsDarkTitleBars(bool dark, bool forceNativeFrameRefresh = false)
-{
-    foreach (QWidget *widget, QApplication::topLevelWidgets()) {
-        setWindowsDarkTitleBar(widget, dark, forceNativeFrameRefresh);
-    }
-}
-
-static void scheduleWindowsDarkTitleBars(bool dark)
-{
-    setWindowsDarkTitleBars(dark, true);
-    foreach (int delay, QList<int>() << 0 << 100 << 300 << 700) {
-        const bool forceNativeFrameRefresh = delay <= 100;
-        QTimer::singleShot(delay, qApp, [dark, forceNativeFrameRefresh]() {
-            setWindowsDarkTitleBars(dark, forceNativeFrameRefresh);
-        });
-    }
-}
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -1206,8 +1131,6 @@ void MainWindow::init_core()
     manualUpdateCheck = false;
     framelessResizeCursorActive = false;
     windowsThemePrimed = false;
-    windowsInitialShowHandled = false;
-    windowsSkipInitialActivationRefresh = false;
     accentBorderOverlay = NULL;
     customTitleBar = NULL;
     mainMenuBar = NULL;
@@ -2281,10 +2204,10 @@ void MainWindow::applyTheme(QString theme)
         }
         customTitleBar->update();
     }
-    if (initialThemeApply) {
-        setWindowsDarkTitleBars(dark);
-    } else {
-        scheduleWindowsDarkTitleBars(dark);
+    for (QWidget *window : QApplication::topLevelWidgets()) {
+        if (window->isVisible() && (window == this || qobject_cast<QDialog *>(window))) {
+            setWindowsDarkTitleBar(window, dark);
+        }
     }
     windowsThemePrimed = true;
     updateAccentBorderOverlay();
@@ -2928,17 +2851,28 @@ void MainWindow::importPreviewMask(bool paste)
         layout->addWidget(name);
         layout->addWidget(new QLabel("config_icon_mask / pathData (100 x 100)", &dialog));
         layout->addWidget(data);
+        auto *validation = new QLabel(tr("Invalid or empty mask. Check the Android path."), &dialog);
+        validation->setWordWrap(true);
+        validation->setStyleSheet(dialog.palette().window().color().lightness() < 128
+                                 ? "color: #ff9999" : "color: #ae1628");
+        validation->hide();
+        layout->addWidget(validation);
         layout->addWidget(buttons);
-        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(data, &QPlainTextEdit::textChanged, validation, &QLabel::hide);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+            image = PreviewMasks::fromData(data->toPlainText().toUtf8());
+            if (image.isNull()) {
+                validation->show();
+                data->setFocus();
+                return;
+            }
+            dialog.accept();
+        });
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         data->setFocus();
         dialog.resize(Gui::Screen::scaled(440, 290));
-        do {
-            if (!dialog.exec()) return;
-            baseName = name->text();
-            image = PreviewMasks::fromData(data->toPlainText().toUtf8());
-            if (image.isNull()) warning(title, tr("Invalid or empty mask. Check the Android path."));
-        } while (image.isNull());
+        if (!dialog.exec()) return;
+        baseName = name->text();
     } else {
         const auto filter = tr("Supported Formats") + " (*.png *.svg *.xml *.txt *.path);;"
             + tr("All Files") + " (*)";
@@ -3555,52 +3489,11 @@ bool MainWindow::eventFilter(QObject *object, QEvent *event)
         }
     }
 
-    if (event->type() == QEvent::Show ||
-        event->type() == QEvent::WindowStateChange ||
-        event->type() == QEvent::Hide ||
-        event->type() == QEvent::Close ||
-        event->type() == QEvent::WindowActivate ||
-        event->type() == QEvent::WindowDeactivate ||
-        event->type() == QEvent::ActivationChange) {
-        // A submenu has no title bar. Opening it must not schedule frame refreshes for every window.
-        QWidget *widget = eventWidget;
-        if (widget && widget->isWindow() && !qobject_cast<QMenu *>(widget)) {
-            const bool dark = currentTheme == THEME_DARK || (currentTheme == THEME_SYSTEM && isSystemDark());
-            const bool initialMainWindowShow = widget == this
-                && event->type() == QEvent::Show
-                && !windowsInitialShowHandled;
-            const bool initialMainWindowActivation = widget == this
-                && windowsSkipInitialActivationRefresh
-                && (event->type() == QEvent::WindowActivate
-                    || event->type() == QEvent::ActivationChange);
-            if (initialMainWindowShow || initialMainWindowActivation) {
-                setWindowsDarkTitleBar(widget, dark);
-                if (initialMainWindowShow) {
-                    windowsInitialShowHandled = true;
-                    windowsSkipInitialActivationRefresh = true;
-                    QTimer::singleShot(750, this, [this]() {
-                        windowsSkipInitialActivationRefresh = false;
-                    });
-                }
-                return QMainWindow::eventFilter(object, event);
-            }
-            const bool forceNativeFrameRefresh = event->type() == QEvent::Show
-                || event->type() == QEvent::Hide
-                || event->type() == QEvent::Close
-                || event->type() == QEvent::WindowActivate;
-            setWindowsDarkTitleBar(widget, dark, forceNativeFrameRefresh);
-            const QPointer<QWidget> guardedWidget(widget);
-            QTimer::singleShot(0, qApp, [guardedWidget, dark, forceNativeFrameRefresh]() {
-                setWindowsDarkTitleBar(guardedWidget, dark, forceNativeFrameRefresh);
-            });
-            QTimer::singleShot(100, qApp, [guardedWidget, dark, forceNativeFrameRefresh]() {
-                setWindowsDarkTitleBar(guardedWidget, dark, forceNativeFrameRefresh);
-            });
-            QTimer::singleShot(300, qApp, [dark, forceNativeFrameRefresh]() {
-                setWindowsDarkTitleBars(dark, forceNativeFrameRefresh);
-            });
-            QTimer::singleShot(700, qApp, [dark]() { setWindowsDarkTitleBars(dark); });
-        }
+    if (event->type() == QEvent::Show && eventWidget && eventWidget->isWindow()
+            && (eventWidget == this || qobject_cast<QDialog *>(eventWidget))) {
+        if (eventWidget == this) setWindowsFramelessFrame(this);
+        const bool dark = currentTheme == THEME_DARK || (currentTheme == THEME_SYSTEM && isSystemDark());
+        setWindowsDarkTitleBar(eventWidget, dark);
     }
     if (object == this && event->type() == QEvent::WindowStateChange) {
         updateAccentBorderOverlay();
