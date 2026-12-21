@@ -4,6 +4,8 @@
 #include "apkfile.h"
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
+#include "iconexportdialog.h"
+#include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
 #include <QHeaderView>
@@ -12,6 +14,7 @@
 #include <QContextMenuEvent>
 #include <QIcon>
 #include <QLabel>
+#include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
@@ -27,7 +30,6 @@
 #include <QDebug>
 #include <QPainter>
 #include <QProxyStyle>
-#include <QPointer>
 #include <QResizeEvent>
 #include <QRegion>
 #include <QSettings>
@@ -679,7 +681,10 @@ private:
             painter->drawRoundedRect(r, 2, 2);
         }
 
-        if (checked) {
+        if (!radio && (option->state & State_NoChange)) {
+            painter->setPen(QPen(enabled ? QColor(241, 241, 241) : QColor(140, 140, 140), 2));
+            painter->drawLine(r.left() + 3, r.center().y(), r.right() - 3, r.center().y());
+        } else if (checked) {
             painter->setPen(QPen(enabled ? QColor(241, 241, 241) : QColor(140, 140, 140), 1.7,
                                  Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             if (radio) {
@@ -806,17 +811,17 @@ protected:
     }
 };
 
-class ResourceApiComboBox : public IconSizePresetComboBox
+class ResourceComboBox : public IconSizePresetComboBox
 {
 public:
-    explicit ResourceApiComboBox(QWidget *parent) : IconSizePresetComboBox(parent)
+    explicit ResourceComboBox(QWidget *parent) : IconSizePresetComboBox(parent)
     {
         setSizeAdjustPolicy(AdjustToContents);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         connect(this, &QComboBox::currentTextChanged, this, &QWidget::setToolTip);
     }
 
-    // Only the popup needs room for the longest codename in android-api.ini.
+    // Keep parenthesized Android codenames and native language names in the popup.
     QSize minimumSizeHint() const override
     {
         QSize size = IconSizePresetComboBox::minimumSizeHint();
@@ -964,7 +969,7 @@ static HWND hwndForWidget(QWidget *widget)
     return widget ? reinterpret_cast<HWND>(widget->winId()) : nullptr;
 }
 
-static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefresh = false)
+static void setWindowsFramelessFrame(QWidget *widget)
 {
     if (!widget || !widget->isWindow() || !widget->windowFlags().testFlag(Qt::FramelessWindowHint)) {
         return;
@@ -978,7 +983,6 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
     using GetWindowLongPtrFunc = LONG_PTR (WINAPI *)(HWND, int);
     using SetWindowLongPtrFunc = LONG_PTR (WINAPI *)(HWND, int, LONG_PTR);
     using SetWindowPosFunc = BOOL (WINAPI *)(HWND, HWND, int, int, int, int, UINT);
-    using GetWindowRectFunc = BOOL (WINAPI *)(HWND, LPRECT);
     HMODULE user32 = LoadLibraryW(L"user32.dll");
     if (!user32) {
         return;
@@ -987,7 +991,6 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
     auto getWindowLongPtr = reinterpret_cast<GetWindowLongPtrFunc>(GetProcAddress(user32, "GetWindowLongPtrW"));
     auto setWindowLongPtr = reinterpret_cast<SetWindowLongPtrFunc>(GetProcAddress(user32, "SetWindowLongPtrW"));
     auto setWindowPos = reinterpret_cast<SetWindowPosFunc>(GetProcAddress(user32, "SetWindowPos"));
-    auto getWindowRect = reinterpret_cast<GetWindowRectFunc>(GetProcAddress(user32, "GetWindowRect"));
     if (!getWindowLongPtr || !setWindowLongPtr || !setWindowPos) {
         FreeLibrary(user32);
         return;
@@ -1011,30 +1014,12 @@ static void setWindowsFramelessFrame(QWidget *widget, bool forceNativeFrameRefre
 
     UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
     setWindowPos(hwnd, nullptr, 0, 0, 0, 0, flags);
-    if (forceNativeFrameRefresh && getWindowRect) {
-        RECT rect;
-        if (getWindowRect(hwnd, &rect)) {
-            const int width = rect.right - rect.left;
-            const int height = rect.bottom - rect.top;
-            setWindowPos(hwnd, nullptr, 0, 0, width, height + 1,
-                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-            setWindowPos(hwnd, nullptr, 0, 0, width, height,
-                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        }
-    }
     FreeLibrary(user32);
 }
-#endif
 
-static void setWindowsDarkTitleBar(QWidget *widget, bool dark, bool forceNativeFrameRefresh = false)
+// Apply DWM colors before the first paint. Resizing on activation causes visible flashes.
+static void setWindowsDarkTitleBar(QWidget *widget, bool dark)
 {
-#ifdef Q_OS_WIN
-    if (!widget || !widget->isWindow() || qobject_cast<QMenu *>(widget)) {
-        return;
-    }
-
-    setWindowsFramelessFrame(widget, forceNativeFrameRefresh);
-
     using DwmSetWindowAttributeFunc = HRESULT (WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
     HMODULE module = LoadLibraryW(L"dwmapi.dll");
     if (!module) {
@@ -1062,67 +1047,13 @@ static void setWindowsDarkTitleBar(QWidget *widget, bool dark, bool forceNativeF
             setAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, &systemDarkCaption, sizeof(systemDarkCaption));
         }
 
-        auto applyCaptionColors = [&]() {
-            setAttribute(hwnd, DWMWA_CAPTION_COLOR, &captionColor, sizeof(captionColor));
-            setAttribute(hwnd, DWMWA_BORDER_COLOR, &borderColor, sizeof(borderColor));
-            setAttribute(hwnd, DWMWA_TEXT_COLOR, &textColor, sizeof(textColor));
-        };
-        applyCaptionColors();
-        using SetWindowPosFunc = BOOL (WINAPI *)(HWND, HWND, int, int, int, int, UINT);
-        using GetWindowRectFunc = BOOL (WINAPI *)(HWND, LPRECT);
-        HMODULE user32 = LoadLibraryW(L"user32.dll");
-        if (user32) {
-            auto setWindowPos = reinterpret_cast<SetWindowPosFunc>(GetProcAddress(user32, "SetWindowPos"));
-            auto getWindowRect = reinterpret_cast<GetWindowRectFunc>(GetProcAddress(user32, "GetWindowRect"));
-            if (setWindowPos) {
-                setWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-                if (forceNativeFrameRefresh && getWindowRect) {
-                    RECT rect;
-                    if (getWindowRect(hwnd, &rect)) {
-                        const int width = rect.right - rect.left;
-                        const int height = rect.bottom - rect.top;
-                        setWindowPos(hwnd, nullptr, 0, 0, width, height + 1,
-                                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        setWindowPos(hwnd, nullptr, 0, 0, width, height,
-                                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-                    }
-                }
-            }
-            applyCaptionColors();
-            using RedrawWindowFunc = BOOL (WINAPI *)(HWND, const RECT *, HRGN, UINT);
-            auto redrawWindow = reinterpret_cast<RedrawWindowFunc>(GetProcAddress(user32, "RedrawWindow"));
-            if (redrawWindow) {
-                redrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW | RDW_ALLCHILDREN);
-            }
-            FreeLibrary(user32);
-        }
+        setAttribute(hwnd, DWMWA_CAPTION_COLOR, &captionColor, sizeof(captionColor));
+        setAttribute(hwnd, DWMWA_BORDER_COLOR, &borderColor, sizeof(borderColor));
+        setAttribute(hwnd, DWMWA_TEXT_COLOR, &textColor, sizeof(textColor));
     }
     FreeLibrary(module);
-#else
-    Q_UNUSED(widget)
-    Q_UNUSED(dark)
-    Q_UNUSED(forceNativeFrameRefresh)
+}
 #endif
-}
-
-static void setWindowsDarkTitleBars(bool dark, bool forceNativeFrameRefresh = false)
-{
-    foreach (QWidget *widget, QApplication::topLevelWidgets()) {
-        setWindowsDarkTitleBar(widget, dark, forceNativeFrameRefresh);
-    }
-}
-
-static void scheduleWindowsDarkTitleBars(bool dark)
-{
-    setWindowsDarkTitleBars(dark, true);
-    foreach (int delay, QList<int>() << 0 << 100 << 300 << 700) {
-        const bool forceNativeFrameRefresh = delay <= 100;
-        QTimer::singleShot(delay, qApp, [dark, forceNativeFrameRefresh]() {
-            setWindowsDarkTitleBars(dark, forceNativeFrameRefresh);
-        });
-    }
-}
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -1204,8 +1135,6 @@ void MainWindow::init_core()
     manualUpdateCheck = false;
     framelessResizeCursorActive = false;
     windowsThemePrimed = false;
-    windowsInitialShowHandled = false;
-    windowsSkipInitialActivationRefresh = false;
     accentBorderOverlay = NULL;
     customTitleBar = NULL;
     mainMenuBar = NULL;
@@ -1297,6 +1226,7 @@ void MainWindow::init_gui()
     actIconOpen = new QAction(iconActions);
     actIconSave = new QAction(iconActions);
     actExportPreview = new QAction(iconActions);
+    actExportAll = new QAction(iconActions);
     actResourceDiagnostics = new QAction(iconActions);
     actResourceDiagnostics->setObjectName("resourceDiagnostics");
     menuIconAdd = new QMenu(this);
@@ -1330,6 +1260,11 @@ void MainWindow::init_gui()
     actPreviewShapeTeardrop = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeTeardrop);
     actPreviewShapeHexagon = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeHexagon);
     actPreviewShapeOctagon = addPreviewChoice(menuPreviewShape, previewShapeActions, DrawArea::PreviewShapeOctagon);
+    menuPreviewShape->addSeparator();
+    maskSeparator = menuPreviewShape->addSeparator();
+    actImportMask = menuPreviewShape->addAction(QString());
+    actPasteMask = menuPreviewShape->addAction(QString());
+    actRemoveMask = menuPreviewShape->addAction(QString());
     actPacking = new QAction(this);
     actKeys = new QAction(this);
     menuLang = new QMenu(this);
@@ -1436,6 +1371,7 @@ void MainWindow::init_gui()
     actIconOpen->setIcon(QIcon(":/gfx/actions/open-icon.png"));
     actIconSave->setIcon(QIcon(":/gfx/actions/save.png"));
     actExportPreview->setIcon(QIcon(":/gfx/actions/export-preview.png"));
+    actExportAll->setIcon(QIcon(":/gfx/actions/open-list.png"));
     actResourceDiagnostics->setIcon(QIcon(":/gfx/actions/resource-diagnostics.png"));
     actIconBackground->setIcon(QIcon(":/gfx/actions/preview-background.png"));
     actIconRemove->setIcon(QIcon(":/gfx/actions/remove.png"));
@@ -1521,7 +1457,7 @@ void MainWindow::init_gui()
 
     auto *layoutResources = new QHBoxLayout;
     auto *apiLabel = new QLabel("Android API:", tabIcons);
-    resourceApi = new ResourceApiComboBox(tabIcons);
+    resourceApi = new ResourceComboBox(tabIcons);
     resourceApi->setObjectName("resourceApi");
     resourceApi->addItem(QString(), 0);
     const auto levels = ResourceConfiguration::apiLevels(Path::Data::shared() + "android-api.ini");
@@ -1534,10 +1470,28 @@ void MainWindow::init_gui()
     resourceMode = new IconSizePresetComboBox(tabIcons);
     resourceMode->setObjectName("resourceMode");
     resourceMode->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    resourceMode->addItems({QString(), QString()});
+    resourceMode->addItem(QString(), int(ResourceConfiguration::Mode::Default));
+    resourceMode->addItem(QString(), int(ResourceConfiguration::Mode::Day));
+    resourceMode->addItem(QString(), int(ResourceConfiguration::Mode::Night));
+
+    auto *layoutLocale = new QHBoxLayout;
+    resourceLanguage = new QLabel(tabIcons);
+    resourceLocale = new ResourceComboBox(tabIcons);
+    resourceLocale->setObjectName("resourceLocale");
+    resourceLocale->addItem(QString(), QString());
+    resourceLanguage->setBuddy(resourceLocale);
+    resourceDirection = new IconSizePresetComboBox(tabIcons);
+    resourceDirection->setObjectName("resourceDirection");
+    resourceDirection->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    resourceDirection->addItem(QString(), int(Qt::LayoutDirectionAuto));
+    resourceDirection->addItem("LTR", int(Qt::LeftToRight));
+    resourceDirection->addItem("RTL", int(Qt::RightToLeft));
+    layoutLocale->addWidget(resourceLanguage);
+    layoutLocale->addWidget(resourceLocale, 1);
+    layoutLocale->addWidget(resourceDirection);
 #ifdef Q_OS_WIN
     // Fusion's menu delegate draws a check mark over text-only combo box items.
-    for (auto *combo : {resourceApi, resourceMode})
+    for (auto *combo : {resourceApi, resourceMode, resourceLocale, resourceDirection})
         combo->setItemDelegate(new QStyledItemDelegate(combo));
 #endif
     resourceReset = new QToolButton(tabIcons);
@@ -1549,7 +1503,7 @@ void MainWindow::init_gui()
     layoutResources->addWidget(apiLabel);
     layoutResources->addWidget(resourceApi, 1);
     layoutResources->addWidget(resourceMode);
-    layoutResources->addWidget(resourceReset);
+    layoutLocale->addWidget(resourceReset);
 
     listIcons = new QTreeView(this);
     listIcons->setHeaderHidden(true);
@@ -1676,6 +1630,7 @@ void MainWindow::init_gui()
 
     layoutIcons->addLayout(layoutDevices);
     layoutIcons->addLayout(layoutResources);
+    layoutIcons->addLayout(layoutLocale);
     layoutIcons->addWidget(resourceStatus);
     layoutIcons->addWidget(liveControls);
     layoutIcons->addWidget(iconsStack);
@@ -1808,11 +1763,23 @@ void MainWindow::init_slots()
     connect(actIconOpen, SIGNAL(triggered()), this, SLOT(icon_open()));
     connect(actIconSave, SIGNAL(triggered()), this, SLOT(icon_save()));
     connect(actExportPreview, &QAction::triggered, this, [this]() { icon_exportPreview(); });
+    connect(actExportAll, &QAction::triggered, this, [this]() {
+        if (!apk || loadingPreview || loadingDisabled || !iconsProxy->rowCount()) return;
+        IconExportDialog dialog(*iconsProxy, *drawArea, currentApk,
+                                clockLive->isChecked() ? QTime() : clockTime->time(),
+                                calendarLive->isChecked() ? QDate() : calendarDate->date(), this);
+        dialog.exec();
+    });
     connect(actResourceDiagnostics, &QAction::triggered, this, [this]() {
         if (!apk || loadingPreview || loadingDisabled) return;
         const auto &model = resourcePreview ? *resourcePreview : apk->iconsModel;
-        const auto mode = resourcePreview ? " / " + resourceMode->currentText() : QString();
-        ResourceDialog dialog(drawArea->getIcon(), model.resourceIssues(), resourceApi->currentText() + mode, this);
+        QStringList config{resourceApi->currentText()};
+        if (resourcePreview) {
+            config << resourceMode->accessibleName() + ": " + resourceMode->currentText()
+                   << resourceLanguage->text() + " " + resourceLocale->currentText()
+                   << resourceDirection->currentText();
+        }
+        ResourceDialog dialog(drawArea->getIcon(), model.resourceIssues(), config.join(" / "), this);
         dialog.exec();
     });
     connect(actIconRemove, SIGNAL(triggered()), this, SLOT(removeIcon()));
@@ -1823,8 +1790,8 @@ void MainWindow::init_slots()
     connect(actIconClone, SIGNAL(triggered()), this, SLOT(cloneIcons()));
     connect(actIconBackground, SIGNAL(triggered()), this, SLOT(setPreviewColor()));
     connect(actViewActivities, &QAction::toggled, iconsProxy, &IconsProxy::setShowActivities);
-    connect(resourceApi, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
-    connect(resourceMode, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
+    for (auto *combo : {resourceApi, resourceMode, resourceLocale, resourceDirection})
+        connect(combo, &QComboBox::activated, this, &MainWindow::requestResourcePreview);
     connect(resourceReset, &QToolButton::clicked, this, &MainWindow::resetResourcePreview);
     connect(actViewDisabledLaunchers, &QAction::toggled, this, [this](bool show) {
         const QPersistentModelIndex current = iconsProxy->mapToSource(listIcons->currentIndex());
@@ -1851,8 +1818,22 @@ void MainWindow::init_slots()
     connect(actMonochromeForeground, &QAction::triggered, this, [this]() { chooseMonochromeColor(true); });
     connect(actMonochromeBackground, &QAction::triggered, this, [this]() { chooseMonochromeColor(false); });
     connect(previewShapeActions, &QActionGroup::triggered, this, [this](QAction *action) {
-        drawArea->setPreviewShape(static_cast<DrawArea::PreviewShape>(action->data().toInt()));
+        const auto name = action->property("maskName").toString();
+        actRemoveMask->setEnabled(!name.isEmpty());
+        if (name.isEmpty()) {
+            drawArea->setPreviewShape(static_cast<DrawArea::PreviewShape>(action->data().toInt()));
+            return;
+        }
+        const auto mask = PreviewMasks(Settings::maskDirectory()).load(name);
+        drawArea->setPreviewMask(mask);
+        if (mask.isNull()) {
+            actPreviewShapeNone->trigger();
+            warning(menuPreviewShape->title(), tr("Could not load the saved mask."));
+        }
     });
+    connect(actImportMask, &QAction::triggered, this, [this]() { importPreviewMask(false); });
+    connect(actPasteMask, &QAction::triggered, this, [this]() { importPreviewMask(true); });
+    connect(actRemoveMask, &QAction::triggered, this, &MainWindow::removePreviewMask);
     connect(actPacking, SIGNAL(triggered()), toolDialog, SLOT(open()));
     connect(actKeys, SIGNAL(triggered()), keyManager, SLOT(open()));
     connect(actThemeSystem, &QAction::triggered, [=]() { setTheme(THEME_SYSTEM); });
@@ -1973,7 +1954,18 @@ void MainWindow::settings_load()
     };
     // Choosing a palette also enables themed mode. Restore the user's mode last.
     restoreChoice(monochromePaletteActions, "palette");
-    restoreChoice(previewShapeActions, "shape");
+    // A settings reset keeps the user's files, but clears the selected mask.
+    for (auto *action : previewShapeActions->actions()) {
+        if (action->property("maskName").isValid()) delete action;
+    }
+    QAction *selectedMask = nullptr;
+    const auto masks = PreviewMasks(Settings::maskDirectory()).names();
+    for (const auto &name : masks) {
+        auto *action = addPreviewMask(name);
+        if (name == preview.value("mask").toString()) selectedMask = action;
+    }
+    if (selectedMask) selectedMask->trigger();
+    else restoreChoice(previewShapeActions, "shape");
     restoreChoice(adaptivePreviewModeActions, "mode");
 
     // Recent List:
@@ -2059,8 +2051,17 @@ void MainWindow::setLanguage(QString lang)
     tabs->setTabText(2, tr("Properties")); // tr("Details")
     devicesLabel->setText(tr("Icon size preset:"));
     resourceApi->setItemText(0, tr("All resources"));
-    resourceMode->setItemText(0, tr("Day"));
-    resourceMode->setItemText(1, tr("Night"));
+    resourceMode->setItemText(0, tr("Default"));
+    resourceMode->setItemText(1, tr("Day"));
+    resourceMode->setItemText(2, tr("Night"));
+    resourceMode->setToolTip(tr("Day") + " / " + tr("Night"));
+    resourceMode->setAccessibleName(resourceMode->toolTip());
+    resourceLanguage->setText(tr("Language") + ":");
+    resourceLocale->setItemText(0, tr("Default"));
+    resourceDirection->setToolTip(tr("Layout direction"));
+    resourceDirection->setAccessibleName(resourceDirection->toolTip());
+    resourceDirection->setItemData(1, tr("Left to right"), Qt::ToolTipRole);
+    resourceDirection->setItemData(2, tr("Right to left"), Qt::ToolTipRole);
     resourceReset->setToolTip(tr("Return to editing"));
     resourceReset->setAccessibleName(resourceReset->toolTip());
     updateResourceControls();
@@ -2089,6 +2090,7 @@ void MainWindow::setLanguage(QString lang)
     actIconOpen->setText(tr("Replace &Icon"));
     actIconSave->setText(tr("&Save Icon"));
     actExportPreview->setText(tr("Export Preview..."));
+    actExportAll->setText(tr("Export All Icons..."));
     actResourceDiagnostics->setText(tr("Resource diagnostics..."));
     clockLive->setText(tr("Current time"));
     calendarLive->setText(tr("Current date"));
@@ -2123,6 +2125,9 @@ void MainWindow::setLanguage(QString lang)
     actPreviewShapeTeardrop->setText(tr("Teardrop"));
     actPreviewShapeHexagon->setText(tr("Hexagon"));
     actPreviewShapeOctagon->setText(tr("Octagon"));
+    actImportMask->setText(tr("Import Mask..."));
+    actPasteMask->setText(tr("Paste Android Path..."));
+    actRemoveMask->setText(tr("Remove Selected Mask..."));
     actIconBackground->setText(tr("Preview Background &Color"));
     actPacking->setText(tr("&Repacking"));
     actKeys->setText(tr("Key Manager"));
@@ -2213,10 +2218,10 @@ void MainWindow::applyTheme(QString theme)
         }
         customTitleBar->update();
     }
-    if (initialThemeApply) {
-        setWindowsDarkTitleBars(dark);
-    } else {
-        scheduleWindowsDarkTitleBars(dark);
+    for (QWidget *window : QApplication::topLevelWidgets()) {
+        if (window->isVisible() && (window == this || qobject_cast<QDialog *>(window))) {
+            setWindowsDarkTitleBar(window, dark);
+        }
     }
     windowsThemePrimed = true;
     updateAccentBorderOverlay();
@@ -2384,6 +2389,7 @@ void MainWindow::updateIconActions(Icon *icon)
     actIconOpen->setEnabled(editable);
     actIconSave->setEnabled(icon);
     actExportPreview->setEnabled(icon);
+    actExportAll->setEnabled(iconsProxy->rowCount() > 0);
     const auto *model = resourcePreview ? resourcePreview.get() : (apk ? &apk->iconsModel : nullptr);
     actResourceDiagnostics->setEnabled(icon || (model && (!model->rowCount() || !model->resourceIssues().entries.isEmpty())));
     actIconScale->setEnabled(bitmapTools);
@@ -2413,7 +2419,9 @@ void MainWindow::setIconsLoading(bool loading)
     }
     devices->setEnabled(!loading);
     resourceApi->setEnabled(!loading);
-    resourceMode->setEnabled(!loading && resourcePreview);
+    resourceMode->setEnabled(!loading);
+    resourceLocale->setEnabled(!loading && resourceLocale->count() > 1);
+    resourceDirection->setEnabled(!loading);
     resourceReset->setEnabled(!loading && resourcePreview);
     actViewDisabledLaunchers->setEnabled(!loading && !resourcePreview);
     const bool editable = apk && !loading && !resourcePreview;
@@ -2430,28 +2438,45 @@ void MainWindow::updateResourceControls()
 {
     if (!loadingPreview) {
         resourceApi->setCurrentIndex(resourceApi->findData(resourceConfiguration.api));
-        resourceMode->setCurrentIndex(resourceConfiguration.night ? 1 : 0);
+        resourceMode->setCurrentIndex(resourceMode->findData(int(resourceConfiguration.mode)));
+        resourceLocale->setCurrentIndex(resourceLocale->findData(resourceConfiguration.locale));
+        resourceDirection->setCurrentIndex(resourceDirection->findData(int(resourceConfiguration.direction)));
     }
+    auto automatic = selectedResourceConfiguration();
+    automatic.direction = Qt::LayoutDirectionAuto;
+    const bool rtl = automatic.effectiveDirection(QGuiApplication::layoutDirection()) == Qt::RightToLeft;
+    resourceDirection->setItemText(0, tr("Auto") + (rtl ? " (RTL)" : " (LTR)"));
     resourceStatus->setVisible(bool(resourcePreview));
     resourceStatus->setText(resourcePreview && !iconsProxy->rowCount()
                             ? tr("No icons match this configuration.") : tr("Resource preview (read-only)"));
 }
 
+ResourceConfiguration MainWindow::selectedResourceConfiguration() const
+{
+    return {resourceApi->currentData().toInt(), ResourceConfiguration::Mode(resourceMode->currentData().toInt()),
+            resourceLocale->currentData().toString(), Qt::LayoutDirection(resourceDirection->currentData().toInt())};
+}
+
 void MainWindow::requestResourcePreview()
 {
     if (!apk || loadingPreview || loadingDisabled) return;
-    const int api = resourceApi->currentData().toInt();
-    if (!api) {
+    const auto config = selectedResourceConfiguration();
+    if (!config.isPreview()) {
         resetResourcePreview();
         return;
     }
-    const bool night = resourceMode->currentIndex() == 1;
-    if (api == resourceConfiguration.api && night == resourceConfiguration.night) return;
-    qDebug() << "Previewing APK resources: API" << api << (night ? "night" : "notnight");
+    if (config.api == resourceConfiguration.api && config.mode == resourceConfiguration.mode
+            && config.locale == resourceConfiguration.locale && config.direction == resourceConfiguration.direction) return;
+    const auto mode = config.mode == ResourceConfiguration::Mode::Night ? "night"
+                    : config.mode == ResourceConfiguration::Mode::Day ? "notnight" : "default";
+    qDebug() << "Previewing APK resources: API" << (config.api ? QString::number(config.api) : QStringLiteral("all"))
+             << "mode" << mode << "locale"
+             << (config.locale.isEmpty() ? QStringLiteral("default") : config.locale)
+             << (config.effectiveDirection(QGuiApplication::layoutDirection()) == Qt::RightToLeft ? "RTL" : "LTR");
     loadingPreview = true;
     iconActions->setEnabled(false);
     setIconsLoading(true);
-    apkManager->preview({api, night}, actViewDisabledLaunchers->isChecked());
+    apkManager->preview(config, actViewDisabledLaunchers->isChecked());
 }
 
 void MainWindow::cancelResourcePreview()
@@ -2471,7 +2496,7 @@ void MainWindow::finishResourcePreview(Apk::File::Prepared data)
         if (!resourcePreview) editorSelection = current;
         const auto *selected = static_cast<Icon *>(current.internalPointer());
         auto next = Apk::File::previewIcons(data);
-        resourceConfiguration = {resourceApi->currentData().toInt(), resourceMode->currentIndex() == 1};
+        resourceConfiguration = selectedResourceConfiguration();
         // Keep the old source alive until the tree and drawing area have detached.
         setCurrentIcon(QModelIndex());
         resourcePreview.swap(next);
@@ -2566,6 +2591,12 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 {
     this->apk = apk;
     setActiveApk(apk->getFilePath());
+    for (const auto &tag : apk->resourceLocales()) {
+        const QLocale locale(tag);
+        // Qt calls the default English locale "American English", even for bare en.
+        const auto name = tag == "en" ? QLocale::languageToString(locale.language()) : locale.nativeLanguageName();
+        resourceLocale->addItem(name.isEmpty() ? tag : tag + " (" + name + ")", tag);
+    }
 
     // Set models:
 
@@ -2806,6 +2837,98 @@ bool MainWindow::icon_revert()
     return result;
 }
 
+QAction *MainWindow::addPreviewMask(const QString &name)
+{
+    auto label = menuPreviewShape->fontMetrics().elidedText(name, Qt::ElideMiddle, Gui::Screen::scaled(340));
+    auto *action = new QAction(label.replace("&", "&&"), previewShapeActions);
+    action->setProperty("maskName", name);
+    action->setCheckable(true);
+    menuPreviewShape->insertAction(maskSeparator, action);
+    return action;
+}
+
+void MainWindow::importPreviewMask(bool paste)
+{
+    QString baseName;
+    QImage image;
+    const auto title = menuPreviewShape->title();
+    if (paste) {
+        QDialog dialog(this);
+        dialog.setWindowTitle(actPasteMask->text());
+        auto *layout = new QVBoxLayout(&dialog);
+        auto *name = new QLineEdit("Android", &dialog);
+        name->setMaxLength(64);
+        auto *data = new QPlainTextEdit(&dialog);
+        data->setPlaceholderText("M50,0 L100,50 L50,100 L0,50 Z");
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        buttons->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
+        layout->addWidget(new QLabel(tr("Mask name"), &dialog));
+        layout->addWidget(name);
+        layout->addWidget(new QLabel("config_icon_mask / pathData (100 x 100)", &dialog));
+        layout->addWidget(data);
+        auto *validation = new QLabel(tr("Invalid or empty mask. Check the Android path."), &dialog);
+        validation->setWordWrap(true);
+        validation->setStyleSheet(dialog.palette().window().color().lightness() < 128
+                                 ? "color: #ff9999" : "color: #ae1628");
+        validation->hide();
+        layout->addWidget(validation);
+        layout->addWidget(buttons);
+        connect(data, &QPlainTextEdit::textChanged, validation, &QLabel::hide);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+            image = PreviewMasks::fromData(data->toPlainText().toUtf8());
+            if (image.isNull()) {
+                validation->show();
+                data->setFocus();
+                return;
+            }
+            dialog.accept();
+        });
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        data->setFocus();
+        dialog.resize(Gui::Screen::scaled(440, 290));
+        if (!dialog.exec()) return;
+        baseName = name->text();
+    } else {
+        const auto filter = tr("Supported Formats") + " (*.png *.svg *.xml *.txt *.path);;"
+            + tr("All Files") + " (*)";
+        const auto file = QFileDialog::getOpenFileName(this, actImportMask->text(), currentPath, filter);
+        if (file.isEmpty()) return;
+        baseName = QFileInfo(file).completeBaseName();
+        image = PreviewMasks::fromFile(file);
+        if (image.isNull()) {
+            warning(title, tr("Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas."));
+            return;
+        }
+    }
+    const auto name = PreviewMasks(Settings::maskDirectory()).save(baseName, image);
+    if (name.isEmpty()) {
+        error(title, tr("Could not save the mask."), Path::display(Settings::maskDirectory()));
+        return;
+    }
+    addPreviewMask(name)->trigger();
+}
+
+void MainWindow::removePreviewMask()
+{
+    auto *action = previewShapeActions->checkedAction();
+    const auto name = action->property("maskName").toString();
+    if (name.isEmpty()) return;
+    const auto title = menuPreviewShape->title();
+    QMessageBox confirm(QMessageBox::Question, title,
+                        tr("Remove the saved mask? The original file will not be deleted."),
+                        QMessageBox::Yes | QMessageBox::No, this);
+    confirm.setDefaultButton(QMessageBox::No);
+    confirm.button(QMessageBox::Yes)->setText(tr("Remove"));
+    confirm.button(QMessageBox::No)->setText(tr("Cancel"));
+    if (confirm.exec() != QMessageBox::Yes) return;
+    if (!PreviewMasks(Settings::maskDirectory()).remove(name)) {
+        error(title, tr("Could not remove the mask."), Path::display(Settings::maskDirectory()));
+        return;
+    }
+    actPreviewShapeNone->trigger();
+    delete action;
+}
+
 void MainWindow::setCustomMonochromeColors(const MonochromeColors &colors)
 {
     drawArea->setCustomColors(colors);
@@ -2991,6 +3114,7 @@ void MainWindow::apk_close()
     resourcePreview.reset();
     editorSelection = QModelIndex();
     resourceConfiguration = {};
+    while (resourceLocale->count() > 1) resourceLocale->removeItem(resourceLocale->count() - 1);
     updateResourceControls();
     tableManifest->setModel(NULL);
     tableTitles->setModel(NULL);
@@ -3385,53 +3509,14 @@ bool MainWindow::eventFilter(QObject *object, QEvent *event)
         }
     }
 
-    if (event->type() == QEvent::Show ||
-        event->type() == QEvent::WindowStateChange ||
-        event->type() == QEvent::Hide ||
-        event->type() == QEvent::Close ||
-        event->type() == QEvent::WindowActivate ||
-        event->type() == QEvent::WindowDeactivate ||
-        event->type() == QEvent::ActivationChange) {
-        // A submenu has no title bar. Opening it must not schedule frame refreshes for every window.
-        QWidget *widget = eventWidget;
-        if (widget && widget->isWindow() && !qobject_cast<QMenu *>(widget)) {
-            const bool dark = currentTheme == THEME_DARK || (currentTheme == THEME_SYSTEM && isSystemDark());
-            const bool initialMainWindowShow = widget == this
-                && event->type() == QEvent::Show
-                && !windowsInitialShowHandled;
-            const bool initialMainWindowActivation = widget == this
-                && windowsSkipInitialActivationRefresh
-                && (event->type() == QEvent::WindowActivate
-                    || event->type() == QEvent::ActivationChange);
-            if (initialMainWindowShow || initialMainWindowActivation) {
-                setWindowsDarkTitleBar(widget, dark);
-                if (initialMainWindowShow) {
-                    windowsInitialShowHandled = true;
-                    windowsSkipInitialActivationRefresh = true;
-                    QTimer::singleShot(750, this, [this]() {
-                        windowsSkipInitialActivationRefresh = false;
-                    });
-                }
-                return QMainWindow::eventFilter(object, event);
-            }
-            const bool forceNativeFrameRefresh = event->type() == QEvent::Show
-                || event->type() == QEvent::Hide
-                || event->type() == QEvent::Close
-                || event->type() == QEvent::WindowActivate;
-            setWindowsDarkTitleBar(widget, dark, forceNativeFrameRefresh);
-            const QPointer<QWidget> guardedWidget(widget);
-            QTimer::singleShot(0, qApp, [guardedWidget, dark, forceNativeFrameRefresh]() {
-                setWindowsDarkTitleBar(guardedWidget, dark, forceNativeFrameRefresh);
-            });
-            QTimer::singleShot(100, qApp, [guardedWidget, dark, forceNativeFrameRefresh]() {
-                setWindowsDarkTitleBar(guardedWidget, dark, forceNativeFrameRefresh);
-            });
-            QTimer::singleShot(300, qApp, [dark, forceNativeFrameRefresh]() {
-                setWindowsDarkTitleBars(dark, forceNativeFrameRefresh);
-            });
-            QTimer::singleShot(700, qApp, [dark]() { setWindowsDarkTitleBars(dark); });
-        }
+#ifdef Q_OS_WIN
+    if (event->type() == QEvent::Show && eventWidget && eventWidget->isWindow()
+            && (eventWidget == this || qobject_cast<QDialog *>(eventWidget))) {
+        if (eventWidget == this) setWindowsFramelessFrame(this);
+        const bool dark = currentTheme == THEME_DARK || (currentTheme == THEME_SYSTEM && isSystemDark());
+        setWindowsDarkTitleBar(eventWidget, dark);
     }
+#endif
     if (object == this && event->type() == QEvent::WindowStateChange) {
         updateAccentBorderOverlay();
     }
@@ -3523,7 +3608,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
     Settings::set_preview({
         {"mode", adaptivePreviewModeActions->checkedAction()->data()},
         {"palette", monochromePaletteActions->checkedAction()->data()},
-        {"shape", previewShapeActions->checkedAction()->data()},
+        {"shape", previewShapeActions->checkedAction()->data().toInt()},
+        {"mask", previewShapeActions->checkedAction()->property("maskName").toString()},
         {"foreground", colors.foreground.name()},
         {"background", colors.background.name()}
     });

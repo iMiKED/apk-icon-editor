@@ -737,6 +737,26 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Varsayılan</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Düzen yönü</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Soldan sağa</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Sağdan sola</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Otomatik</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Kaynak tanılama...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Download?</source>
       <translation>APK değiştirildi. Değişiklikler silinsin mi?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Maske içe aktar...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android yolunu yapıştır...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Seçili maskeyi kaldır...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Maske adı</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Kaydedilen maske yüklenemedi.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Maske geçersiz veya boş. Android yolunu kontrol edin.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Saydamlık içeren bir PNG, statik bir SVG veya Android maskesi kullanın. Maske hem görünür hem de saydam alanlar içermelidir.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Maske kaydedilemedi.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Kaldır</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Kaydedilen maske kaldırılsın mı? Özgün dosya silinmeyecek.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Maske kaldırılamadı.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Tüm simgeleri dışa aktar...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Önizlemeyi dışa aktar...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Download?</source>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Başka bir dil veya bölge</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Daha uygun bir dil seçeneği tercih edildi</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Başka bir düzen yönü</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Seçilen yöne uygun dosya tercih edildi</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Seçildi</translation>
     </message>
@@ -1673,6 +1757,129 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation>Raporu kopyala</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Tüm simgeleri dışa aktar</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Özgün görüntüler</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Önizlemeler</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Dallar</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Çeşitler</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Yoğunluklar</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamik</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Uyarlanabilir</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Eski</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standart</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Tek renkli</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Klasör:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Klasör seç</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Dışa aktar</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>İptal</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Klasörü aç</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Yeniden dene</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>ZIP arşivi</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Dosya:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP arşivini kaydet</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>ZIP olarak dışa aktarmak için JDK içindeki jar aracı gerekir.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP arşivi oluşturuluyor...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>ZIP arşivi oluşturulamadı.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Dışa aktarma durduruldu. ZIP arşivi kaydedilmedi.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>ZIP içindeki PNG dosyası sayısı: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG dosyaları: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>%1 dosyadan sonra dışa aktarma başarısız oldu: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Dışa aktarma durduruldu. Kaydedilen PNG sayısı: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Kaydedilen PNG sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Kapat</translation>
     </message>
   </context>
 </TS>

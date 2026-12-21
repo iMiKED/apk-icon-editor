@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -28,12 +29,14 @@ public:
     };
 
     struct Table {
+        QSet<QString> locales;
         QList<Alias> aliases;
         QList<Color> colors;
         QList<File> files;
     };
 
     static QString densityQualifier(quint16 density);
+    static QString localeTag(const QStringList &qualifiers);
     static Table readTable(const QString &filePath);
     static QList<Alias> readReferenceAliases(const QString &filePath);
 };

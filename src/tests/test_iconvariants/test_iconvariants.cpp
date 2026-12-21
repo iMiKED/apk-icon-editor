@@ -3,6 +3,9 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QColorDialog>
+#include <QDialogButtonBox>
+#include <QLineEdit>
+#include <QProgressBar>
 #include <QFileDialog>
 #include <QLabel>
 #include <QPainter>
@@ -21,9 +24,11 @@
 #include "resourcearsc.h"
 #include "androidvectorrenderer.h"
 #include "iconsproxy.h"
+#include "iconexportdialog.h"
 #include "adaptivereplacementdialog.h"
 #include "resourcedialog.h"
 #include "drawarea.h"
+#include "previewmask.h"
 
 class TestDecorationDelegate : public DecorationDelegate
 {
@@ -35,6 +40,7 @@ public:
 class TestIconVariants : public QObject
 {
     Q_OBJECT
+    using Mode = ResourceConfiguration::Mode;
     static void write(const QString &path, const QByteArray &bytes)
     {
         QDir().mkpath(QFileInfo(path).absolutePath());
@@ -120,6 +126,254 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void batchExport()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto apk = dir.filePath("sample.apk");
+        const QDir output(dir.filePath("sample-icons"));
+        IconsModel model;
+        IconsProxy icons;
+        AdaptiveIconDescriptor adaptive;
+        adaptive.xmlPath = "res/mipmap-anydpi/icon.xml";
+        adaptive.resourceRef = "@mipmap/icon";
+        adaptive.monochromeMask = QImage(48, 48, QImage::Format_Alpha8);
+        adaptive.monochromeMask.fill(Qt::transparent);
+        memset(adaptive.monochromeMask.scanLine(24), 255, 48);
+        LegacyIconDescriptor legacy { adaptive.resourceRef, adaptive.xmlPath, true };
+        auto *small = new Icon(adaptive.xmlPath, solid(Qt::red, 48), {}, adaptive, Icon::Mdpi);
+        auto *large = new Icon(adaptive.xmlPath, solid(Qt::blue), {}, Icon::Xxxhdpi);
+        auto *old = new Icon("res/mipmap-mdpi/icon.png", solid(Qt::green, 48).toImage(), legacy,
+                             Icon::Mdpi, Icon::ScopeApplication, Icon::EntryApplicationIcon);
+        auto *hidden = new Icon("res/drawable/hidden.png", solid(Qt::gray), {}, Icon::Tvdpi,
+                                Icon::ScopeDisabledLauncher, Icon::EntryActivityAliasIcon);
+        hidden->setLauncherDetails("test.disabled", "@drawable/unsafe:*?");
+        small->setPreviewOnly();
+        model.addIcons({ small, large, old, hidden });
+        icons.setSourceModel(&model);
+        DrawArea area;
+        area.setIcon(small);
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        area.setMonochromePalette(DrawArea::PaletteCustom);
+        area.setCustomColors({Qt::red, Qt::cyan});
+        const QString base = "app-icon-adaptive-mdpi-48x48";
+        const QString mono = "app-icon-monochrome-mdpi-48x48";
+        const QString oldName = "app-icon-legacy-mdpi-48x48";
+        write(output.filePath(base + ".png"), "existing");
+        IconExportDialog raw(icons, area, apk, {}, {});
+        raw.show();
+        const auto button = [](QDialog &dialog, QDialogButtonBox::ButtonRole role) -> QAbstractButton * {
+            const auto *buttons = dialog.findChild<QDialogButtonBox *>();
+            for (auto *button : buttons->buttons())
+                if (buttons->buttonRole(button) == role) return button;
+            return nullptr;
+        };
+        auto *start = button(raw, QDialogButtonBox::AcceptRole);
+        QVERIFY(start && start->isEnabled());
+        start->click();
+        auto *progress = raw.findChild<QProgressBar *>();
+        QCOMPARE(progress->maximum(), 4);
+        QTRY_COMPARE(progress->value(), 4);
+        QCOMPARE(output.entryList(QDir::Files | QDir::Hidden).size(), 5);
+        QCOMPARE(read(output.filePath(base + ".png")), QByteArray("existing"));
+        QCOMPARE(QImage(output.filePath(base + "-2.png")).pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(QImage(output.filePath(mono + ".png")).pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(QImage(output.filePath(mono + ".png")).pixelColor(24, 24).alpha(), 255);
+        QCOMPARE(QImage(output.filePath(oldName + ".png")).pixelColor(0, 0), QColor(Qt::green));
+        raw.close();
+
+        icons.setShowDisabledLaunchers(true);
+        IconExportDialog masked(icons, area, apk, {}, {});
+        masked.show();
+        const auto trees = masked.findChildren<QTreeWidget *>();
+        QCOMPARE(trees.size(), 2);
+        auto *root = trees.first()->topLevelItem(0);
+        auto *filters = trees.last();
+        root->setCheckState(0, Qt::Unchecked);
+        QVERIFY(!button(masked, QDialogButtonBox::AcceptRole)->isEnabled());
+        root->setCheckState(0, Qt::Checked);
+        auto *densities = filters->topLevelItem(1);
+        for (int i = 0; i < densities->childCount(); ++i)
+            if (densities->child(i)->text(0) == "xxxhdpi") densities->child(i)->setCheckState(0, Qt::Unchecked);
+        auto *variants = filters->topLevelItem(0);
+        for (int i = 0; i < variants->childCount(); ++i)
+            if (variants->child(i)->data(0, Qt::UserRole) == "legacy") variants->child(i)->setCheckState(0, Qt::Unchecked);
+        masked.findChildren<QRadioButton *>().last()->click();
+        button(masked, QDialogButtonBox::AcceptRole)->click();
+        progress = masked.findChild<QProgressBar *>();
+        QCOMPARE(progress->maximum(), 3);
+        QTRY_COMPARE(progress->value(), 3);
+        QVERIFY(QImage(output.filePath(base + "-preview.png")) == area.previewPixmap().toImage().convertToFormat(QImage::Format_ARGB32));
+        const QImage themed(output.filePath(mono + "-preview.png"));
+        QCOMPARE(themed.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(themed.pixelColor(24, 24), QColor(Qt::red));
+        QCOMPARE(themed.pixelColor(24, 28), QColor(Qt::cyan));
+        QVERIFY(!output.exists(oldName + "-preview.png"));
+        QCOMPARE(output.entryList({"alias-disabled-unsafe_-standard-tvdpi-*-preview.png"}).size(), 1);
+        QCOMPARE(area.getIcon(), small);
+        QVERIFY(!area.usesThemedPreview());
+        QVERIFY(!small->isModified() && !old->isModified());
+    }
+
+    void batchExportZip()
+    {
+        const auto name = QCoreApplication::applicationName();
+        const auto version = QCoreApplication::applicationVersion();
+        const auto restore = qScopeGuard([&]() {
+            QCoreApplication::setApplicationName(name);
+            QCoreApplication::setApplicationVersion(version);
+        });
+        QCoreApplication::setApplicationName("Icon export test");
+        QCoreApplication::setApplicationVersion("1.2.3");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto stem = dir.filePath(QString::fromUtf8("Иконки 1.2"));
+        IconsModel model;
+        IconsProxy icons;
+        AdaptiveIconDescriptor adaptive;
+        adaptive.xmlPath = "res/drawable/icon.xml";
+        adaptive.resourceRef = "@drawable/icon";
+        auto *first = new Icon(adaptive.xmlPath, solid(Qt::red), {}, adaptive, Icon::Xxxhdpi);
+        adaptive.xmlPath = "res/mipmap/icon.xml";
+        adaptive.resourceRef = "@mipmap/icon";
+        auto *second = new Icon(adaptive.xmlPath, solid(Qt::blue), {}, adaptive, Icon::Xxxhdpi);
+        auto *small = new Icon("res/mipmap/icon.png", solid(Qt::green, 48), {}, Icon::Mdpi);
+        model.addIcons({first, second, small});
+        icons.setSourceModel(&model);
+        DrawArea area;
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        IconExportDialog dialog(icons, area, stem + ".apk", {}, {});
+        dialog.show();
+        auto *path = dialog.findChild<QLineEdit *>();
+        auto *zip = dialog.findChild<QCheckBox *>();
+        QVERIFY(zip && !zip->isChecked());
+        const auto folder = path->text();
+        zip->click();
+        QCOMPARE(path->text(), folder + ".zip");
+        path->setText(stem);
+        zip->click();
+        QCOMPARE(path->text(), folder);
+        zip->click();
+        QCOMPARE(path->text(), stem);
+        auto *densities = dialog.findChildren<QTreeWidget *>().last()->topLevelItem(1);
+        for (int i = 0; i < densities->childCount(); ++i)
+            if (densities->child(i)->text(0) == "mdpi") densities->child(i)->setCheckState(0, Qt::Unchecked);
+        dialog.findChildren<QRadioButton *>().last()->click();
+        auto *buttons = dialog.findChild<QDialogButtonBox *>();
+        auto *progress = dialog.findChild<QProgressBar *>();
+        write(stem + ".zip", "existing");
+        write(dir.filePath("blocked"), "keep");
+        path->setText(dir.filePath("blocked/test.zip"));
+        buttons->accepted();
+        QTRY_VERIFY(path->isEnabled());
+        QCOMPARE(progress->value(), 0);
+        QCOMPARE(read(dir.filePath("blocked")), QByteArray("keep"));
+        path->setText(stem);
+        buttons->accepted();
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(stem + "-2.zip"), 15000);
+        QCOMPARE(QDir::fromNativeSeparators(path->text()), stem + "-2.zip");
+        QCOMPARE(progress->value(), 2);
+        QCOMPARE(progress->maximum(), 2);
+        QCOMPARE(read(stem + ".zip"), QByteArray("existing"));
+        const auto bytes = read(stem + "-2.zip");
+        const QByteArray comment = "Made with Icon export test 1.2.3 https://github.com/iMiKED/apk-icon-editor";
+        const auto end = bytes.lastIndexOf("PK\x05\x06");
+        QVERIFY(end >= 0);
+        QCOMPARE(bytes.mid(end + 20), QByteArray(1, char(comment.size())) + '\0' + comment);
+        QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).size(), 3);
+        QTemporaryDir extracted;
+        QVERIFY(extracted.isValid());
+        QProcess reader;
+        reader.setWorkingDirectory(extracted.path());
+        reader.start("jar", {"xf", stem + "-2.zip"});
+        QVERIFY(reader.waitForFinished());
+        QCOMPARE(reader.exitCode(), 0);
+        const QDir output(extracted.path());
+        const auto names = output.entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
+        const QString base = "app-icon-adaptive-xxxhdpi-192x192-preview";
+        QCOMPARE(names.size(), 2);
+        QVERIFY(names.contains(base + ".png"));
+        QVERIFY(names.contains(base + "-2.png"));
+        QList<QColor> colors;
+        for (const auto &name : names) {
+            const QImage image(output.filePath(name));
+            QCOMPARE(image.size(), QSize(192, 192));
+            QCOMPARE(image.pixelColor(0, 0).alpha(), 0);
+            colors << image.pixelColor(96, 96);
+        }
+        QVERIFY(colors.contains(Qt::red) && colors.contains(Qt::blue));
+    }
+
+    void batchExportCancellation()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto apk = dir.filePath("date.apk");
+        QDir output(dir.filePath("date-icons"));
+        IconsModel model;
+        IconsProxy icons;
+        DrawArea area;
+        for (int i = 1; i <= 31; ++i) {
+            auto *date = new Icon("day.png", solid(Qt::red), {}, Icon::Xxxhdpi, Icon::ScopeCalendar);
+            date->setCalendarDay({i, {{"days", "arrays.xml"}}});
+            model.addIcons({date});
+        }
+        icons.setSourceModel(&model);
+        IconExportDialog dialog(icons, area, apk, {}, {});
+        dialog.show();
+        auto *progress = dialog.findChild<QProgressBar *>();
+        connect(progress, &QProgressBar::valueChanged, &dialog, [&](int value) {
+            if (value == 2) QTest::keyClick(&dialog, Qt::Key_Escape);
+        });
+        auto *buttons = dialog.findChild<QDialogButtonBox *>();
+        buttons->accepted();
+        QCOMPARE(progress->maximum(), 31);
+        QTRY_COMPARE(progress->value(), 2);
+        QCOMPARE(output.entryList(QDir::Files | QDir::Hidden).size(), 2);
+        QVERIFY(output.exists("app-day01-day-dynamic-xxxhdpi-192x192.png"));
+        QVERIFY(output.exists("app-day02-day-dynamic-xxxhdpi-192x192.png"));
+        dialog.close();
+
+        for (int stopAt : {2, 31}) {
+            IconExportDialog archived(icons, area, apk, {}, {});
+            archived.show();
+            archived.findChild<QCheckBox *>()->click();
+            auto *bar = archived.findChild<QProgressBar *>();
+            connect(bar, &QProgressBar::valueChanged, &archived, [&](int value) {
+                if (value != stopAt) return;
+                if (stopAt == 31)
+                    QTimer::singleShot(0, &archived, [&]() { QTest::keyClick(&archived, Qt::Key_Escape); });
+                else
+                    QTest::keyClick(&archived, Qt::Key_Escape);
+            });
+            archived.findChild<QDialogButtonBox *>()->accepted();
+            QTRY_VERIFY(archived.findChild<QLabel *>()->text().contains("No ZIP"));
+            QVERIFY(!QFile::exists(dir.filePath("date-icons.zip")));
+            QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot),
+                     QStringList{"date-icons"});
+        }
+
+        write(dir.filePath("blocked"), "keep");
+        IconExportDialog failed(icons, area, apk, {}, {});
+        failed.show();
+        auto *days = failed.findChild<QTreeWidget *>()->topLevelItem(0)->child(0);
+        QCOMPARE(days->childCount(), 31);
+        days->setCheckState(0, Qt::Unchecked);
+        days->child(30)->setCheckState(0, Qt::Checked);
+        QCOMPARE(days->checkState(0), Qt::PartiallyChecked);
+        failed.findChild<QLineEdit *>()->setText(dir.filePath("blocked"));
+        failed.findChild<QDialogButtonBox *>()->accepted();
+        QTRY_VERIFY(failed.findChild<QLabel *>()->text().contains("failed"));
+        QCOMPARE(read(dir.filePath("blocked")), QByteArray("keep"));
+        QCOMPARE(failed.findChild<QProgressBar *>()->value(), 0);
+        QVERIFY(failed.findChild<QLineEdit *>()->isEnabled());
+        failed.findChild<QLineEdit *>()->setText(output.path());
+        failed.findChild<QDialogButtonBox *>()->accepted();
+        QTRY_COMPARE(failed.findChild<QProgressBar *>()->value(), 1);
+        QCOMPARE(output.entryList(QDir::Files | QDir::Hidden).size(), 3);
+        QVERIFY(output.exists("app-day31-day-dynamic-xxxhdpi-192x192.png"));
+    }
+
     void resourceDiagnostics()
     {
         using D = ResourceDiagnostics;
@@ -132,7 +386,7 @@ private slots:
         write(split + "/res/drawable-xxxhdpi/foreground.xml", file);
         write(root.filePath("res/drawable-night/foreground.xml"), file);
         write(root.filePath("res/drawable-v35/foreground.xml"), file);
-        const auto model = Apk::File::previewIcons(Apk::File::prepare(root.path(), {split}, Qt::LeftToRight, false, {34, false}));
+        const auto model = Apk::File::previewIcons(Apk::File::prepare(root.path(), {split}, Qt::LeftToRight, false, {34, Mode::Day}));
         const auto icons = adaptiveIcons(*model);
         QCOMPARE(icons.size(), 7);
         for (const auto *icon : icons) {
@@ -175,7 +429,7 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
         fixture(root.path());
-        const auto legacy = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, {25, true}));
+        const auto legacy = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, {25, Mode::Night}));
         QCOMPARE(legacy->rowCount(), 2);
         const auto &trace = legacy->first()->resourceDiagnostics();
         QCOMPARE(decisions(trace, D::NewerApi, "@mipmap/launcher", "launcher.xml"), 1);
@@ -235,7 +489,7 @@ private slots:
               "<resources><color name='tint'>@android:color/white</color></resources>");
         write(root.filePath("res/values-night/colors.xml"), "<resources><color name='tint'>#ff00ff</color></resources>");
         for (const int api : {30, 31}) {
-            const ResourceResolver resolver(root.path(), {}, {}, Qt::LeftToRight, {api, false});
+            const ResourceResolver resolver(root.path(), {}, {}, Qt::LeftToRight, {api, Mode::Day});
             resolver.beginDiagnostics();
             const auto color = resolver.resolveColor(ResourceRef(ref));
             QCOMPARE(color.color, QColor(api == 30 ? Qt::red : Qt::white));
@@ -325,11 +579,11 @@ private slots:
         QVERIFY(!resolver.resolveColor(ResourceRef("@android:color/private_tone")).found);
         const ResourceRef neutral("@android:color/system_neutral2_600");
         QCOMPARE(resolver.resolveColor(neutral).color, QColor("#5c5e67"));
-        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {30, false});
+        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {30, Mode::Day});
         QVERIFY(!old.resolveColor(neutral).found);
         const ResourceRef surface("@android:color/system_on_surface_dark");
-        const ResourceResolver api33(dir.path(), {}, {}, Qt::LeftToRight, {33, true});
-        const ResourceResolver api34(dir.path(), {}, {}, Qt::LeftToRight, {34, false});
+        const ResourceResolver api33(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Night});
+        const ResourceResolver api34(dir.path(), {}, {}, Qt::LeftToRight, {34, Mode::Day});
         QVERIFY(!api33.resolveColor(surface).found);
         QCOMPARE(api34.resolveColor(surface).color, QColor("#e2e2e9"));
         QVERIFY(!resolver.resolveColor(ResourceRef("@android:color/system_accent1_999")).found);
@@ -353,7 +607,7 @@ private slots:
               "<selector xmlns:android='http://schemas.android.com/apk/res/android'>"
               "<item android:state_pressed='true' android:color='#000000'/>"
               "<item android:color='?attr/colorAccent' android:alpha='0.5'/></selector>");
-        ResourceResolver resolver(dir.path(), {}, {}, Qt::LeftToRight, {33, false});
+        ResourceResolver resolver(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Day});
         resolver.setTheme("@style/Alias");
         QCOMPARE(resolver.resolveColor(ResourceRef("?android:attr/colorAccent")).color, QColor("#cc0000"));
         QCOMPARE(resolver.resolveColor(ResourceRef("?android:colorBackground")).color, QColor("#fafafa"));
@@ -367,7 +621,7 @@ private slots:
         resolver.setTheme("@style/Base.Empty");
         QVERIFY(!resolver.resolveColor(ResourceRef("?brand")).found);
         for (int api : {32, 33}) {
-            ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {api, true});
+            ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {api, Mode::Night});
             night.setTheme("@style/Base.Dark");
             QCOMPARE(vectorImage(night, path).pixelColor(24, 24), QColor(api == 33 ? "#00ff00" : "#3366cc"));
         }
@@ -405,7 +659,7 @@ private slots:
         ResourceResolver resolver(dir.path());
         resolver.setTheme("@style/Theme");
         QCOMPARE(vectorImage(resolver, path).pixelColor(24, 24), QColor(Qt::red));
-        ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {34, true});
+        ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {34, Mode::Night});
         night.setTheme("@style/Theme");
         const auto image = vectorImage(night, path);
         QVERIFY(image.pixelColor(4, 24).blue() < 30);
@@ -452,6 +706,176 @@ private slots:
         QCOMPARE(ResourceConfiguration::apiLevels(invalid), defaults);
     }
 
+    void resourceLocales()
+    {
+        using D = ResourceDiagnostics;
+        QCOMPARE(ResourceArsc::localeTag({"mcc310", "en", "rUS", "v26"}), "en-US");
+        QCOMPARE(ResourceArsc::localeTag({"b+es+419"}), "es-419");
+        QCOMPARE(ResourceArsc::localeTag({"b+fil+PH"}), "fil-PH");
+        QCOMPARE(ResourceArsc::localeTag({"iw"}), "he");
+        QVERIFY(ResourceArsc::localeTag({"tv", "tvdpi", "ldrtl"}).isEmpty());
+        QTemporaryDir root, split;
+        QVERIFY(root.isValid() && split.isValid());
+        for (const auto &folder : {"drawable", "drawable-en", "drawable-en-rGB", "drawable-ru",
+                                   "drawable-b+zh+Hans", "drawable-b+zh+Hant", "drawable-en-rUS-v36"}) {
+            write(root.filePath(QString("res/%1/badge.xml").arg(folder)), "<vector/>");
+        }
+        write(split.filePath("res/drawable-en-rUS/badge.xml"), "<vector/>");
+        write(split.filePath("res/values-ar/strings.xml"), "<resources/>");
+        const auto badge = ResourceRef("@drawable/badge");
+        const auto resolver = [&](const QString &locale) {
+            return ResourceResolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, Mode::Day, locale});
+        };
+        const auto us = resolver("en-US");
+        QCOMPARE(us.availableLocales(), QStringList({"ar", "en", "en-GB", "en-US", "ru", "zh-Hans", "zh-Hant"}));
+        us.beginDiagnostics();
+        QCOMPARE(us.resolveXml(badge).filePath, split.filePath("res/drawable-en-rUS/badge.xml"));
+        const auto trace = us.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::OtherLocale, "@drawable/badge", "drawable-en-rGB/"), 1);
+        QCOMPARE(decisions(trace, D::PreferLocale, "@drawable/badge", "drawable-en/"), 1);
+        QCOMPARE(decisions(trace, D::NewerApi, "@drawable/badge", "drawable-en-rUS-v36/"), 1);
+        QCOMPARE(resolver("en-AU").resolveXml(badge).filePath, root.filePath("res/drawable-en/badge.xml"));
+        QCOMPARE(resolver("zh-Hans").resolveXml(badge).filePath, root.filePath("res/drawable-b+zh+Hans/badge.xml"));
+        QCOMPARE(resolver("zh-TW").resolveXml(badge).filePath, root.filePath("res/drawable-b+zh+Hant/badge.xml"));
+        for (const auto &tag : {"", "ar", "fr-CA"})
+            QCOMPARE(resolver(tag).resolveXml(badge).filePath, root.filePath("res/drawable/badge.xml"));
+        write(root.filePath("res/drawable-zh-rTW/badge.xml"), "<vector/>");
+        QCOMPARE(resolver("zh-Hans-TW").resolveXml(badge).filePath, root.filePath("res/drawable-b+zh+Hans/badge.xml"));
+    }
+
+    void localizedThemeAndAlias()
+    {
+        QTemporaryDir root, split;
+        write(root.filePath("res/values/styles.xml"),
+              "<resources><style name='App.Base' parent='Palette'/><style name='Palette'>"
+              "<item name='brand'>#ff0000</item></style><color name='accent'>#00ff00</color></resources>");
+        write(split.filePath("res/values-en/styles.xml"),
+              "<resources><style name='Palette'><item name='brand'>@color/accent</item></style></resources>");
+        write(split.filePath("res/values-en-rGB/alias.xml"),
+              "<resources><color name='accent'>@color/blue</color><color name='blue'>#0000ff</color></resources>");
+        const auto brand = [&](const QString &tag) {
+            ResourceResolver resolver(root.path(), {split.path()}, {}, Qt::LeftToRight, {34, Mode::Day, tag});
+            resolver.setTheme("@style/App.Base");
+            return resolver.resolveColor(ResourceRef("?attr/brand")).color;
+        };
+        QCOMPARE(brand("en-GB"), QColor(Qt::blue));
+        QCOMPARE(brand("en-US"), QColor(Qt::green));
+        QCOMPARE(brand("ru"), QColor(Qt::red));
+    }
+
+    void resourceDirection()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const auto &folder : {"drawable", "drawable-night", "drawable-ldrtl", "drawable-ldltr"})
+            write(dir.filePath(QString("res/%1/mark.xml").arg(folder)), "<vector/>");
+        write(dir.filePath("res/values-night/colors.xml"), "<resources><color name='ink'>#000000</color></resources>");
+        write(dir.filePath("res/values-ldrtl/colors.xml"), "<resources><color name='ink'>#0000ff</color></resources>");
+        write(dir.filePath("res/values-ar/colors.xml"), "<resources><color name='ink'>#ff0000</color></resources>");
+        const ResourceResolver rtl(dir.path(), {}, {}, Qt::LeftToRight, {34, Mode::Night, "ar"});
+        const ResourceResolver ltr(dir.path(), {}, {}, Qt::RightToLeft, {34, Mode::Night, "ar", Qt::LeftToRight});
+        const ResourceResolver fallback(dir.path(), {}, {}, Qt::RightToLeft, {34, Mode::Night});
+        QCOMPARE(rtl.layoutDirection(), Qt::RightToLeft);
+        QCOMPARE(ltr.layoutDirection(), Qt::LeftToRight);
+        QCOMPARE(fallback.layoutDirection(), Qt::RightToLeft);
+        QCOMPARE(rtl.resolveColor(ResourceRef("@color/ink")).color, QColor(Qt::red));
+        QCOMPARE(fallback.resolveColor(ResourceRef("@color/ink")).color, QColor(Qt::blue));
+        const auto mark = ResourceRef("@drawable/mark");
+        rtl.beginDiagnostics();
+        QCOMPARE(rtl.resolveXml(mark).filePath, dir.filePath("res/drawable-ldrtl/mark.xml"));
+        const auto trace = rtl.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::OtherDirection, "@drawable/mark", "drawable-ldltr/"), 1);
+        QCOMPARE(decisions(trace, D::PreferDirection, "@drawable/mark", "drawable-night/"), 1);
+        QCOMPARE(ltr.resolveXml(mark).filePath, dir.filePath("res/drawable-ldltr/mark.xml"));
+        const QByteArray shape = "<path android:pathData='M0,0 H16 V48 H0 Z' android:fillColor='@color/ink'/>";
+        const QByteArray mirror = "android:autoMirrored='true'";
+        QCOMPARE(vectorImage(rtl, shape), vectorImage(ltr, shape, mirror));
+        const auto image = vectorImage(rtl, shape, mirror);
+        QCOMPARE(image.pixelColor(42, 24), QColor(Qt::red));
+        QCOMPARE(image.pixelColor(6, 24).alpha(), 0);
+    }
+
+    void localeBeforeFormat()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-ru-mdpi")));
+        QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-ru-mdpi/launcher.png")));
+        const auto preview = [&](const QString &language) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {34, Mode::Day, language}));
+        };
+        const auto russian = preview("ru-RU");
+        QCOMPARE(russian->rowCount(), 1);
+        QCOMPARE(russian->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
+        QCOMPARE(adaptiveIcons(*preview("en")).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview({})).size(), 7);
+    }
+
+    void independentResourceFilters()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        fixture(root.path());
+        const auto foreground = read(root.filePath("res/drawable/foreground.xml"));
+        const auto variant = [&](const QString &folder, const QByteArray &color) {
+            write(root.filePath("res/drawable-" + folder + "/foreground.xml"),
+                  QByteArray(foreground).replace("#ffff0000", color));
+        };
+        variant("ar", "#ffffaa00");
+        variant("ldrtl", "#ff00ff00");
+        variant("night", "#ff0000ff");
+        variant("notnight", "#ff00ffff");
+        variant("ar-ldrtl-night-v34", "#ffff00ff");
+        const auto preview = [&](ResourceConfiguration config, QColor expected) {
+            QVERIFY(config.isPreview());
+            const auto view = Apk::File::previewIcons(Apk::File::prepare(root.path(), {}, Qt::LeftToRight, false, config));
+            const auto icons = adaptiveIcons(*view);
+            QCOMPARE(icons.size(), 7);
+            QVERIFY(icons.first()->isReadOnly());
+            QCOMPARE(icons.first()->getPixmap().toImage().pixelColor(12, 12), expected);
+        };
+        QVERIFY(!ResourceConfiguration{}.isPreview());
+        preview({34}, Qt::red);
+        preview({0, Mode::Day}, Qt::cyan);
+        preview({0, Mode::Night}, Qt::blue);
+        preview({0, Mode::Default, "ar"}, QColor("#ffaa00"));
+        preview({0, Mode::Default, {}, Qt::LeftToRight}, Qt::red);
+        preview({0, Mode::Default, {}, Qt::RightToLeft}, Qt::green);
+        preview({0, Mode::Night, "ar"}, Qt::magenta);
+        preview({33, Mode::Night, "ar"}, QColor("#ffaa00"));
+        preview({34, Mode::Night, "ar", Qt::LeftToRight}, QColor("#ffaa00"));
+        preview({34, Mode::Night, "ar", Qt::RightToLeft}, Qt::magenta);
+    }
+
+    void unrestrictedResourceApi()
+    {
+        using D = ResourceDiagnostics;
+        QTemporaryDir dir;
+        const auto badge = ResourceRef("@drawable/badge");
+        const auto color = ResourceRef("@color/ink");
+        write(dir.filePath("res/drawable/badge.xml"), "<adaptive-icon/>");
+        write(dir.filePath("res/drawable-v38/logo.xml"), "<vector/>");
+        write(dir.filePath("res/drawable-mdpi/logo.xml"), "<vector/>");
+        write(dir.filePath("res/values/refs.xml"), "<resources><color name='ink'>#000000</color></resources>");
+        write(dir.filePath("res/values-v38/refs.xml"), "<resources><color name='ink'>#ffffff</color></resources>");
+        write(dir.filePath("res/values-ldrtl-night/refs.xml"), "<resources><color name='ink'>#ff0000</color></resources>");
+        const ResourceResolver rtl(dir.path(), {}, {}, Qt::LeftToRight, {0, Mode::Default, "ar"});
+        QCOMPARE(rtl.resolveColor(color).color, QColor(Qt::white));
+        const ResourceResolver all(dir.path(), {}, {}, Qt::LeftToRight, {0, Mode::Day});
+        all.beginDiagnostics();
+        QVERIFY(all.resolveXml(badge).found);
+        QCOMPARE(all.resolveColor(color).color, QColor(Qt::white));
+        QCOMPARE(all.resolveXml(ResourceRef("@drawable/logo"), Icon::Mdpi).filePath,
+                 dir.filePath("res/drawable-mdpi/logo.xml"));
+        const auto trace = all.takeDiagnostics();
+        QCOMPARE(decisions(trace, D::NewerApi, "@color/ink", {}), 0);
+        QCOMPARE(decisions(trace, D::NeedsApi26, "@drawable/badge", {}), 0);
+        const ResourceResolver old(dir.path(), {}, {}, Qt::LeftToRight, {25});
+        QVERIFY(!old.resolveXml(badge).found);
+        QCOMPARE(old.resolveColor(color).color, QColor(Qt::black));
+    }
+
     void resourceConfigurations()
     {
         QTemporaryDir dir;
@@ -470,10 +894,10 @@ private slots:
               "<resources><color name='accent'>@color/tint</color><item name='alias' type='drawable'>@drawable/moon</item></resources>");
         write(dir.filePath("res/values-night-v33/refs.xml"), "<resources><color name='accent'>#0000ff</color></resources>");
         write(dir.filePath("res/drawable-night/moon.xml"), "<vector/>");
-        const ResourceResolver day(dir.path(), {}, {}, Qt::LeftToRight, {33, false});
-        const ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {33, true});
-        const ResourceResolver older(dir.path(), {}, {}, Qt::LeftToRight, {30, true});
-        const ResourceResolver newer(dir.path(), {}, {}, Qt::LeftToRight, {37, false});
+        const ResourceResolver day(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Day});
+        const ResourceResolver night(dir.path(), {}, {}, Qt::LeftToRight, {33, Mode::Night});
+        const ResourceResolver older(dir.path(), {}, {}, Qt::LeftToRight, {30, Mode::Night});
+        const ResourceResolver newer(dir.path(), {}, {}, Qt::LeftToRight, {37, Mode::Day});
         QCOMPARE(day.resolveXml(layer).filePath, dir.filePath("res/drawable-v33/badge.xml"));
         QCOMPARE(night.resolveXml(layer).filePath, dir.filePath("res/drawable-night-v31/badge.xml"));
         QCOMPARE(older.resolveXml(layer).filePath, dir.filePath("res/drawable/badge.xml"));
@@ -491,22 +915,22 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         fixture(dir.path());
-        const auto preview = [&](int api, bool night) {
-            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, night}));
+        const auto preview = [&](int api, Mode mode) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, mode}));
         };
         QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-night-mdpi-v31")));
         QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-night-mdpi-v31/launcher.png")));
-        const auto night = preview(31, true);
+        const auto night = preview(31, Mode::Night);
         QCOMPARE(night->rowCount(), 1);
         QCOMPARE(night->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
-        QCOMPARE(adaptiveIcons(*preview(30, true)).size(), 7);
-        QCOMPARE(adaptiveIcons(*preview(31, false)).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview(30, Mode::Night)).size(), 7);
+        QCOMPARE(adaptiveIcons(*preview(31, Mode::Day)).size(), 7);
         write(dir.filePath("res/mipmap-notnight-anydpi-v32/launcher.xml"),
               read(dir.filePath("res/mipmap-anydpi-v26/launcher.xml")));
-        const auto day = preview(32, false);
+        const auto day = preview(32, Mode::Day);
         QCOMPARE(day->rowCount(), 7);
         QVERIFY(day->first()->getFilename().contains("-notnight-"));
-        QVERIFY(!preview(32, true)->first()->isAdaptiveIcon());
+        QVERIFY(!preview(32, Mode::Night)->first()->isAdaptiveIcon());
     }
 
     void resourcePreview()
@@ -521,17 +945,17 @@ private slots:
               read(dir.filePath("res/drawable/foreground.xml")).replace("#ffff0000", "#ff0000ff"));
         QVERIFY(QDir().mkpath(dir.filePath("res/mipmap-mdpi-v25")));
         QVERIFY(solid(Qt::yellow, 48).save(dir.filePath("res/mipmap-mdpi-v25/launcher.png")));
-        const auto preview = [&](int api, bool night) {
-            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, night}));
+        const auto preview = [&](int api, Mode mode) {
+            return Apk::File::previewIcons(Apk::File::prepare(dir.path(), {}, Qt::LeftToRight, false, {api, mode}));
         };
         Apk::File editor(dir.path());
-        const auto old = preview(25, true);
+        const auto old = preview(25, Mode::Night);
         QCOMPARE(old->rowCount(), 2);
         QVERIFY(adaptiveIcons(*old).isEmpty());
         QVERIFY(old->first()->isReadOnly());
         QCOMPARE(old->first()->getPixmap().toImage().pixelColor(12, 12), QColor(Qt::yellow));
         for (int api : {26, 32, 33}) {
-            const auto view = preview(api, api == 33);
+            const auto view = preview(api, api == 33 ? Mode::Night : Mode::Day);
             const auto icons = adaptiveIcons(*view);
             QCOMPARE(icons.size(), 7);
             for (auto *icon : icons) {
@@ -544,8 +968,8 @@ private slots:
         QCOMPARE(read(xml), data);
         write(dir.filePath("AndroidManifest.xml"), read(dir.filePath("AndroidManifest.xml")).replace("@mipmap/launcher", "@drawable/only"));
         write(dir.filePath("res/drawable/only.xml"), data);
-        QCOMPARE(preview(25, false)->rowCount(), 0);
-        QCOMPARE(preview(26, false)->rowCount(), 7);
+        QCOMPARE(preview(25, Mode::Day)->rowCount(), 0);
+        QCOMPARE(preview(26, Mode::Day)->rowCount(), 7);
     }
 
     void densitySpecificLayers()
@@ -972,10 +1396,34 @@ private slots:
         const auto themed = area.previewPixmap().toImage();
         area.setClockTime(QTime(0, 0));
         QVERIFY(themed != area.previewPixmap().toImage());
+        area.setPreviewMask(PreviewMasks::fromData("M0 0H50V100H0Z"));
+        const auto custom = area.previewPixmap().toImage();
+        QCOMPARE(custom.pixelColor(3 * custom.width() / 4, custom.height() / 2).alpha(), 0);
+        QVERIFY(custom.pixelColor(custom.width() / 4, custom.height() / 2).alpha() > 0);
+        area.setClockTime(QTime(9, 15, 45));
+        QVERIFY(custom != area.previewPixmap().toImage());
         QTemporaryDir dir;
         const auto title = dir.filePath("clock.png");
         QVERIFY(themed.save(title));
         QCOMPARE(QImage(title).convertToFormat(themed.format()), themed);
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        IconExportDialog batch(proxy, area, dir.filePath("clock.apk"), QTime(9, 15, 45), {});
+        batch.show();
+        batch.findChildren<QRadioButton *>().last()->click();
+        batch.findChild<QDialogButtonBox *>()->accepted();
+        const auto *progress = batch.findChild<QProgressBar *>();
+        QVERIFY(progress->maximum() > 0);
+        QTRY_COMPARE(progress->value(), progress->maximum());
+        const QDir output(dir.filePath("clock-icons"));
+        const auto matches = [&](const QString &variant) {
+            const auto paths = output.entryList({"*-" + variant + "-xxxhdpi-192x192-preview.png"});
+            const auto expected = area.previewPixmap().toImage();
+            return paths.size() == 1 && QImage(output.filePath(paths.first())).convertToFormat(expected.format()) == expected;
+        };
+        QVERIFY(matches("monochrome"));
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewNormal);
+        QVERIFY(matches("dynamic"));
         QCOMPARE(original, icon->getPixmap().toImage());
         QVERIFY(!icon->isModified());
         area.setIcon(nullptr);
@@ -2221,6 +2669,135 @@ private slots:
         Icon legacy("launcher.png", solid(Qt::green), {});
         area.setIcon(&legacy);
         QCOMPARE(area.previewPixmap().toImage(), legacy.getPixmap().toImage());
+    }
+
+    void importPreviewMasks()
+    {
+        QTemporaryDir dir;
+        const auto source = dir.filePath("alpha.png");
+        QImage alpha(40, 40, QImage::Format_ARGB32);
+        alpha.fill(Qt::transparent);
+        QPainter paint(&alpha);
+        paint.fillRect(0, 0, 20, 40, QColor(0, 0, 255, 128));
+        paint.end();
+        QVERIFY(alpha.save(source));
+        const auto mask = PreviewMasks::fromFile(source);
+        QCOMPARE(mask.size(), QSize(1024, 1024));
+        QCOMPARE(mask.pixelColor(256, 512), QColor(255, 255, 255, 128));
+        QCOMPARE(mask.pixelColor(768, 512).alpha(), 0);
+
+        const auto svg = PreviewMasks::fromData(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='10 20 80 40'>"
+            "<g transform='translate(10 20)'><rect width='80' height='40' opacity='0.5'/></g></svg>");
+        QVERIFY(!svg.isNull());
+        QCOMPARE(svg.pixelColor(512, 32).alpha(), 0);
+        QVERIFY(qAbs(svg.pixelColor(512, 512).alpha() - 128) <= 1);
+        const auto raw = PreviewMasks::fromData("  M10,10 h80 v80 H10 z \n");
+        QVERIFY(!raw.isNull());
+        QCOMPARE(raw.pixelColor(50, 512).alpha(), 0);
+        QCOMPARE(raw.pixelColor(512, 512).alpha(), 255);
+        QCOMPARE(PreviewMasks::fromData(
+            "<resources><string name='ignore'>irrelevant</string>"
+            "<string name='config_icon_mask'>\"M10,10 H90 V90 H10Z\"</string></resources>"), raw);
+        QCOMPARE(PreviewMasks::fromData("<path android:pathData='M10 10L90 10 90 90 10 90Z'/>"), raw);
+        QCOMPARE(PreviewMasks::fromData("android:pathData = \"M10 10H90V90H10Z\""), raw);
+        QCOMPARE(PreviewMasks::fromData("config_icon_mask='M10,10H90V90H10Z'"), raw);
+        QCOMPARE(PreviewMasks::fromData("<vector><path pathData='M10 10H90V90H10Z'/></vector>"), raw);
+        const auto vector = PreviewMasks::fromData(
+            "<vector xmlns:android='http://schemas.android.com/apk/res/android'"
+            " android:viewportWidth='20' android:viewportHeight='20'>"
+            "<group android:translateX='2'><path android:pathData='M0,2h16v16H0Z'/></group></vector>");
+        QCOMPARE(vector, raw);
+        const auto ring = PreviewMasks::fromData(
+            "<path fillType='evenOdd' pathData='M0 0h100v100H0Z M25 25h50v50H25Z'/>");
+        QVERIFY(!ring.isNull());
+        QCOMPARE(ring.pixelColor(512, 512).alpha(), 0);
+        QCOMPARE(ring.pixelColor(42, 42).alpha(), 255);
+        const auto circle = PreviewMasks::fromData("M50,0 A50,50 0 1,1 50,100 A50,50 0 1,1 50,0Z");
+        QVERIFY(!circle.isNull());
+        QCOMPARE(circle.pixelColor(512, 512).alpha(), 255);
+        QCOMPARE(circle.pixelColor(11, 11).alpha(), 0);
+    }
+
+    void invalidPreviewMasks()
+    {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("flat.png");
+        for (auto color : {Qt::transparent, Qt::red}) {
+            QVERIFY(solid(color).save(path));
+            QVERIFY(PreviewMasks::fromFile(path).isNull());
+        }
+        for (auto input : {"", "M", "M0 0V", "M0 0H50V50X1", "M0 0H50V50L3", "M0,0 L. Z",
+                           "M0,0Q0,1e999 10,10Z", "M0,0A10 10 0 2 0 20 20", "L1,2H30V40Z",
+                           "M0,0h100v100H0Z", "M200 200h100v100H200Z",
+                           "<svg><circle r='6'></svg>", "<resources><string name='other'>M0,0H50V50Z</string></resources>",
+                           "<svg viewBox='0 0 10 10'><image href='file:///missing'/><circle r='2'/></svg>",
+                           "<!DOCTYPE svg [<!ENTITY x '5'>]><svg viewBox='0 0 10 10'><circle r='&x;'/></svg>"}) {
+            QVERIFY2(PreviewMasks::fromData(input).isNull(), input);
+        }
+        QVERIFY(PreviewMasks::fromData(QByteArray(8 * 1024 * 1024 + 1, ' ')).isNull());
+    }
+
+    void storedPreviewMasks()
+    {
+        QTemporaryDir dir;
+        const auto original = dir.filePath("inline.txt");
+        write(original, "M0 0H50V100H0Z");
+        const auto mask = PreviewMasks::fromFile(original);
+        QVERIFY(!mask.isNull());
+        const QDir folder(dir.filePath("settings/masks"));
+        PreviewMasks library(folder);
+        QVERIFY(library.names().isEmpty());
+        QCOMPARE(library.save("A & B", mask), "A & B");
+        QCOMPARE(library.save("A & B", mask), "A & B (2)");
+        QVERIFY(library.save("bad", {}).isEmpty());
+        QVERIFY(QFile::remove(original));
+        PreviewMasks restored(folder);
+        QCOMPARE(restored.names().size(), 2);
+        QCOMPARE(restored.load("A & B"), mask);
+        QVERIFY(!restored.remove("../inline"));
+        QVERIFY(restored.remove("A & B"));
+        QVERIFY(restored.load("A & B").isNull());
+        QCOMPARE(restored.load("A & B (2)"), mask);
+    }
+
+    void customMaskOnlyAffectsAdaptivePreview()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto originalXml = read(xml);
+        Apk::File apk(dir.path());
+        const auto icons = adaptiveIcons(apk.iconsModel);
+        QVERIFY(!icons.isEmpty());
+        DrawArea area;
+        const auto mask = PreviewMasks::fromData(
+            "<svg viewBox='0 0 100 100'><rect width='50' height='100' fill='blue' opacity='0.5'/></svg>");
+        QVERIFY(!mask.isNull());
+        area.setPreviewMask(mask);
+        for (auto *icon : icons) {
+            area.setIcon(icon);
+            const auto original = icon->getPixmap().toImage();
+            const auto preview = area.previewPixmap().toImage();
+            QCOMPARE(preview.size(), original.size());
+            const auto left = preview.pixelColor(preview.width() / 4, preview.height() / 2);
+            QVERIFY(qAbs(left.alpha() - 128) <= 1);
+            QCOMPARE(left.red(), 255);
+            QCOMPARE(left.blue(), 0);
+            QCOMPARE(preview.pixelColor(preview.width() * 3 / 4, preview.height() / 2).alpha(), 0);
+            QVERIFY(!icon->isModified());
+            const auto file = dir.filePath("original.png");
+            QVERIFY(icon->save(file));
+            QCOMPARE(QImage(file).convertToFormat(original.format()), original);
+        }
+        QVERIFY(apk.saveIcons());
+        QCOMPARE(read(xml), originalXml);
+        Icon legacy("legacy.png", solid(Qt::blue), {});
+        area.setIcon(&legacy);
+        QCOMPARE(area.previewPixmap().toImage(), legacy.getPixmap().toImage());
+        area.setIcon(icons.first());
+        area.setPreviewShape(DrawArea::PreviewShapeNone);
+        QCOMPARE(area.previewPixmap().toImage(), icons.first()->getPixmap().toImage());
     }
 
     void emptyMonochromeUsesNormalPreview()

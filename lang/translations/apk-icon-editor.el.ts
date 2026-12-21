@@ -737,6 +737,26 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Προεπιλογή</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Κατεύθυνση διάταξης</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Από αριστερά προς τα δεξιά</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Από δεξιά προς τα αριστερά</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Αυτόματα</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Διαγνωστικά πόρων...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Download?</source>
       <translation>Το APK έχει τροποποιηθεί. Να απορριφθούν οι αλλαγές;</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Εισαγωγή μάσκας...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Επικόλληση διαδρομής Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Αφαίρεση επιλεγμένης μάσκας...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Όνομα μάσκας</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Δεν ήταν δυνατή η φόρτωση της αποθηκευμένης μάσκας.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Η μάσκα είναι κενή ή μη έγκυρη. Ελέγξτε τη διαδρομή Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Χρησιμοποιήστε PNG με διαφάνεια, στατικό SVG ή μάσκα Android. Η μάσκα πρέπει να περιέχει ορατές και διαφανείς περιοχές.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση της μάσκας.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Αφαίρεση</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Να αφαιρεθεί η αποθηκευμένη μάσκα; Το αρχικό αρχείο θα διατηρηθεί.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Δεν ήταν δυνατή η αφαίρεση της μάσκας.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Εξαγωγή όλων των εικονιδίων...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Εξαγωγή προεπισκόπησης...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Download?</source>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Άλλη γλώσσα ή περιοχή</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Προτιμήθηκε πιο κατάλληλη γλωσσική παραλλαγή</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Άλλη κατεύθυνση διάταξης</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Προτιμήθηκε αρχείο για την επιλεγμένη κατεύθυνση</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Επιλέχθηκε</translation>
     </message>
@@ -1673,6 +1757,129 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation>Αντιγραφή αναφοράς</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Εξαγωγή όλων των εικονιδίων</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Αρχικές εικόνες</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Προεπισκοπήσεις</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Κλάδοι</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Παραλλαγές</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Πυκνότητες</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Δυναμικά</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Προσαρμοστικά</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Παλαιού τύπου</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Τυπικά</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Μονόχρωμα</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Φάκελος:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Επιλογή φακέλου</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Εξαγωγή</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Ακύρωση</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Άνοιγμα φακέλου</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Επανάληψη</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>Αρχείο ZIP</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Αρχείο:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>Αποθήκευση αρχείου ZIP</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Η εξαγωγή σε ZIP απαιτεί το εργαλείο jar του JDK.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>Δημιουργία αρχείου ZIP...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Δεν ήταν δυνατή η δημιουργία του αρχείου ZIP.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Η εξαγωγή διακόπηκε. Δεν αποθηκεύτηκε αρχείο ZIP.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>Αρχεία PNG στο ZIP: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>Αρχεία PNG: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Η εξαγωγή απέτυχε μετά από %1 αρχεία: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Η εξαγωγή διακόπηκε. Αποθηκευμένα PNG: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Αποθηκευμένα PNG: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Κλείσιμο</translation>
     </message>
   </context>
 </TS>

@@ -43,6 +43,22 @@ class ReleaseChecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "release notes"):
                     release.archive(Path("app.zip"), "windows", VERSION)
 
+    def test_preview_mask_runtime_in_desktop_packages(self):
+        mac = f"{release.TITLE}.app/Contents/"
+        for kind, plugin, library in (
+            ("windows", "imageformats/qwebp.dll", "Qt6Svg.dll"),
+            ("arm64", mac + "PlugIns/imageformats/libqwebp.dylib",
+             mac + "Frameworks/QtSvg.framework/Versions/A/QtSvg"),
+        ):
+            members = {plugin}
+            with self.subTest(kind=kind), patch.object(release, "check_plist"), \
+                    patch.object(release, "archive", return_value=(members, lambda _: b"")):
+                with self.assertRaisesRegex(ValueError, "Qt SVG"):
+                    release.check_package(Path("app.zip"), kind, VERSION, COMMIT, HISTORY, [])
+                members.add(library)
+                with self.assertRaisesRegex(ValueError, "executable"):
+                    release.check_package(Path("app.zip"), kind, VERSION, COMMIT, HISTORY, [])
+
     def test_history_allows_crlf_but_not_stale_content(self):
         root = f"linux/share/{release.APP}/"
         files = {

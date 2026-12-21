@@ -737,6 +737,26 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Implicit</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Direcția de afișare</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>De la stânga la dreapta</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>De la dreapta la stânga</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Automat</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Diagnosticarea resurselor...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Descarcati?</translation>
       <translation>APK a fost modificat. Renuntati la Modificari?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Importă o mască...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Lipește un contur Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Elimină masca selectată...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Numele măștii</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Masca salvată nu a putut fi încărcată.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Mască nevalidă sau goală. Verifică traseul Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Folosește un PNG cu transparență, un SVG static sau o mască Android. Masca trebuie să conțină atât zone vizibile, cât și zone transparente.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Masca nu a putut fi salvată.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Elimină</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Elimini masca salvată? Fișierul original va fi păstrat.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Masca nu a putut fi eliminată.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Exportă toate pictogramele...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Exportă previzualizarea...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Descarcati?</translation>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Altă limbă sau regiune</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>A fost preferată o variantă lingvistică mai apropiată</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Altă direcție de afișare</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>A fost preferat fișierul pentru direcția selectată</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Selectat</translation>
     </message>
@@ -1673,6 +1757,129 @@ Descarcati?</translation>
     <message>
       <source>Copy report</source>
       <translation>Copiază raportul</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Exportă toate pictogramele</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Imagini originale</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Previzualizări</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ramuri</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Variante</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Densități</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamice</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptive</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Vechi</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standard</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monocrome</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Dosar:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Alege dosarul</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exportă</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Anulează</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Deschide dosarul</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Reîncearcă</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>Arhivă ZIP</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Fișier:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>Salvează arhiva ZIP</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Exportul în ZIP necesită utilitarul jar din JDK.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>Se creează arhiva ZIP...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Nu s-a putut crea arhiva ZIP.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Export oprit. Nu a fost salvată nicio arhivă ZIP.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>Fișiere PNG în ZIP: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>Fișiere PNG: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Exportul a eșuat după %1 fișiere: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Export oprit. Fișiere PNG salvate: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Fișiere PNG salvate: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Închide</translation>
     </message>
   </context>
 </TS>

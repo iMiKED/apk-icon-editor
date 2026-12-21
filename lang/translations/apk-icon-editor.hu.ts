@@ -737,6 +737,26 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Alapértelmezett</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Elrendezés iránya</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Balról jobbra</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Jobbról balra</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Erőforrás-diagnosztika...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Frissíted?</translation>
       <translation>Az APK-t módosítottad. Elveted a változásokat?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Maszk importálása...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android-útvonal beillesztése...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Kijelölt maszk eltávolítása...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Maszk neve</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>A mentett maszk nem tölthető be.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Érvénytelen vagy üres maszk. Ellenőrizze az Android-útvonalat.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Használjon átlátszó hátterű PNG-t, statikus SVG-t vagy Android-maszkot. A maszknak látható és átlátszó részeket is tartalmaznia kell.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>A maszk nem menthető.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Eltávolítás</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Eltávolítja a mentett maszkot? Az eredeti fájl megmarad.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>A maszk nem távolítható el.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Összes ikon exportálása...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Előnézet exportálása...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Frissíted?</translation>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Más nyelv vagy régió</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Pontosabban illeszkedő nyelvi változat kiválasztva</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Más elrendezési irány</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>A kiválasztott iránynak megfelelő fájl előnyben</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Kiválasztva</translation>
     </message>
@@ -1673,6 +1757,129 @@ Frissíted?</translation>
     <message>
       <source>Copy report</source>
       <translation>Jelentés másolása</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Összes ikon exportálása</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Eredeti képek</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Előnézetek</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ágak</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Változatok</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Képpontsűrűség</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamikus</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptív</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Régi</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Normál</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monokróm</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Mappa:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Mappa kiválasztása</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exportálás</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Mégse</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Mappa megnyitása</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Újra</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>ZIP-archívum</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Fájl:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP-archívum mentése</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>A ZIP-exportáláshoz a JDK jar eszköze szükséges.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP-archívum létrehozása...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Nem sikerült létrehozni a ZIP-archívumot.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Az exportálás leállt. A ZIP-archívum nem lett mentve.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>PNG-fájlok a ZIP-archívumban: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG-fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Az exportálás %1 fájl után sikertelen: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Exportálás leállítva. Mentett PNG-fájlok: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Mentett PNG-fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Bezárás</translation>
     </message>
   </context>
 </TS>

@@ -69,6 +69,7 @@ bool Settings::get_upload()         { return settings->value("Upload", false).to
 bool Settings::get_activities()     { return settings->value("Activities", false).toBool(); }
 bool Settings::get_disabled_launchers() { return settings->value("DisabledLaunchers", false).toBool(); }
 QVariantMap Settings::get_preview() { return settings->value("AdaptivePreview").toMap(); }
+QString Settings::maskDirectory() { return QFileInfo(settings->fileName()).dir().filePath("masks"); }
 QString Settings::get_last_path()   { return settings->value("Directory", "").toString(); }
 QByteArray Settings::get_geometry() { return settings->value("Geometry", 0).toByteArray(); }
 QByteArray Settings::get_splitter() { return settings->value("Splitter", 0).toByteArray(); }

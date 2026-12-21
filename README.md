@@ -55,12 +55,38 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
+## Version 3.0.6
+In **Icons**, choose **Android API**, **Day/Night**, **Language** and layout direction independently. Any non-default choice opens a read-only preview. **All resources** removes only the API limit. For Day/Night, **Default** prefers resources without a mode, then Day, then Night.
+
+Languages come from the APK and its loaded splits, not the editor translations. The language list is disabled when there are no localized resources. **en-US** prefers US English, then English, then resources without a language. **Default** uses resources without a language. Script variants such as **zh-Hans** and **zh-Hant** remain distinct.
+
+**Auto** follows the selected language's layout direction, or the interface direction for **Default**. Choose **LTR** or **RTL** to override it. The preview selects matching directional resources and mirrors vectors marked `autoMirrored` in RTL. **Export Preview** saves the displayed result. **Resource diagnostics** explains the choice. Use the back arrow to reset all four options and resume editing, or return each option to its default.
+
+In **View > Adaptive Icon Preview Shape**, choose **Import Mask...** for a transparent PNG, static SVG, Android XML or path text file. **Paste Android Path...** accepts a named 100 x 100 contour, for example `M50,0 L100,50 L50,100 L0,50 Z` for a diamond. The mask uses opacity, not color. The editor keeps a copy and remembers the selection. Choose **No Mask** to turn it off or **Remove Selected Mask...** to delete the saved copy.
+
+**Export Preview** includes the selected mask on adaptive icons. **Save Icon**, legacy icons and **Pack APK** do not use it.
+
+### Export multiple icons
+
+Use **Icon > Export All Icons** to select branches, calendar days, variants and densities from the current **Icons** tree, even in a read-only resource preview. Collapsed branches are included. Enable activities or disabled launcher icons in **View** first if you need those branches. The PNG count reflects your selection.
+
+- **Original images** saves the current artwork, including edits, as in **Save Icon**. Monochrome layers are exported as transparent masks.
+- **Previews** applies the selected adaptive mask and monochrome palette. Live clocks and calendars use one time and date for the whole batch. Legacy bitmaps remain unmasked.
+
+By default, PNGs go into `<APK name>-icons` beside the APK. **Cancel** keeps completed PNGs. After a failed write, choose a writable folder and **Retry** to continue from that file.
+
+Check **ZIP archive** to save the same selection in `<APK name>-icons.zip` instead. The editor uses `jar` from the JDK (`JAVA_HOME` or `PATH`). The archive contains only the selected PNGs. Its ZIP comment identifies the editor, version and GitHub repository. Cancelling or failing discards the incomplete archive; **Retry** restarts the batch.
+
+Names include the launcher role, resource, variant, density and pixel dimensions, for example `app-launcher-adaptive-xxxhdpi-192x192-preview.png`. Duplicate PNG and ZIP names get suffixes such as `-2` or `-3`. **Open folder** shows the saved files or the folder containing the ZIP.
+
+See the [3.0.6 release notes](docs/release-notes/v3.0.6.md).
+
 ## Version 3.0.5
 The editor selects XML artwork and its layers separately for each density. In **Icons**, select a size to see its source in the tooltip. **Save Icon** exports that size. **Replace Icon** and **Revert** still work on the whole branch, even when two sizes use different XML files. Icons that need split resources remain read-only.
 
 In **Icons > Android API**, select a level (for example, **37 - Android 17 (Cinnamon Bun)**), then **Day** or **Night** to preview resources from the decoded APK. The preview excludes newer versions and the opposite mode, falling back to unqualified resources when available. This does not change the window theme or check whether the APK can be installed on that Android version.
 
-The preview is read-only. **Save Icon** and **Export Preview** remain available. Longer updates show progress in **Icons**, where you can cancel to keep the previous view. Choose **All resources** or use the reset button to return to the original selection and any unsaved edits.
+The preview is read-only. **Save Icon** and **Export Preview** remain available. Longer updates show progress in **Icons**, where you can cancel to keep the previous view. Use the reset button to return to the original selection and any unsaved edits.
 
 To update the API list without rebuilding, edit [android-api.ini](deploy/general/android-api.ini) in the same folder as `icon-size-presets.json`. Add one `API=version (codename)` entry (for example, `37=17 (Cinnamon Bun)`) under `[Android]` and restart the editor. Codenames are optional. The list is sorted by descending API level. If no valid entries are found, the editor uses the bundled defaults.
 
@@ -129,7 +155,7 @@ Adaptive/vector previews are intended for display, replacement, export, and safe
 
 See [3.0.0 release notes](docs/release-notes/v3.0.0.md) and the complete [version history](deploy/general/versions.txt).
 
-Windows and macOS packages include the Qt WebP plugin. Linux DEB/RPM packages declare the image-format plugin dependency; the Linux TAR archive requires system Qt 6 libraries and image-format plugins.
+Windows and macOS packages include Qt SVG and the Qt WebP plugin. Linux DEB/RPM packages declare the image-format plugin dependency; the Linux TAR archive requires system Qt 6 libraries including Qt SVG and image-format plugins.
 
 Resource candidate diagnostics show how the editor chooses decoded APK resources. Candidates are scored by density and qualifiers, and the resource with the lowest `score` is selected.
 
@@ -203,15 +229,15 @@ Download `SHA256SUMS` alongside your package to verify it. Compare the matching 
 ## Requirements
 #### Recommended:
 - [JDK 64-bit 17](https://adoptium.net/temurin/releases/) (or later) or another current JDK available in `PATH`.
-- [Qt 6.8.3 LTS](https://download.qt.io/archive/qt/6.8/6.8.3/) for building version 3.0.
+- [Qt 6.8.3 LTS](https://download.qt.io/archive/qt/6.8/6.8.3/) including Qt SVG for building version 3.0.6.
 - A patched Apktool `v3.0.3-11-79b63384-SNAPSHOT` build from [upstream PR #4209](https://github.com/iBotPeaches/Apktool/pull/4209) is bundled as `deploy/general/apktool.jar`.
 #### Note for macOS users:
 - Install a full JDK instead of a JRE so `java` and `javac` are available in `PATH`.
 
 ## Build
-The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.5`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
+The [build workflow](.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.6`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
 
-Run `python3 setup/verify_release.py 3.0.5 --tag v3.0.5` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
+Run `python3 setup/verify_release.py 3.0.6 --tag v3.0.6` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
 
 #### Windows
 - Install Qt 6.8.3 with the `msvc2022_64` component.
@@ -220,10 +246,10 @@ Run `python3 setup/verify_release.py 3.0.5 --tag v3.0.5` with Python 3.11+ to ch
 - Optional installer packaging uses NSIS; see `setup/win32/README.txt`.
 
 #### Linux
-- Install Qt 6 development packages, `make`, `g++`, and zlib development headers.
+- Install Qt 6 development packages including Qt SVG (`qt6-svg-dev` on Debian/Ubuntu), `make`, `g++`, and zlib development headers.
 - Run `qmake6 && make`.
 - Debian packaging is driven by `setup/linux/deb/build.sh`.
-- Fedora/RHEL RPM packaging is driven by `setup/linux/rpm/build.sh` and requires `rpm-build`, `qt6-qtbase-devel`, `qt6-qttools-devel`, `gcc-c++`, `make`, `zlib-devel`, and `java-17-openjdk-devel`.
+- Fedora/RHEL RPM packaging is driven by `setup/linux/rpm/build.sh` and requires `rpm-build`, `qt6-qtbase-devel`, `qt6-qttools-devel`, `qt6-qtsvg-devel`, `gcc-c++`, `make`, `zlib-devel`, and `java-17-openjdk-devel`.
 
 #### macOS
 - Install Qt 6.8.3 for macOS and Xcode 15 or newer.

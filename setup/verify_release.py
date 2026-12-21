@@ -176,6 +176,7 @@ def check_package(path, kind, version, commit, history, translations):
         binary = APP + ".exe"
         resources = ""
         require("imageformats/qwebp.dll" in names, "Missing Windows WebP plugin")
+        require("Qt6Svg.dll" in names, "Missing Windows Qt SVG library")
     elif kind in ("x86_64", "arm64"):
         root = f"{TITLE}/" if path.suffix == ".dmg" else ""
         contents = f"{root}{TITLE}.app/Contents/"
@@ -183,6 +184,8 @@ def check_package(path, kind, version, commit, history, translations):
         binary = resources + APP
         check_plist(read(contents + "Info.plist"), version)
         require(contents + "PlugIns/imageformats/libqwebp.dylib" in names, "Missing macOS WebP plugin")
+        require(any(name.startswith(contents + "Frameworks/QtSvg.framework/") and name.endswith("/QtSvg")
+                    for name in names), "Missing macOS Qt SVG framework")
     else:
         root = "linux" if kind == "linux" else "usr"
         binary = f"{root}/bin/{APP}"

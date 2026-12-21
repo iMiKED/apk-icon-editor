@@ -65,7 +65,8 @@ public:
     void syncPaletteBackground();
 
     /// Clips adaptive icon previews to the specified launcher shape.
-    void setPreviewShape(PreviewShape shape) { previewShape = shape; update(); }
+    void setPreviewShape(PreviewShape shape) { customMask = {}; previewShape = shape; update(); }
+    void setPreviewMask(const QImage &mask) { customMask = mask; previewShape = PreviewShapeNone; update(); }
 
     /// Sets the adaptive icon preview mode.
     void setAdaptivePreviewMode(AdaptivePreviewMode mode) { adaptivePreviewMode = mode; update(); }
@@ -75,6 +76,7 @@ public:
 
     /// The displayed icon at its own resolution, without the workspace grid or guides.
     QPixmap previewPixmap() const;
+    QPixmap previewFor(const Icon &source, bool themed, const QTime &time, const QDate &date) const;
     void setClockTime(const QTime &time) { clockTime = time; update(); }
     void setCalendarDate(const QDate &date) { calendarDate = date; update(); }
     bool usesThemedPreview() const;
@@ -97,6 +99,7 @@ private:
     bool customBackground; ///< Whether the preview background was selected by the user.
     QSize bounds;      ///< Size of the template border.
     PreviewShape previewShape; ///< Optional adaptive icon preview clipping shape.
+    QImage customMask;
     AdaptivePreviewMode adaptivePreviewMode; ///< Normal or themed adaptive icon preview mode.
     MonochromePalette monochromePalette = PaletteAutomatic;
     MonochromeColors customColors;

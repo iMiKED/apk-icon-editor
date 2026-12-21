@@ -12,7 +12,7 @@ permissions:
 
 env:
   QT_VERSION: 6.8.3
-  APP_VERSION: 3.0.5
+  APP_VERSION: 3.0.6
 
 jobs:
   preflight:
@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip aqtinstall
-          python -m aqt install-qt windows desktop $env:QT_VERSION win64_msvc2022_64 --outputdir C:\Qt --archives qtbase qttools --modules qtimageformats
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_msvc2022_64 --outputdir C:\Qt --archives qtbase qttools qtsvg --modules qtimageformats
           if ($LASTEXITCODE -ne 0) { throw "Qt installation failed." }
           if (-not (Test-Path "C:\Qt\$env:QT_VERSION\msvc2022_64\plugins\imageformats\qwebp.dll")) { throw "Qt WebP module is missing." }
           "C:\Qt\$env:QT_VERSION\msvc2022_64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
@@ -101,7 +101,7 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential debhelper devscripts dh-make qt6-base-dev qt6-tools-dev-tools qt6-image-formats-plugins zlib1g-dev default-jdk-headless zipalign
+          sudo apt-get install -y build-essential debhelper devscripts dh-make qt6-base-dev qt6-tools-dev-tools qt6-svg-dev qt6-image-formats-plugins zlib1g-dev default-jdk-headless zipalign
 
       - name: Test icon variants, APK output and version comparison
         if: matrix.target == 'linux'
@@ -142,7 +142,7 @@ jobs:
         if: matrix.target == 'macos'
         run: |
           python -m pip install --upgrade pip aqtinstall
-          python -m aqt install-qt mac desktop "$QT_VERSION" clang_64 --outputdir "$HOME/Qt" --archives qtbase qttools --modules qtimageformats
+          python -m aqt install-qt mac desktop "$QT_VERSION" clang_64 --outputdir "$HOME/Qt" --archives qtbase qttools qtsvg --modules qtimageformats
           test -f "$HOME/Qt/$QT_VERSION/macos/plugins/imageformats/libqwebp.dylib"
 
       - name: Install macOS packaging tools
@@ -183,7 +183,7 @@ jobs:
       - name: Build RPM in Fedora container
         run: |
           docker run --rm -v "$PWD:/work" -w /work fedora:40 bash -lc '
-            dnf install -y git gzip rpm-build qt6-qtbase-devel qt6-qttools-devel gcc-c++ make zlib-devel java-17-openjdk-devel hicolor-icon-theme &&
+            dnf install -y git gzip rpm-build qt6-qtbase-devel qt6-qttools-devel qt6-qtsvg-devel gcc-c++ make zlib-devel java-17-openjdk-devel hicolor-icon-theme &&
             git config --global --add safe.directory /work &&
             ./setup/linux/rpm/build.sh &&
             for package in setup/linux/rpm/build/RPMS/*/*.rpm; do

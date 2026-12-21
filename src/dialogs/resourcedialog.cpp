@@ -23,6 +23,10 @@ QString ResourceDialog::reasonText(ResourceDiagnostics::Reason reason)
     case D::NewerApi: return tr("Requires newer API");
     case D::NeedsApi26: return tr("Requires API 26");
     case D::PreferMode: return tr("Mode-specific file preferred");
+    case D::OtherLocale: return tr("Other language or region");
+    case D::PreferLocale: return tr("Closer language match preferred");
+    case D::OtherDirection: return tr("Other layout direction");
+    case D::PreferDirection: return tr("Direction-specific file preferred");
     case D::Inherited: return tr("Inherited");
     case D::Resolved: return tr("Resolved");
     case D::Unresolved: return tr("Unresolved");

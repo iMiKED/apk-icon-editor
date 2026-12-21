@@ -11,14 +11,23 @@
 #include <QMap>
 #include <QSet>
 #include <QStringList>
+#include <optional>
 
 struct ResourceConfiguration
 {
+    enum class Mode { Default, Day, Night };
+    static constexpr int maxApi = 999;
     static QMap<int, QString> apiLevels(const QString &path);
 
-    int api = 0; // Zero keeps the editor's complete set of editable resources.
-    bool night = false;
-    bool isPreview() const { return api > 0; }
+    int api = 0; // No API ceiling. Other filters may still request a preview.
+    Mode mode = Mode::Default;
+    QString locale;
+    Qt::LayoutDirection direction = Qt::LayoutDirectionAuto;
+    bool isPreview() const
+    {
+        return api > 0 || mode != Mode::Default || !locale.isEmpty() || direction != Qt::LayoutDirectionAuto;
+    }
+    Qt::LayoutDirection effectiveDirection(Qt::LayoutDirection fallback) const;
 };
 
 class ResourceResolver
@@ -55,6 +64,8 @@ public:
         QString filePath;
     };
 
+    // Standalone VectorDrawable masks have no APK or layout to resolve against.
+    ResourceResolver() : direction(Qt::LeftToRight), configuration{} {}
     explicit ResourceResolver(const QString &contentsPath, const QStringList &extraContentsPaths = {},
                               const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto,
                               ResourceConfiguration configuration = {});
@@ -62,6 +73,7 @@ public:
     QDomElement xmlRoot(const QString &path) const;
     QImage image(const QString &path) const;
     Qt::LayoutDirection layoutDirection() const;
+    QStringList availableLocales() const;
     const QList<QPair<QString, QString>> &titles() const { return appTitles; }
     const QStringList &baseBitmaps() const { return bitmaps; }
     QString arrayFile(const QString &name) const { return arrayFiles.value(name); }
@@ -113,8 +125,11 @@ private:
     int score(const Candidate &candidate, Icon::Type preferredType) const;
     int valueScore(const QStringList &qualifiers, Icon::Type preferredType = Icon::Unknown) const;
     int qualifierPenalty(const QStringList &qualifiers) const;
-    bool compatible(const QStringList &qualifiers) const;
-    void excludeValue(const QString &key, const QString &path, const QStringList &qualifiers);
+    int localeRank(const QStringList &qualifiers) const;
+    int directionRank(const QStringList &qualifiers) const;
+    int modeRank(const QStringList &qualifiers) const;
+    std::optional<ResourceDiagnostics::Reason> exclusion(const QStringList &qualifiers) const;
+    void excludeValue(const QString &key, const QString &path, const QStringList &qualifiers, ResourceDiagnostics::Reason reason);
     int rankForType(Icon::Type type) const;
     QString sourcePath(const QString &filePath, const QStringList &qualifiers = {}) const;
     void recordFiles(const ResourceRef &ref, const QList<Candidate> &matches, const QString &selected,
@@ -125,6 +140,8 @@ private:
     QStringList contentsPaths;
     Qt::LayoutDirection direction;
     const ResourceConfiguration configuration;
+    QSet<QString> locales;
+    QHash<QString, int> localeRanks;
     QString theme;
     QStringList styleFiles;
     mutable bool stylesLoaded = false;

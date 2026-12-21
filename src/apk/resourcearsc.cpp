@@ -2,6 +2,7 @@
 #include <QFile>
 #include <QHash>
 #include <QList>
+#include <QRegularExpression>
 #include <QtEndian>
 
 namespace {
@@ -173,20 +174,24 @@ QString keyForId(quint32 id, const QHash<quint32, QString> &idToKey)
     return idToKey.value(id);
 }
 
-QString localePart(const QByteArray &data, int offset)
+QString localePart(const QByteArray &data, int offset, char base)
 {
     if (!hasBytes(data, offset, 2)) {
         return QString();
     }
     const uchar first = uchar(data.at(offset));
     const uchar second = uchar(data.at(offset + 1));
-    if (first == 0 || second == 0) {
-        return QString();
+    if (!(first & 0x80))
+        return first && second ? QString::fromLatin1(data.constData() + offset, 2) : QString();
+    // ResTable_config packs three letters (or three region digits) into 15 bits.
+    const int packed = ((first & 0x7f) << 8) | second;
+    QString result;
+    for (int shift : {0, 5, 10}) {
+        const int index = (packed >> shift) & 31;
+        if (index >= (base == 'a' ? 26 : 10)) return {};
+        result += QLatin1Char(char(base + index));
     }
-    if ((first & 0x80) == 0) {
-        return QString(QChar(char(first))) + QChar(char(second));
-    }
-    return QString();
+    return result;
 }
 
 QStringList parseConfigQualifiers(const QByteArray &data, int offset)
@@ -212,14 +217,29 @@ QStringList parseConfigQualifiers(const QByteArray &data, int offset)
         }
     }
     if (size >= 12) {
-        const QString language = localePart(data, offset + 8);
-        const QString country = localePart(data, offset + 10);
+        const QString language = localePart(data, offset + 8, 'a');
+        const QString country = localePart(data, offset + 10, '0');
         if (!language.isEmpty()) {
-            qualifiers << language;
-            if (!country.isEmpty()) {
-                qualifiers << ("r" + country.toUpper());
+            const auto part = [&](int start, int length) {
+                if (size < quint32(start + length)) return QString();
+                return QString::fromLatin1(data.constData() + offset + start, length).section(QChar::Null, 0, 0);
+            };
+            const auto script = part(36, 4);
+            const auto variant = part(40, 8);
+            if (language.size() == 3 || country.size() == 3 || !script.isEmpty() || !variant.isEmpty()) {
+                QStringList tag{"b", language, script, country, variant};
+                tag.removeAll(QString());
+                qualifiers << tag.join('+');
+            } else {
+                qualifiers << language;
+                if (!country.isEmpty()) qualifiers << ("r" + country.toUpper());
             }
         }
+    }
+    if (size >= 32) {
+        const auto direction = quint8(data.at(offset + 28)) & 0xc0;
+        if (direction == 0x40) qualifiers << "ldltr";
+        if (direction == 0x80) qualifiers << "ldrtl";
     }
     if (size >= 16) {
         const QString density = ResourceArsc::densityQualifier(u16(data, offset + 14));
@@ -265,16 +285,17 @@ QColor colorForValue(quint8 dataType, quint32 value)
 void parseTypeChunk(const QByteArray &data, int typeOffset, quint32 packageId,
                     const StringPool &typeStrings, const StringPool &keyStrings,
                     const StringPool &valueStrings,
-                    QHash<quint32, QString> *idToKey, QList<TableValue> *values)
+                    QHash<quint32, QString> *idToKey, QList<TableValue> *values, QSet<QString> *locales)
 {
     if (!validChunk(data, typeOffset) || u16(data, typeOffset) != RES_TABLE_TYPE_TYPE) {
         return;
     }
 
+    const quint16 headerSize = u16(data, typeOffset + 2);
+    if (headerSize < 24 || u32(data, typeOffset + 20) > quint32(headerSize - 20)) return;
     const quint8 typeId = quint8(data.at(typeOffset + 8));
     const quint32 entryCount = u32(data, typeOffset + 12);
     const quint32 entriesStart = u32(data, typeOffset + 16);
-    const quint16 headerSize = u16(data, typeOffset + 2);
     const QStringList qualifiers = parseConfigQualifiers(data, typeOffset + 20);
     if (typeId == 0) {
         return;
@@ -283,6 +304,8 @@ void parseTypeChunk(const QByteArray &data, int typeOffset, quint32 packageId,
     if (typeName.isEmpty() || entryCount == 0 || entriesStart == 0) {
         return;
     }
+    const auto tag = ResourceArsc::localeTag(qualifiers);
+    if (!tag.isEmpty()) locales->insert(tag);
 
     const int offsetsStart = typeOffset + headerSize;
     if (!hasBytes(data, offsetsStart, 0)) {
@@ -353,7 +376,7 @@ void parseTypeChunk(const QByteArray &data, int typeOffset, quint32 packageId,
 
 void parsePackage(const QByteArray &data, int packageOffset,
                   const StringPool &valueStrings,
-                  QHash<quint32, QString> *idToKey, QList<TableValue> *values)
+                  QHash<quint32, QString> *idToKey, QList<TableValue> *values, QSet<QString> *locales)
 {
     if (!validChunk(data, packageOffset) || u16(data, packageOffset) != RES_TABLE_PACKAGE_TYPE) {
         return;
@@ -383,13 +406,49 @@ void parsePackage(const QByteArray &data, int packageOffset,
         const quint16 type = u16(data, offset);
         const quint32 size = u32(data, offset + 4);
         if (type == RES_TABLE_TYPE_TYPE) {
-            parseTypeChunk(data, offset, packageId, typeStrings, keyStrings, valueStrings, idToKey, values);
+            parseTypeChunk(data, offset, packageId, typeStrings, keyStrings, valueStrings, idToKey, values, locales);
         }
         offset += int(size);
     }
 }
 
 } // namespace
+
+QString ResourceArsc::localeTag(const QStringList &qualifiers)
+{
+    // Preserve explicit subtags: QLocale alone would supply an implicit region.
+    static const QRegularExpression bcp47(
+        R"(^b\+([a-zA-Z]{2,3})(?:\+([a-zA-Z]{4}))?(?:\+([a-zA-Z]{2}|[0-9]{3}))?((?:\+[a-zA-Z0-9]{4,8})*)$)");
+    for (qsizetype i = 0; i < qualifiers.size(); ++i) {
+        const auto &q = qualifiers.at(i);
+        QString language, suffix;
+        if (q.startsWith("b+")) {
+            const auto match = bcp47.match(q);
+            if (!match.hasMatch()) continue;
+            language = match.captured(1).toLower();
+            auto script = match.captured(2).toLower();
+            if (!script.isEmpty()) {
+                script[0] = script.at(0).toUpper();
+                suffix += "-" + script;
+            }
+            if (!match.captured(3).isEmpty()) suffix += "-" + match.captured(3).toUpper();
+            suffix += match.captured(4).replace('+', '-').toUpper();
+        } else if (q.size() == 2 && q != "tv" && q.at(0).isLower() && q.at(1).isLower()) {
+            language = q;
+            const auto region = qualifiers.value(i + 1);
+            if (region.size() == 3 && region.startsWith('r') && region.at(1).isUpper() && region.at(2).isUpper())
+                suffix = "-" + region.mid(1);
+        } else {
+            continue;
+        }
+        if (language == "iw") language = "he";
+        if (language == "in") language = "id";
+        if (language == "ji") language = "yi";
+        if (language == "tl") language = "fil";
+        return language + suffix;
+    }
+    return {};
+}
 
 QString ResourceArsc::densityQualifier(quint16 density)
 {
@@ -437,7 +496,7 @@ ResourceArsc::Table ResourceArsc::readTable(const QString &filePath)
         const quint16 type = u16(data, offset);
         const quint32 size = u32(data, offset + 4);
         if (type == RES_TABLE_PACKAGE_TYPE) {
-            parsePackage(data, offset, valueStrings, &idToKey, &values);
+            parsePackage(data, offset, valueStrings, &idToKey, &values, &table.locales);
         }
         offset += int(size);
     }

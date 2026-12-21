@@ -10,13 +10,14 @@
 class AndroidVectorRenderer
 {
 public:
+    static QPainterPath parsePath(const QString &pathData);
     static QImage render(const ResourceResolver &resolver, const QString &filePath, const QSize &size, Icon::Type type = Icon::Unknown);
     static QImage render(const ResourceResolver &resolver, const QDomElement &root, const QSize &size, Icon::Type type = Icon::Unknown);
 
 private:
     struct Parser {
         QString data;
-        int pos = 0;
+        qsizetype pos = 0;
         QPointF current;
         QPointF subpathStart;
         QPointF lastControl;

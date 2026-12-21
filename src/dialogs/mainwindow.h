@@ -220,9 +220,13 @@ private:
     void finishResourcePreview(Apk::File::Prepared data = {});
     void resetResourcePreview();
     void updateResourceControls();
+    ResourceConfiguration selectedResourceConfiguration() const;
     void updateIconActions(Icon *icon);
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);
+    QAction *addPreviewMask(const QString &name);
+    void importPreviewMask(bool paste);
+    void removePreviewMask();
     Qt::Edges framelessResizeEdgesAt(const QPoint &globalPos) const; ///< Returns frameless window resize edges.
     void updateFramelessResizeCursor(const QPoint &globalPos); ///< Updates cursor over frameless resize edges.
     void clearFramelessResizeCursor(); ///< Restores cursor after leaving frameless resize edges.
@@ -283,6 +287,9 @@ private:
     QComboBox *devices;
     QComboBox *resourceApi;
     QComboBox *resourceMode;
+    QLabel *resourceLanguage;
+    QComboBox *resourceLocale;
+    QComboBox *resourceDirection;
     QToolButton *resourceReset;
     QLabel *resourceStatus;
     ResourceConfiguration resourceConfiguration;
@@ -335,6 +342,7 @@ private:
     QAction *actIconOpen;
     QAction *actIconSave;
     QAction *actExportPreview;
+    QAction *actExportAll;
     QAction *actResourceDiagnostics;
     QAction *actIconRemove;
     QAction *actIconScale;
@@ -371,6 +379,10 @@ private:
     QAction *actPreviewShapeTeardrop;
     QAction *actPreviewShapeHexagon;
     QAction *actPreviewShapeOctagon;
+    QAction *maskSeparator;
+    QAction *actImportMask;
+    QAction *actPasteMask;
+    QAction *actRemoveMask;
     QAction *actPacking;
     QAction *actKeys;
     QAction *actTranslate;
@@ -412,8 +424,6 @@ private:
     QString currentPath;
     bool framelessResizeCursorActive;
     bool windowsThemePrimed;
-    bool windowsInitialShowHandled;
-    bool windowsSkipInitialActivationRefresh;
 };
 
 #endif // MAINWINDOW_H

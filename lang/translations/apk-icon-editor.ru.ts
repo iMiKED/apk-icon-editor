@@ -737,6 +737,26 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>По умолчанию</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Направление</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Слева направо</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Справа налево</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Авто</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Диагностика ресурсов...</translation>
     </message>
@@ -935,6 +955,54 @@ Check your JDK installation and PATH environment variable.</source>
     <message>
       <source>Octagon</source>
       <translation>Восьмиугольник</translation>
+    </message>
+    <message>
+      <source>Import Mask...</source>
+      <translation>Импортировать маску...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Вставить контур Android...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Удалить выбранную маску...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Название маски</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Не удалось загрузить сохранённую маску.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Маска пуста или содержит ошибку. Проверьте контур Android.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Выберите PNG с прозрачностью, статический SVG или маску Android. Маска должна содержать видимые и прозрачные области.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Не удалось сохранить маску.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Удалить</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Удалить сохранённую маску? Исходный файл останется на месте.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Не удалось удалить маску.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Экспортировать все иконки...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1575,6 +1643,22 @@ Download?</source>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Другой язык или регион</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Выбран более подходящий языковой вариант</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Другое направление</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Выбран файл для заданного направления</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Выбрано</translation>
     </message>
@@ -1673,6 +1757,129 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation>Скопировать отчёт</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Экспортировать все иконки</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Исходные изображения</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Предпросмотр</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ветви</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Варианты</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Плотности</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Динамические</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Адаптивные</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Растровые (Legacy)</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Обычные</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Монохромные</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Папка:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Выбрать папку</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Экспортировать</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Отмена</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Открыть папку</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Повторить</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>ZIP-архив</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Файл:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>Сохранить ZIP-архив</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Для экспорта в ZIP нужна утилита jar из JDK.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>Создание ZIP-архива...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Не удалось создать ZIP-архив.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Экспорт остановлен. ZIP-архив не сохранён.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>Файлов PNG в архиве: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>Файлов PNG: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Ошибка экспорта. Сохранено файлов: %1. Причина: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Экспорт остановлен. Сохранено PNG: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Сохранено PNG: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Закрыть</translation>
     </message>
   </context>
 </TS>

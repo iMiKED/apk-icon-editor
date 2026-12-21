@@ -33,6 +33,7 @@ public:
     static bool get_activities();        ///< Returns \c true if the activity drawables are displayed.
     static bool get_disabled_launchers();
     static QVariantMap get_preview();
+    static QString maskDirectory();
     static QString get_last_path();      ///< Returns the last used directory in the open/save dialog.
     static QByteArray get_geometry();    ///< Returns the position, size and state of the main window.
     static QByteArray get_splitter();    ///< Returns the position of the main window splitter.

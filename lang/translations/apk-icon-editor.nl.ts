@@ -737,6 +737,26 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Standaard</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Indelingsrichting</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Van links naar rechts</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Van rechts naar links</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Brondiagnose...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Wilt u deze downloaden?</translation>
       <translation>De APK is aangepast. Wilt u de wijzigingen verwerpen?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Masker importeren...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android-pad plakken...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Geselecteerd masker verwijderen...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Maskernaam</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Het opgeslagen masker kan niet worden geladen.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Ongeldig of leeg masker. Controleer het Android-pad.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Gebruik een PNG met transparantie, een statische SVG of een Android-masker. Het masker moet zowel zichtbare als transparante delen bevatten.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Het masker kan niet worden opgeslagen.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Verwijderen</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Opgeslagen masker verwijderen? Het oorspronkelijke bestand blijft behouden.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Het masker kan niet worden verwijderd.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Alle pictogrammen exporteren...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Voorbeeld exporteren...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Wilt u deze downloaden?</translation>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Andere taal of regio</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Beter passende taalvariant gekozen</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Andere indelingsrichting</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Bestand voor de gekozen richting heeft voorrang</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Geselecteerd</translation>
     </message>
@@ -1673,6 +1757,129 @@ Wilt u deze downloaden?</translation>
     <message>
       <source>Copy report</source>
       <translation>Rapport kopiëren</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Alle pictogrammen exporteren</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Originele afbeeldingen</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Voorbeelden</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Takken</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Varianten</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Pixeldichtheden</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dynamisch</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptief</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Klassiek</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standaard</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monochroom</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Map:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Map kiezen</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exporteren</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Annuleren</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Map openen</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>ZIP-archief</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Bestand:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP-archief opslaan</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Voor export naar ZIP is het hulpprogramma jar uit de JDK vereist.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP-archief maken...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Kan het ZIP-archief niet maken.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Export gestopt. Er is geen ZIP-archief opgeslagen.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>PNG-bestanden in het ZIP-archief: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG-bestanden: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Exporteren mislukt na %1 bestanden: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Exporteren gestopt. Opgeslagen PNG-bestanden: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Opgeslagen PNG-bestanden: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Sluiten</translation>
     </message>
   </context>
 </TS>

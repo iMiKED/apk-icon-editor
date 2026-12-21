@@ -737,6 +737,26 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>默认</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>布局方向</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>从左到右</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>从右到左</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>自动</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>资源诊断...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Download?</source>
       <translation>APK 已被修改。是否丢弃修改？</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>导入蒙版...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>粘贴 Android 路径...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>移除所选蒙版...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>蒙版名称</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>无法加载已保存的蒙版。</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>蒙版无效或为空。请检查 Android 路径。</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>请选择带透明度的 PNG、静态 SVG 或 Android 蒙版。蒙版必须同时包含可见区域和透明区域。</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>无法保存蒙版。</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>移除</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>移除已保存的蒙版？原始文件将保留。</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>无法移除蒙版。</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>导出所有图标...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>导出预览...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Download?</source>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>其他语言或地区</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>优先使用更匹配的语言版本</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>其他布局方向</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>优先使用与所选方向匹配的文件</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>已选择</translation>
     </message>
@@ -1673,6 +1757,129 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation>复制报告</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>导出所有图标</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>原始图像</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>预览图</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>分支</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>变体</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>像素密度</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>动态</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>自适应</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>旧版</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>标准</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>单色</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>文件夹：</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>选择文件夹</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>导出</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>取消</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>打开文件夹</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>重试</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>ZIP 压缩包</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>文件：</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>保存 ZIP 压缩包</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>导出为 ZIP 需要使用 JDK 中的 jar 工具。</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>正在创建 ZIP 压缩包...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>无法创建 ZIP 压缩包。</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>已停止导出，未保存 ZIP 压缩包。</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>压缩包中的 PNG 文件数：%1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG 文件数：%1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>已导出 %1 个文件，随后导出失败：%2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>已停止导出。已保存 %1 个 PNG 文件</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>已保存 %1 个 PNG 文件</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>关闭</translation>
     </message>
   </context>
 </TS>

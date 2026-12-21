@@ -737,6 +737,26 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Default</source>
+      <translation>Standard</translation>
+    </message>
+    <message>
+      <source>Layout direction</source>
+      <translation>Schreibrichtung</translation>
+    </message>
+    <message>
+      <source>Left to right</source>
+      <translation>Von links nach rechts</translation>
+    </message>
+    <message>
+      <source>Right to left</source>
+      <translation>Von rechts nach links</translation>
+    </message>
+    <message>
+      <source>Auto</source>
+      <translation>Auto</translation>
+    </message>
+    <message>
       <source>Resource diagnostics...</source>
       <translation>Ressourcendiagnose...</translation>
     </message>
@@ -1305,6 +1325,54 @@ Herunterladen?</translation>
       <translation>APK wurde verändert. Änderungen verwerfen?</translation>
     </message>
     <message>
+      <source>Import Mask...</source>
+      <translation>Maske importieren...</translation>
+    </message>
+    <message>
+      <source>Paste Android Path...</source>
+      <translation>Android-Pfad einfügen...</translation>
+    </message>
+    <message>
+      <source>Remove Selected Mask...</source>
+      <translation>Ausgewählte Maske entfernen...</translation>
+    </message>
+    <message>
+      <source>Mask name</source>
+      <translation>Name der Maske</translation>
+    </message>
+    <message>
+      <source>Could not load the saved mask.</source>
+      <translation>Die gespeicherte Maske konnte nicht geladen werden.</translation>
+    </message>
+    <message>
+      <source>Invalid or empty mask. Check the Android path.</source>
+      <translation>Ungültige oder leere Maske. Prüfen Sie den Android-Pfad.</translation>
+    </message>
+    <message>
+      <source>Use a PNG with transparency, a static SVG or an Android mask. The mask must have both visible and transparent areas.</source>
+      <translation>Verwenden Sie eine PNG-Datei mit Transparenz, eine statische SVG-Datei oder eine Android-Maske. Die Maske muss sichtbare und transparente Bereiche enthalten.</translation>
+    </message>
+    <message>
+      <source>Could not save the mask.</source>
+      <translation>Die Maske konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Entfernen</translation>
+    </message>
+    <message>
+      <source>Remove the saved mask? The original file will not be deleted.</source>
+      <translation>Gespeicherte Maske entfernen? Die Originaldatei bleibt erhalten.</translation>
+    </message>
+    <message>
+      <source>Could not remove the mask.</source>
+      <translation>Die Maske konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Alle Symbole exportieren...</translation>
+    </message>
+    <message>
       <source>Export Preview...</source>
       <translation>Vorschau exportieren...</translation>
     </message>
@@ -1575,6 +1643,22 @@ Herunterladen?</translation>
   <context>
     <name>ResourceDialog</name>
     <message>
+      <source>Other language or region</source>
+      <translation>Andere Sprache oder Region</translation>
+    </message>
+    <message>
+      <source>Closer language match preferred</source>
+      <translation>Genauer passende Sprachvariante bevorzugt</translation>
+    </message>
+    <message>
+      <source>Other layout direction</source>
+      <translation>Andere Schreibrichtung</translation>
+    </message>
+    <message>
+      <source>Direction-specific file preferred</source>
+      <translation>Datei für die gewählte Schreibrichtung bevorzugt</translation>
+    </message>
+    <message>
       <source>Selected</source>
       <translation>Ausgewählt</translation>
     </message>
@@ -1673,6 +1757,129 @@ Herunterladen?</translation>
     <message>
       <source>Copy report</source>
       <translation>Bericht kopieren</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Alle Symbole exportieren</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Originalbilder</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Vorschauen</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Zweige</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Varianten</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Pixeldichten</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dynamisch</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptiv</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Ältere Symbole</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standard</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monochrom</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Ordner:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Ordner auswählen</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exportieren</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Abbrechen</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Ordner öffnen</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+      <source>ZIP archive</source>
+      <translation>ZIP-Archiv</translation>
+    </message>
+    <message>
+      <source>File:</source>
+      <translation>Datei:</translation>
+    </message>
+    <message>
+      <source>Save ZIP archive</source>
+      <translation>ZIP-Archiv speichern</translation>
+    </message>
+    <message>
+      <source>ZIP export requires the jar tool from the JDK.</source>
+      <translation>Für den ZIP-Export wird das Tool jar aus dem JDK benötigt.</translation>
+    </message>
+    <message>
+      <source>Creating ZIP archive...</source>
+      <translation>ZIP-Archiv wird erstellt...</translation>
+    </message>
+    <message>
+      <source>Could not create ZIP archive.</source>
+      <translation>Das ZIP-Archiv konnte nicht erstellt werden.</translation>
+    </message>
+    <message>
+      <source>Export stopped. No ZIP archive was saved.</source>
+      <translation>Export abgebrochen. Es wurde kein ZIP-Archiv gespeichert.</translation>
+    </message>
+    <message>
+      <source>PNG files in ZIP: %1</source>
+      <translation>PNG-Dateien im ZIP-Archiv: %1</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG-Dateien: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Export nach %1 Dateien fehlgeschlagen: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Export gestoppt. Gespeicherte PNG-Dateien: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Gespeicherte PNG-Dateien: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Schließen</translation>
     </message>
   </context>
 </TS>
