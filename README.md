@@ -66,6 +66,15 @@ In **View > Adaptive Icon Preview Shape**, choose **Import Mask...** for a trans
 
 **Export Preview** includes the selected mask on adaptive icons. **Save Icon**, legacy icons and **Pack APK** do not use it.
 
+### Export multiple icons
+
+Use **Icon > Export All Icons** to select branches, calendar days, variants and densities from the current **Icons** tree, even in a read-only resource preview. Collapsed branches are included. Enable activities or disabled launcher icons in **View** first if you need those branches. The PNG count reflects your selection.
+
+- **Original images** saves the current artwork, including edits, as in **Save Icon**. Monochrome layers are exported as transparent masks.
+- **Previews** applies the selected adaptive mask and monochrome palette. Live clocks and calendars use one time and date for the whole batch. Legacy bitmaps remain unmasked.
+
+The default folder is `<APK name>-icons` beside the APK. Names include the launcher role, resource, variant, density and pixel dimensions, for example `app-launcher-adaptive-xxxhdpi-192x192-preview.png`. If a file already exists, the new file gets a suffix such as `-2` or `-3`. **Cancel** keeps completed PNGs. If a write fails, choose a writable folder and **Retry** to continue from that file. **Open folder** shows the completed files.
+
 See the [3.0.6 release notes](docs/release-notes/v3.0.6.md).
 
 ## Version 3.0.5

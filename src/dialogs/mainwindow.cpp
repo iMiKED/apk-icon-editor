@@ -4,6 +4,7 @@
 #include "apkfile.h"
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
+#include "iconexportdialog.h"
 #include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
@@ -680,7 +681,10 @@ private:
             painter->drawRoundedRect(r, 2, 2);
         }
 
-        if (checked) {
+        if (!radio && (option->state & State_NoChange)) {
+            painter->setPen(QPen(enabled ? QColor(241, 241, 241) : QColor(140, 140, 140), 2));
+            painter->drawLine(r.left() + 3, r.center().y(), r.right() - 3, r.center().y());
+        } else if (checked) {
             painter->setPen(QPen(enabled ? QColor(241, 241, 241) : QColor(140, 140, 140), 1.7,
                                  Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             if (radio) {
@@ -1222,6 +1226,7 @@ void MainWindow::init_gui()
     actIconOpen = new QAction(iconActions);
     actIconSave = new QAction(iconActions);
     actExportPreview = new QAction(iconActions);
+    actExportAll = new QAction(iconActions);
     actResourceDiagnostics = new QAction(iconActions);
     actResourceDiagnostics->setObjectName("resourceDiagnostics");
     menuIconAdd = new QMenu(this);
@@ -1366,6 +1371,7 @@ void MainWindow::init_gui()
     actIconOpen->setIcon(QIcon(":/gfx/actions/open-icon.png"));
     actIconSave->setIcon(QIcon(":/gfx/actions/save.png"));
     actExportPreview->setIcon(QIcon(":/gfx/actions/export-preview.png"));
+    actExportAll->setIcon(QIcon(":/gfx/actions/open-list.png"));
     actResourceDiagnostics->setIcon(QIcon(":/gfx/actions/resource-diagnostics.png"));
     actIconBackground->setIcon(QIcon(":/gfx/actions/preview-background.png"));
     actIconRemove->setIcon(QIcon(":/gfx/actions/remove.png"));
@@ -1757,6 +1763,13 @@ void MainWindow::init_slots()
     connect(actIconOpen, SIGNAL(triggered()), this, SLOT(icon_open()));
     connect(actIconSave, SIGNAL(triggered()), this, SLOT(icon_save()));
     connect(actExportPreview, &QAction::triggered, this, [this]() { icon_exportPreview(); });
+    connect(actExportAll, &QAction::triggered, this, [this]() {
+        if (!apk || loadingPreview || loadingDisabled || !iconsProxy->rowCount()) return;
+        IconExportDialog dialog(*iconsProxy, *drawArea, currentApk,
+                                clockLive->isChecked() ? QTime() : clockTime->time(),
+                                calendarLive->isChecked() ? QDate() : calendarDate->date(), this);
+        dialog.exec();
+    });
     connect(actResourceDiagnostics, &QAction::triggered, this, [this]() {
         if (!apk || loadingPreview || loadingDisabled) return;
         const auto &model = resourcePreview ? *resourcePreview : apk->iconsModel;
@@ -2077,6 +2090,7 @@ void MainWindow::setLanguage(QString lang)
     actIconOpen->setText(tr("Replace &Icon"));
     actIconSave->setText(tr("&Save Icon"));
     actExportPreview->setText(tr("Export Preview..."));
+    actExportAll->setText(tr("Export All Icons..."));
     actResourceDiagnostics->setText(tr("Resource diagnostics..."));
     clockLive->setText(tr("Current time"));
     calendarLive->setText(tr("Current date"));
@@ -2375,6 +2389,7 @@ void MainWindow::updateIconActions(Icon *icon)
     actIconOpen->setEnabled(editable);
     actIconSave->setEnabled(icon);
     actExportPreview->setEnabled(icon);
+    actExportAll->setEnabled(iconsProxy->rowCount() > 0);
     const auto *model = resourcePreview ? resourcePreview.get() : (apk ? &apk->iconsModel : nullptr);
     actResourceDiagnostics->setEnabled(icon || (model && (!model->rowCount() || !model->resourceIssues().entries.isEmpty())));
     actIconScale->setEnabled(bitmapTools);
@@ -2899,8 +2914,13 @@ void MainWindow::removePreviewMask()
     const auto name = action->property("maskName").toString();
     if (name.isEmpty()) return;
     const auto title = menuPreviewShape->title();
-    if (QMessageBox::question(this, title, tr("Remove the saved mask? The original file will not be deleted."),
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    QMessageBox confirm(QMessageBox::Question, title,
+                        tr("Remove the saved mask? The original file will not be deleted."),
+                        QMessageBox::Yes | QMessageBox::No, this);
+    confirm.setDefaultButton(QMessageBox::No);
+    confirm.button(QMessageBox::Yes)->setText(tr("Remove"));
+    confirm.button(QMessageBox::No)->setText(tr("Cancel"));
+    if (confirm.exec() != QMessageBox::Yes) return;
     if (!PreviewMasks(Settings::maskDirectory()).remove(name)) {
         error(title, tr("Could not remove the mask."), Path::display(Settings::maskDirectory()));
         return;

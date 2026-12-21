@@ -342,6 +342,7 @@ private:
     QAction *actIconOpen;
     QAction *actIconSave;
     QAction *actExportPreview;
+    QAction *actExportAll;
     QAction *actResourceDiagnostics;
     QAction *actIconRemove;
     QAction *actIconScale;

@@ -1357,12 +1357,20 @@ Frissíted?</translation>
       <translation>A maszk nem menthető.</translation>
     </message>
     <message>
+      <source>Remove</source>
+      <translation>Eltávolítás</translation>
+    </message>
+    <message>
       <source>Remove the saved mask? The original file will not be deleted.</source>
       <translation>Eltávolítja a mentett maszkot? Az eredeti fájl megmarad.</translation>
     </message>
     <message>
       <source>Could not remove the mask.</source>
       <translation>A maszk nem távolítható el.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Összes ikon exportálása...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1749,6 +1757,97 @@ Frissíted?</translation>
     <message>
       <source>Copy report</source>
       <translation>Jelentés másolása</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Összes ikon exportálása</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Eredeti képek</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Előnézetek</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ágak</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Változatok</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Képpontsűrűség</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamikus</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptív</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Régi</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Normál</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monokróm</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Mappa:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Mappa kiválasztása</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exportálás</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Mégse</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Mappa megnyitása</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Újra</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG-fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Az exportálás %1 fájl után sikertelen: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Exportálás leállítva. Mentett PNG-fájlok: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Mentett PNG-fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Bezárás</translation>
     </message>
   </context>
 </TS>

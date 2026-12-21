@@ -1357,12 +1357,20 @@ Wilt u deze downloaden?</translation>
       <translation>Het masker kan niet worden opgeslagen.</translation>
     </message>
     <message>
+      <source>Remove</source>
+      <translation>Verwijderen</translation>
+    </message>
+    <message>
       <source>Remove the saved mask? The original file will not be deleted.</source>
       <translation>Opgeslagen masker verwijderen? Het oorspronkelijke bestand blijft behouden.</translation>
     </message>
     <message>
       <source>Could not remove the mask.</source>
       <translation>Het masker kan niet worden verwijderd.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Alle pictogrammen exporteren...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1749,6 +1757,97 @@ Wilt u deze downloaden?</translation>
     <message>
       <source>Copy report</source>
       <translation>Rapport kopiëren</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Alle pictogrammen exporteren</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Originele afbeeldingen</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Voorbeelden</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Takken</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Varianten</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Pixeldichtheden</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dynamisch</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptief</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Klassiek</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standaard</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monochroom</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Map:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Map kiezen</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exporteren</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Annuleren</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Map openen</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG-bestanden: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Exporteren mislukt na %1 bestanden: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Exporteren gestopt. Opgeslagen PNG-bestanden: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Opgeslagen PNG-bestanden: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Sluiten</translation>
     </message>
   </context>
 </TS>

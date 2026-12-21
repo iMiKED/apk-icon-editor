@@ -1357,12 +1357,20 @@ Descarcati?</translation>
       <translation>Masca nu a putut fi salvată.</translation>
     </message>
     <message>
+      <source>Remove</source>
+      <translation>Elimină</translation>
+    </message>
+    <message>
       <source>Remove the saved mask? The original file will not be deleted.</source>
       <translation>Elimini masca salvată? Fișierul original va fi păstrat.</translation>
     </message>
     <message>
       <source>Could not remove the mask.</source>
       <translation>Masca nu a putut fi eliminată.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Exportă toate pictogramele...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1749,6 +1757,97 @@ Descarcati?</translation>
     <message>
       <source>Copy report</source>
       <translation>Copiază raportul</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Exportă toate pictogramele</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Imagini originale</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Previzualizări</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ramuri</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Variante</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Densități</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamice</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptive</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Vechi</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standard</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monocrome</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Dosar:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Alege dosarul</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exportă</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Anulează</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Deschide dosarul</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Reîncearcă</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>Fișiere PNG: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Exportul a eșuat după %1 fișiere: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Export oprit. Fișiere PNG salvate: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Fișiere PNG salvate: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Închide</translation>
     </message>
   </context>
 </TS>

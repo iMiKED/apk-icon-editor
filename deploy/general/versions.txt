@@ -7,7 +7,10 @@
 * Choose Auto, LTR or RTL to preview layout-specific resources and export mirrored Android vectors marked autoMirrored without changing the editor language.
 * Show the preview language, layout direction and reasons for excluding other variants in Resource diagnostics.
 * Import custom adaptive icon masks from transparent PNG, SVG, Android config_icon_mask XML or pathData. Paste Android paths and switch between saved masks across sessions.
-* Apply custom masks to the preview and Export Preview only. Save Icon, legacy bitmaps and packed APKs keep their original shape.
+* Apply custom masks to adaptive previews and exported previews only. Save Icon, legacy bitmaps and packed APKs keep their original shape.
+* Fix flashing dialogs on Windows. Show invalid Android paths in the mask editor without closing it or losing the input.
+* Add Icon > Export All Icons to save PNGs by branch, calendar day, variant and density. Choose original images or previews with the current mask, palette, time and date.
+* Keep existing files by numbering duplicates. Show export progress, cancel between files or retry a failed write in another folder.
 
 
 ## 3.0.5

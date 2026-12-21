@@ -989,12 +989,20 @@ Check your JDK installation and PATH environment variable.</source>
       <translation>Не удалось сохранить маску.</translation>
     </message>
     <message>
+      <source>Remove</source>
+      <translation>Удалить</translation>
+    </message>
+    <message>
       <source>Remove the saved mask? The original file will not be deleted.</source>
       <translation>Удалить сохранённую маску? Исходный файл останется на месте.</translation>
     </message>
     <message>
       <source>Could not remove the mask.</source>
       <translation>Не удалось удалить маску.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Экспортировать все иконки...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1749,6 +1757,97 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation>Скопировать отчёт</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Экспортировать все иконки</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Исходные изображения</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Предпросмотр</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ветви</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Варианты</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Плотности</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Динамические</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Адаптивные</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Растровые (Legacy)</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Обычные</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Монохромные</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Папка:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Выбрать папку</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Экспортировать</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Отмена</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Открыть папку</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Повторить</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>Файлов PNG: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Ошибка экспорта. Сохранено файлов: %1. Причина: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Экспорт остановлен. Сохранено PNG: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Сохранено PNG: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Закрыть</translation>
     </message>
   </context>
 </TS>

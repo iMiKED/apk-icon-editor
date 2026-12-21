@@ -1357,12 +1357,20 @@ Download?</source>
       <translation>Maske kaydedilemedi.</translation>
     </message>
     <message>
+      <source>Remove</source>
+      <translation>Kaldır</translation>
+    </message>
+    <message>
       <source>Remove the saved mask? The original file will not be deleted.</source>
       <translation>Kaydedilen maske kaldırılsın mı? Özgün dosya silinmeyecek.</translation>
     </message>
     <message>
       <source>Could not remove the mask.</source>
       <translation>Maske kaldırılamadı.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Tüm simgeleri dışa aktar...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1749,6 +1757,97 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation>Raporu kopyala</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Tüm simgeleri dışa aktar</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Özgün görüntüler</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Önizlemeler</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Dallar</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Çeşitler</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Yoğunluklar</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinamik</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Uyarlanabilir</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Eski</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Standart</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Tek renkli</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Klasör:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Klasör seç</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Dışa aktar</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>İptal</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Klasörü aç</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Yeniden dene</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>PNG dosyaları: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>%1 dosyadan sonra dışa aktarma başarısız oldu: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Dışa aktarma durduruldu. Kaydedilen PNG sayısı: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>Kaydedilen PNG sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Kapat</translation>
     </message>
   </context>
 </TS>

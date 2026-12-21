@@ -986,11 +986,19 @@ Check your JDK installation and PATH environment variable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Remove the saved mask? The original file will not be deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Could not remove the mask.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export All Icons...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1739,6 +1747,97 @@ Download?</source>
     <message>
       <source>Copy report</source>
       <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>IconExportDialog</name>
+    <message>
+        <source>Export All Icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Original images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Previews</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Variants</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Densities</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dynamic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Legacy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monochrome</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PNG files: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export failed after %1 files: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export stopped. PNG files saved: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PNG files saved: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

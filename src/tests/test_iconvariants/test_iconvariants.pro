@@ -6,6 +6,7 @@ TARGET = test_iconvariants
 RESOURCES += ../../../res/resources.qrc
 INCLUDEPATH += ../../apk ../../core ../../dialogs ../../widgets
 SOURCES += test_iconvariants.cpp \
+    ../../dialogs/iconexportdialog.cpp \
     ../../apk/apkfile.cpp ../../apk/adaptiveicon.cpp ../../apk/androidvectorrenderer.cpp \
     ../../apk/clockicon.cpp ../../apk/oemicon.cpp \
     ../../apk/icon.cpp ../../apk/iconfiles.cpp ../../apk/iconsmodel.cpp ../../apk/iconsproxy.cpp ../../apk/device.cpp \
@@ -15,5 +16,6 @@ SOURCES += test_iconvariants.cpp \
     ../../core/globals.cpp ../../dialogs/adaptivereplacementdialog.cpp ../../widgets/decorationdelegate.cpp \
     ../../widgets/drawarea.cpp ../../widgets/previewmask.cpp
 HEADERS += ../../apk/icon.h ../../apk/iconsmodel.h ../../apk/iconsproxy.h \
+    ../../dialogs/iconexportdialog.h \
     ../../apk/device.h ../../apk/manifestmodel.h ../../apk/titlesmodel.h \
     ../../dialogs/adaptivereplacementdialog.h ../../dialogs/resourcedialog.h ../../widgets/drawarea.h

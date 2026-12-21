@@ -99,16 +99,19 @@ bool DrawArea::usesThemedPreview() const
 
 QPixmap DrawArea::previewPixmap() const
 {
-    if (!icon) return {};
-    if (!icon->isAdaptiveIcon()) return icon->getPixmap();
+    return icon ? previewFor(*icon, usesThemedPreview(), clockTime, calendarDate) : QPixmap();
+}
 
-    const bool themed = usesThemedPreview();
+QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time, const QDate &date) const
+{
+    if (!source.isAdaptiveIcon()) return source.getPixmap();
+
     QImage live;
-    if (icon->hasClockPreview())
-        live = icon->getAdaptiveDescriptor().clock->render(clockTime, themed);
-    else if (icon->hasCalendarPreview())
-        live = icon->getAdaptiveDescriptor().calendar->render(calendarDate, locale(), themed);
-    QPixmap preview = icon->getPixmap();
+    if (source.hasClockPreview())
+        live = source.getAdaptiveDescriptor().clock->render(time, themed);
+    else if (source.hasCalendarPreview())
+        live = source.getAdaptiveDescriptor().calendar->render(date, locale(), themed);
+    QPixmap preview = source.getPixmap();
     if (themed) {
         MonochromeColors colors;
         if (monochromePalette == PaletteCustom) {
@@ -117,7 +120,7 @@ QPixmap DrawArea::previewPixmap() const
                    || (monochromePalette == PaletteAutomatic && palette().window().color().lightness() < 128)) {
             qSwap(colors.foreground, colors.background);
         }
-        preview = icon->getThemedPixmap(colors, live);
+        preview = source.getThemedPixmap(colors, live);
     } else if (!live.isNull()) {
         preview = QPixmap::fromImage(live);
     }

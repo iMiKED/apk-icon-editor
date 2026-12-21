@@ -1357,12 +1357,20 @@ Baixar?</translation>
       <translation>Não foi possível salvar a máscara.</translation>
     </message>
     <message>
+      <source>Remove</source>
+      <translation>Remover</translation>
+    </message>
+    <message>
       <source>Remove the saved mask? The original file will not be deleted.</source>
       <translation>Remover a máscara salva? O arquivo original será mantido.</translation>
     </message>
     <message>
       <source>Could not remove the mask.</source>
       <translation>Não foi possível remover a máscara.</translation>
+    </message>
+    <message>
+      <source>Export All Icons...</source>
+      <translation>Exportar todos os ícones...</translation>
     </message>
     <message>
       <source>Export Preview...</source>
@@ -1749,6 +1757,97 @@ Baixar?</translation>
     <message>
       <source>Copy report</source>
       <translation>Copiar relatório</translation>
+    </message>
+  </context>
+  <context>
+    <name>IconExportDialog</name>
+    <message>
+      <source>Export All Icons</source>
+      <translation>Exportar todos os ícones</translation>
+    </message>
+    <message>
+      <source>Original images</source>
+      <translation>Imagens originais</translation>
+    </message>
+    <message>
+      <source>Previews</source>
+      <translation>Pré-visualizações</translation>
+    </message>
+    <message>
+      <source>Branches</source>
+      <translation>Ramos</translation>
+    </message>
+    <message>
+      <source>Variants</source>
+      <translation>Variantes</translation>
+    </message>
+    <message>
+      <source>Densities</source>
+      <translation>Densidades</translation>
+    </message>
+    <message>
+      <source>Dynamic</source>
+      <translation>Dinâmicos</translation>
+    </message>
+    <message>
+      <source>Adaptive</source>
+      <translation>Adaptativos</translation>
+    </message>
+    <message>
+      <source>Legacy</source>
+      <translation>Antigos</translation>
+    </message>
+    <message>
+      <source>Standard</source>
+      <translation>Padrão</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monocromáticos</translation>
+    </message>
+    <message>
+      <source>Folder:</source>
+      <translation>Pasta:</translation>
+    </message>
+    <message>
+      <source>Choose folder</source>
+      <translation>Escolher pasta</translation>
+    </message>
+    <message>
+      <source>Export</source>
+      <translation>Exportar</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Cancelar</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Abrir pasta</translation>
+    </message>
+    <message>
+      <source>Retry</source>
+      <translation>Tentar novamente</translation>
+    </message>
+    <message>
+      <source>PNG files: %1</source>
+      <translation>Ficheiros PNG: %1</translation>
+    </message>
+    <message>
+      <source>Export failed after %1 files: %2</source>
+      <translation>Falha na exportação após %1 ficheiros: %2</translation>
+    </message>
+    <message>
+      <source>Export stopped. PNG files saved: %1</source>
+      <translation>Exportação interrompida. PNG guardados: %1</translation>
+    </message>
+    <message>
+      <source>PNG files saved: %1</source>
+      <translation>PNG guardados: %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Fechar</translation>
     </message>
   </context>
 </TS>

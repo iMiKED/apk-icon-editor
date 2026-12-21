@@ -3,6 +3,9 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QColorDialog>
+#include <QDialogButtonBox>
+#include <QLineEdit>
+#include <QProgressBar>
 #include <QFileDialog>
 #include <QLabel>
 #include <QPainter>
@@ -21,6 +24,7 @@
 #include "resourcearsc.h"
 #include "androidvectorrenderer.h"
 #include "iconsproxy.h"
+#include "iconexportdialog.h"
 #include "adaptivereplacementdialog.h"
 #include "resourcedialog.h"
 #include "drawarea.h"
@@ -122,6 +126,146 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void batchExport()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto apk = dir.filePath("sample.apk");
+        const QDir output(dir.filePath("sample-icons"));
+        IconsModel model;
+        IconsProxy icons;
+        AdaptiveIconDescriptor adaptive;
+        adaptive.xmlPath = "res/mipmap-anydpi/icon.xml";
+        adaptive.resourceRef = "@mipmap/icon";
+        adaptive.monochromeMask = QImage(48, 48, QImage::Format_Alpha8);
+        adaptive.monochromeMask.fill(Qt::transparent);
+        memset(adaptive.monochromeMask.scanLine(24), 255, 48);
+        LegacyIconDescriptor legacy { adaptive.resourceRef, adaptive.xmlPath, true };
+        auto *small = new Icon(adaptive.xmlPath, solid(Qt::red, 48), {}, adaptive, Icon::Mdpi);
+        auto *large = new Icon(adaptive.xmlPath, solid(Qt::blue), {}, Icon::Xxxhdpi);
+        auto *old = new Icon("res/mipmap-mdpi/icon.png", solid(Qt::green, 48).toImage(), legacy,
+                             Icon::Mdpi, Icon::ScopeApplication, Icon::EntryApplicationIcon);
+        auto *hidden = new Icon("res/drawable/hidden.png", solid(Qt::gray), {}, Icon::Tvdpi,
+                                Icon::ScopeDisabledLauncher, Icon::EntryActivityAliasIcon);
+        hidden->setLauncherDetails("test.disabled", "@drawable/unsafe:*?");
+        small->setPreviewOnly();
+        model.addIcons({ small, large, old, hidden });
+        icons.setSourceModel(&model);
+        DrawArea area;
+        area.setIcon(small);
+        area.setPreviewShape(DrawArea::PreviewShapeCircle);
+        area.setMonochromePalette(DrawArea::PaletteCustom);
+        area.setCustomColors({Qt::red, Qt::cyan});
+        const QString base = "app-icon-adaptive-mdpi-48x48";
+        const QString mono = "app-icon-monochrome-mdpi-48x48";
+        const QString oldName = "app-icon-legacy-mdpi-48x48";
+        write(output.filePath(base + ".png"), "existing");
+        IconExportDialog raw(icons, area, apk, {}, {});
+        raw.show();
+        const auto button = [](QDialog &dialog, QDialogButtonBox::ButtonRole role) -> QAbstractButton * {
+            const auto *buttons = dialog.findChild<QDialogButtonBox *>();
+            for (auto *button : buttons->buttons())
+                if (buttons->buttonRole(button) == role) return button;
+            return nullptr;
+        };
+        auto *start = button(raw, QDialogButtonBox::AcceptRole);
+        QVERIFY(start && start->isEnabled());
+        start->click();
+        auto *progress = raw.findChild<QProgressBar *>();
+        QCOMPARE(progress->maximum(), 4);
+        QTRY_COMPARE(progress->value(), 4);
+        QCOMPARE(output.entryList(QDir::Files | QDir::Hidden).size(), 5);
+        QCOMPARE(read(output.filePath(base + ".png")), QByteArray("existing"));
+        QCOMPARE(QImage(output.filePath(base + "-2.png")).pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(QImage(output.filePath(mono + ".png")).pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(QImage(output.filePath(mono + ".png")).pixelColor(24, 24).alpha(), 255);
+        QCOMPARE(QImage(output.filePath(oldName + ".png")).pixelColor(0, 0), QColor(Qt::green));
+        raw.close();
+
+        icons.setShowDisabledLaunchers(true);
+        IconExportDialog masked(icons, area, apk, {}, {});
+        masked.show();
+        const auto trees = masked.findChildren<QTreeWidget *>();
+        QCOMPARE(trees.size(), 2);
+        auto *root = trees.first()->topLevelItem(0);
+        auto *filters = trees.last();
+        root->setCheckState(0, Qt::Unchecked);
+        QVERIFY(!button(masked, QDialogButtonBox::AcceptRole)->isEnabled());
+        root->setCheckState(0, Qt::Checked);
+        auto *densities = filters->topLevelItem(1);
+        for (int i = 0; i < densities->childCount(); ++i)
+            if (densities->child(i)->text(0) == "xxxhdpi") densities->child(i)->setCheckState(0, Qt::Unchecked);
+        auto *variants = filters->topLevelItem(0);
+        for (int i = 0; i < variants->childCount(); ++i)
+            if (variants->child(i)->data(0, Qt::UserRole) == "legacy") variants->child(i)->setCheckState(0, Qt::Unchecked);
+        masked.findChildren<QRadioButton *>().last()->click();
+        button(masked, QDialogButtonBox::AcceptRole)->click();
+        progress = masked.findChild<QProgressBar *>();
+        QCOMPARE(progress->maximum(), 3);
+        QTRY_COMPARE(progress->value(), 3);
+        QVERIFY(QImage(output.filePath(base + "-preview.png")) == area.previewPixmap().toImage().convertToFormat(QImage::Format_ARGB32));
+        const QImage themed(output.filePath(mono + "-preview.png"));
+        QCOMPARE(themed.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(themed.pixelColor(24, 24), QColor(Qt::red));
+        QCOMPARE(themed.pixelColor(24, 28), QColor(Qt::cyan));
+        QVERIFY(!output.exists(oldName + "-preview.png"));
+        QCOMPARE(output.entryList({"alias-disabled-unsafe_-standard-tvdpi-*-preview.png"}).size(), 1);
+        QCOMPARE(area.getIcon(), small);
+        QVERIFY(!area.usesThemedPreview());
+        QVERIFY(!small->isModified() && !old->isModified());
+    }
+
+    void batchExportCancellation()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto apk = dir.filePath("date.apk");
+        QDir output(dir.filePath("date-icons"));
+        IconsModel model;
+        IconsProxy icons;
+        DrawArea area;
+        for (int i = 1; i <= 31; ++i) {
+            auto *date = new Icon("day.png", solid(Qt::red), {}, Icon::Xxxhdpi, Icon::ScopeCalendar);
+            date->setCalendarDay({i, {{"days", "arrays.xml"}}});
+            model.addIcons({date});
+        }
+        icons.setSourceModel(&model);
+        IconExportDialog dialog(icons, area, apk, {}, {});
+        dialog.show();
+        auto *progress = dialog.findChild<QProgressBar *>();
+        connect(progress, &QProgressBar::valueChanged, &dialog, [&](int value) {
+            if (value == 2) QTest::keyClick(&dialog, Qt::Key_Escape);
+        });
+        auto *buttons = dialog.findChild<QDialogButtonBox *>();
+        buttons->accepted();
+        QCOMPARE(progress->maximum(), 31);
+        QTRY_COMPARE(progress->value(), 2);
+        QCOMPARE(output.entryList(QDir::Files | QDir::Hidden).size(), 2);
+        QVERIFY(output.exists("app-day01-day-dynamic-xxxhdpi-192x192.png"));
+        QVERIFY(output.exists("app-day02-day-dynamic-xxxhdpi-192x192.png"));
+        dialog.close();
+
+        write(dir.filePath("blocked"), "keep");
+        IconExportDialog failed(icons, area, apk, {}, {});
+        failed.show();
+        auto *days = failed.findChild<QTreeWidget *>()->topLevelItem(0)->child(0);
+        QCOMPARE(days->childCount(), 31);
+        days->setCheckState(0, Qt::Unchecked);
+        days->child(30)->setCheckState(0, Qt::Checked);
+        QCOMPARE(days->checkState(0), Qt::PartiallyChecked);
+        failed.findChild<QLineEdit *>()->setText(dir.filePath("blocked"));
+        failed.findChild<QDialogButtonBox *>()->accepted();
+        QTRY_VERIFY(failed.findChild<QLabel *>()->text().contains("failed"));
+        QCOMPARE(read(dir.filePath("blocked")), QByteArray("keep"));
+        QCOMPARE(failed.findChild<QProgressBar *>()->value(), 0);
+        QVERIFY(failed.findChild<QLineEdit *>()->isEnabled());
+        failed.findChild<QLineEdit *>()->setText(output.path());
+        failed.findChild<QDialogButtonBox *>()->accepted();
+        QTRY_COMPARE(failed.findChild<QProgressBar *>()->value(), 1);
+        QCOMPARE(output.entryList(QDir::Files | QDir::Hidden).size(), 3);
+        QVERIFY(output.exists("app-day31-day-dynamic-xxxhdpi-192x192.png"));
+    }
+
     void resourceDiagnostics()
     {
         using D = ResourceDiagnostics;
@@ -1154,6 +1298,24 @@ private slots:
         const auto title = dir.filePath("clock.png");
         QVERIFY(themed.save(title));
         QCOMPARE(QImage(title).convertToFormat(themed.format()), themed);
+        IconsProxy proxy;
+        proxy.setSourceModel(&apk.iconsModel);
+        IconExportDialog batch(proxy, area, dir.filePath("clock.apk"), QTime(9, 15, 45), {});
+        batch.show();
+        batch.findChildren<QRadioButton *>().last()->click();
+        batch.findChild<QDialogButtonBox *>()->accepted();
+        const auto *progress = batch.findChild<QProgressBar *>();
+        QVERIFY(progress->maximum() > 0);
+        QTRY_COMPARE(progress->value(), progress->maximum());
+        const QDir output(dir.filePath("clock-icons"));
+        const auto matches = [&](const QString &variant) {
+            const auto paths = output.entryList({"*-" + variant + "-xxxhdpi-192x192-preview.png"});
+            const auto expected = area.previewPixmap().toImage();
+            return paths.size() == 1 && QImage(output.filePath(paths.first())).convertToFormat(expected.format()) == expected;
+        };
+        QVERIFY(matches("monochrome"));
+        area.setAdaptivePreviewMode(DrawArea::AdaptivePreviewNormal);
+        QVERIFY(matches("dynamic"));
         QCOMPARE(original, icon->getPixmap().toImage());
         QVERIFY(!icon->isModified());
         area.setIcon(nullptr);
