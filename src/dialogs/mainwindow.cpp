@@ -3509,12 +3509,14 @@ bool MainWindow::eventFilter(QObject *object, QEvent *event)
         }
     }
 
+#ifdef Q_OS_WIN
     if (event->type() == QEvent::Show && eventWidget && eventWidget->isWindow()
             && (eventWidget == this || qobject_cast<QDialog *>(eventWidget))) {
         if (eventWidget == this) setWindowsFramelessFrame(this);
         const bool dark = currentTheme == THEME_DARK || (currentTheme == THEME_SYSTEM && isSystemDark());
         setWindowsDarkTitleBar(eventWidget, dark);
     }
+#endif
     if (object == this && event->type() == QEvent::WindowStateChange) {
         updateAccentBorderOverlay();
     }
