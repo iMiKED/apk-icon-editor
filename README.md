@@ -75,7 +75,7 @@ Use **Icon > Export All Icons** to select branches, calendar days, variants and 
 
 By default, PNGs go into `<APK name>-icons` beside the APK. **Cancel** keeps completed PNGs. After a failed write, choose a writable folder and **Retry** to continue from that file.
 
-Check **ZIP archive** to save the same selection in `<APK name>-icons.zip` instead. The editor uses `jar` from the JDK (`JAVA_HOME` or `PATH`). Only the selected PNGs appear in the archive. Cancelling or failing discards the incomplete archive; **Retry** restarts the batch.
+Check **ZIP archive** to save the same selection in `<APK name>-icons.zip` instead. The editor uses `jar` from the JDK (`JAVA_HOME` or `PATH`). The archive contains only the selected PNGs. Its ZIP comment identifies the editor, version and GitHub repository. Cancelling or failing discards the incomplete archive; **Retry** restarts the batch.
 
 Names include the launcher role, resource, variant, density and pixel dimensions, for example `app-launcher-adaptive-xxxhdpi-192x192-preview.png`. Duplicate PNG and ZIP names get suffixes such as `-2` or `-3`. **Open folder** shows the saved files or the folder containing the ZIP.
 

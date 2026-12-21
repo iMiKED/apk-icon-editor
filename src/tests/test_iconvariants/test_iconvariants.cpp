@@ -217,6 +217,14 @@ private slots:
 
     void batchExportZip()
     {
+        const auto name = QCoreApplication::applicationName();
+        const auto version = QCoreApplication::applicationVersion();
+        const auto restore = qScopeGuard([&]() {
+            QCoreApplication::setApplicationName(name);
+            QCoreApplication::setApplicationVersion(version);
+        });
+        QCoreApplication::setApplicationName("Icon export test");
+        QCoreApplication::setApplicationVersion("1.2.3");
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const auto stem = dir.filePath(QString::fromUtf8("Иконки 1.2"));
@@ -267,6 +275,11 @@ private slots:
         QCOMPARE(progress->value(), 2);
         QCOMPARE(progress->maximum(), 2);
         QCOMPARE(read(stem + ".zip"), QByteArray("existing"));
+        const auto bytes = read(stem + "-2.zip");
+        const QByteArray comment = "Made with Icon export test 1.2.3 https://github.com/iMiKED/apk-icon-editor";
+        const auto end = bytes.lastIndexOf("PK\x05\x06");
+        QVERIFY(end >= 0);
+        QCOMPARE(bytes.mid(end + 20), QByteArray(1, char(comment.size())) + '\0' + comment);
         QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).size(), 3);
         QTemporaryDir extracted;
         QVERIFY(extracted.isValid());

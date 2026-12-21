@@ -1,5 +1,6 @@
 #include "iconexportdialog.h"
 #include "drawarea.h"
+#include "globals.h"
 #include "iconsproxy.h"
 #include "resourceresolver.h"
 #include <QCheckBox>
@@ -26,6 +27,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QtEndian>
 
 namespace {
 
@@ -90,6 +92,28 @@ QString jarExecutable()
         if (!jar.isEmpty()) return jar;
     }
     return QStandardPaths::findExecutable("jar");
+}
+
+bool addArchiveComment(const QString &path)
+{
+    const auto comment = QStringLiteral("Made with %1 %2 %3")
+            .arg(QCoreApplication::applicationName(), QCoreApplication::applicationVersion(), Url::WEBSITE)
+            .toUtf8();
+    // jar ends a new archive with a 22-byte end record and an empty ZIP comment.
+    constexpr int endSize = 22;
+    QFile file(path);
+    if (comment.size() > 65535 || !file.open(QIODevice::ReadWrite | QIODevice::ExistingOnly)
+            || file.size() < endSize || !file.seek(file.size() - endSize))
+        return false;
+    const auto end = file.read(endSize);
+    if (end.size() != endSize || !end.startsWith("PK\x05\x06")
+            || qFromLittleEndian<quint16>(end.constData() + 20) != 0)
+        return false;
+
+    char length[2];
+    qToLittleEndian<quint16>(quint16(comment.size()), length);
+    return file.seek(file.size() - 2) && file.write(length, 2) == 2
+            && file.write(comment) == comment.size() && file.flush();
 }
 
 QTreeWidgetItem *option(QTreeWidgetItem *parent, const QString &label)
@@ -294,7 +318,7 @@ IconExportDialog::IconExportDialog(const IconsProxy &icons, const DrawArea &prev
             return;
         }
         QFile archive(staging->filePath("icons.zip"));
-        if (exit != QProcess::NormalExit || code != 0 || !archive.size()) {
+        if (exit != QProcess::NormalExit || code != 0 || !addArchiveComment(archive.fileName())) {
             finish(tr("Could not create ZIP archive.") + " " + QString::fromLocal8Bit(archiver.readAllStandardError()).trimmed().left(300));
             return;
         }
