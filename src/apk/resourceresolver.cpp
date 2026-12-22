@@ -401,16 +401,23 @@ QStringList ResourceResolver::availableLocales() const
     return result;
 }
 
-QDomElement ResourceResolver::xmlRoot(const QString &path) const
+QDomElement ResourceResolver::xmlRoot(const QString &path, QByteArray *adaptiveSource) const
 {
     if (path.isEmpty()) return {};
     trackResource(path);
-    if (auto *cached = documents.object(path)) return cached->documentElement();
-    QFile file(path);
-    QDomDocument doc;
-    if (!file.open(QIODevice::ReadOnly) || !doc.setContent(&file)) return {};
-    documents.insert(path, new QDomDocument(doc));
-    return doc.documentElement();
+    auto *cached = documents.object(path);
+    if (!cached) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) return {};
+        const QByteArray bytes = file.readAll();
+        QDomDocument doc;
+        if (file.error() != QFile::NoError || !doc.setContent(bytes)) return {};
+        // Share the exact bytes used for preview across densities, even after cache eviction.
+        cached = new ParsedXml{doc, doc.documentElement().tagName() == "adaptive-icon" ? bytes : QByteArray()};
+        documents.insert(path, cached);
+    }
+    if (adaptiveSource) *adaptiveSource = cached->adaptiveSource;
+    return cached->document.documentElement();
 }
 
 QImage ResourceResolver::image(const QString &path) const

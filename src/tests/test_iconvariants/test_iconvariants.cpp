@@ -205,6 +205,7 @@ private slots:
         QVERIFY(action("png-background") && !action("xml-background"));
         QVERIFY(action("png-combined") && !action("xml-combined"));
         QVERIFY(!action("choose-monochrome"));
+        QVERIFY(!action("revertMonochrome"));
         QVERIFY(action("png-foreground") && action("xml-foreground"));
         for (auto *item : {action("png-combined"), action("png-foreground"), action("xml-foreground")}) {
             QTest::mouseClick(item, Qt::LeftButton);
@@ -234,6 +235,14 @@ private slots:
         QCOMPARE(area.layer(), IconLayer::Composite);
         QVERIFY(!QApplication::activePopupWidget());
         QVERIFY(!icon->isModified());
+        QVERIFY(apk.iconsModel.replaceAdaptive(icon, {}, {}, false, {}, {MonochromeEdit::Image, artwork().toImage()}));
+        QSignalSpy revert(button, &LayerButton::revertMonochromeRequested);
+        button->click();
+        menu = QApplication::activePopupWidget();
+        QVERIFY(menu && action("revertMonochrome"));
+        QTest::mouseClick(action("revertMonochrome"), Qt::LeftButton);
+        QCOMPARE(revert.size(), 1);
+        QVERIFY(!QApplication::activePopupWidget());
         Icon bitmap("legacy.png", solid(Qt::red), {});
         button->click();
         QVERIFY(QApplication::activePopupWidget());
@@ -1272,12 +1281,33 @@ private slots:
         QCOMPARE(read(low), originalLow);
         QCOMPARE(read(high), originalHigh);
 
+        // Only the higher-density XML declares a themed icon.
+        const auto withMask = QByteArray(originalHigh).replace("</adaptive-icon>",
+                "<monochrome android:drawable='@drawable/layer'/></adaptive-icon>");
+        write(high, withMask);
+        Apk::File masked(base.path());
+        const auto variants = adaptiveIcons(masked.iconsModel);
+        QCOMPARE(variants.size(), 7);
+        QVERIFY(!variants.first()->hasMonochromeLayer() && variants.last()->hasMonochromeLayer());
+        QVERIFY(masked.iconsModel.replaceAdaptive(variants.last(), {}, {}, false, {}, {MonochromeEdit::Remove}));
+        QVERIFY(masked.saveIcons());
+        QCOMPARE(read(low), originalLow);
+        QVERIFY(!read(high).contains("monochrome"));
+        QVERIFY(masked.iconsModel.revertMonochrome(variants.last()));
+        QVERIFY(masked.saveIcons());
+        QCOMPARE(read(high), withMask);
+        QCOMPARE(read(low), originalLow);
+
         write(split.filePath("res/mipmap-xxxhdpi/launcher.xml"), originalHigh);
         Apk::File external(base.path(), { split.path() });
         const auto mixed = adaptiveIcons(external.iconsModel);
         QCOMPARE(mixed.size(), 7);
         for (auto *icon : mixed) QVERIFY(icon->isReadOnly());
         QVERIFY(!external.iconsModel.replaceAdaptive(mixed.first(), solid(Qt::green), {}, false));
+        QVERIFY(!external.iconsModel.replaceAdaptive(mixed.first(), {}, {}, false, {},
+                                                     {MonochromeEdit::Image, artwork().toImage()}));
+        QCOMPARE(read(high), withMask);
+        QCOMPARE(read(split.filePath("res/mipmap-xxxhdpi/launcher.xml")), originalHigh);
     }
 
     void colorOsCalendar()
@@ -2993,6 +3023,210 @@ private slots:
         QCOMPARE(area.previewPixmap().toImage(), icons.first()->getPixmap().toImage());
     }
 
+    void sharedAdaptiveXmlAliases()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto manifest = dir.filePath("AndroidManifest.xml");
+        write(manifest, read(manifest).replace("<application ", "<application android:roundIcon='@mipmap/round' "));
+        const auto aliases = dir.filePath("res/values/refs.xml");
+        write(aliases, "<resources><item name='round' type='mipmap'>@mipmap/launcher</item></resources>");
+        const auto originalAliases = read(aliases);
+        Apk::File file(dir.path());
+        const auto icons = adaptiveIcons(file.iconsModel);
+        QCOMPARE(icons.size(), 14);
+        auto *source = icons.last();
+        QCOMPARE(file.iconsModel.xmlFamily(source).size(), 14);
+        const auto xml = source->getAdaptiveXmlPath();
+        const auto original = read(xml);
+        QVERIFY(file.iconsModel.replaceAdaptive(source, artwork(), {}, false, {220, 220},
+                                                 {MonochromeEdit::Image, artwork().toImage()}));
+        QVERIFY(file.saveIcons());
+        const auto saved = read(xml);
+        QVERIFY(saved != original);
+        QCOMPARE(read(aliases), originalAliases);
+        const auto path = source->getAdaptiveDescriptor().fullForegroundPath;
+        const auto foreground = read(path);
+        QCOMPARE(QImage(path).size(), QSize(220, 220));
+        for (auto *icon : icons) {
+            QVERIFY(icon->hasMonochromeEdit());
+            if (icon->getType() == source->getType()) QCOMPARE(icon->getPixmap().size(), QSize(220, 220));
+        }
+        // A divergent edit of one alias must never win by insertion order.
+        QVERIFY(source->replace(solid(Qt::cyan)));
+        QString failed;
+        QVERIFY(!file.saveIcons(&failed));
+        QCOMPARE(failed, path);
+        QCOMPARE(read(xml), saved);
+        QCOMPARE(read(path), foreground);
+        QVERIFY(file.iconsModel.revert(icons.first()));
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), original);
+        QCOMPARE(read(aliases), originalAliases);
+        QVERIFY(!QFile::exists(path));
+    }
+
+    void protectedLayersBeforeLoadingAliases()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto other = dir.filePath("res/mipmap-anydpi-v26/winter.xml");
+        const auto night = dir.filePath("res/mipmap-night-anydpi-v26/launcher.xml");
+        const auto path = dir.filePath("res/drawable/shared.png");
+        QVERIFY(solid(Qt::yellow).save(path));
+        const auto bitmap = read(path);
+        const auto original = read(xml).replace("@drawable/foreground", "@drawable/shared");
+        write(xml, original);
+        write(other, original);
+        write(night, QByteArray(original).replace("white", "black"));
+        const auto nightXml = read(night);
+        write(dir.filePath("AndroidManifest.xml"),
+              "<manifest xmlns:android='http://schemas.android.com/apk/res/android'>"
+              "<application android:icon='@mipmap/launcher'>"
+              "<activity-alias android:name='.Winter' android:enabled='false' android:icon='@mipmap/winter'>"
+              "<intent-filter><category android:name='android.intent.category.LAUNCHER'/></intent-filter>"
+              "</activity-alias></application></manifest>");
+        Apk::File file(dir.path());
+        QVERIFY(file.hasPendingDisabledLaunchers());
+        auto *source = file.iconsModel.first();
+        QCOMPARE(source->getAdaptiveXmlPath(), xml);
+        QVERIFY(file.iconsModel.replaceAdaptive(source, solid(Qt::blue), {}, false, {},
+                                                 {MonochromeEdit::Image, artwork().toImage()}));
+        QVERIFY(file.saveIcons());
+        QVERIFY(read(xml) != original);
+        QCOMPARE(read(path), bitmap);
+        QCOMPARE(read(other), original);
+        QCOMPARE(read(night), nightXml);
+        file.loadDisabledLaunchers();
+        auto *winter = file.iconsModel.last();
+        QVERIFY(winter->isDisabledLauncher());
+        QCOMPARE(winter->getPixmap().toImage().pixelColor(96, 96), QColor(Qt::yellow));
+        QVERIFY(file.iconsModel.replaceAdaptive(winter, artwork(), {}, false));
+        QVERIFY(file.saveIcons());
+        const auto changed = read(other);
+        QVERIFY(changed != original);
+        QVERIFY(file.iconsModel.revert(source));
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), original);
+        QCOMPARE(read(other), changed);
+        QCOMPARE(read(path), bitmap);
+        QCOMPARE(read(night), nightXml);
+    }
+
+    void maskConflictAndRetry()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        const auto icons = adaptiveIcons(file.iconsModel);
+        QCOMPARE(icons.size(), 7);
+        const auto xml = icons.first()->getAdaptiveXmlPath();
+        const auto original = read(xml);
+        const auto path = icons.first()->getAdaptiveDescriptor().customMonochromePath;
+        const MonochromeEdit mask{MonochromeEdit::Image, artwork().toImage()};
+        QVERIFY(file.iconsModel.replaceAdaptive(icons.last(), {}, {}, false, {}, mask));
+        QString failed;
+        write(xml, original + "<!-- manual edit -->");
+        QVERIFY(!file.saveIcons(&failed));
+        QCOMPARE(failed, xml);
+        QCOMPARE(read(xml), original + "<!-- manual edit -->");
+        QVERIFY(!QFile::exists(path));
+        write(xml, original);
+        QVERIFY(icons.last()->revert());
+        QVERIFY(!file.saveIcons(&failed));
+        QCOMPARE(failed, xml);
+        QCOMPARE(read(xml), original);
+        QVERIFY(!QFile::exists(path));
+        QVERIFY(file.iconsModel.replaceAdaptive(icons.last(), {}, {}, false, {}, mask));
+        QVERIFY(file.saveIcons(&failed));
+        QVERIFY(failed.isEmpty());
+        const auto changed = read(xml);
+        const auto saved = read(path);
+        QVERIFY(!saved.isEmpty());
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), changed);
+        QVERIFY(file.iconsModel.revertMonochrome(icons.first()));
+        write(path, "external change");
+        QVERIFY(!file.saveIcons(&failed));
+        QCOMPARE(failed, path);
+        QCOMPARE(read(path), "external change");
+        QCOMPARE(read(xml), changed);
+        write(path, saved);
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), original);
+        QVERIFY(!QFile::exists(path));
+    }
+
+    void maskRevertPreservesColourAndLegacy()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto original = read(xml).replace("</adaptive-icon>",
+                "<monochrome android:drawable='@drawable/foreground'/></adaptive-icon>");
+        write(xml, original);
+        Apk::File file(dir.path());
+        auto *source = file.iconsModel.first();
+        const auto before = source->themedMask();
+        auto *legacy = file.iconsModel.legacyAlternatives(source).last();
+        const auto bitmap = read(legacy->getFilename());
+        QVERIFY(file.iconsModel.replaceAdaptive(source, artwork(), {Qt::yellow, {}}, true, {},
+                                                 {MonochromeEdit::Foreground}));
+        QVERIFY(file.saveIcons());
+        const auto colour = source->getPixmap().toImage();
+        const auto linked = read(legacy->getFilename());
+        QVERIFY(linked != bitmap);
+        const auto path = source->getAdaptiveDescriptor().customMonochromePath;
+        QVERIFY(QFile::exists(path));
+        QVERIFY(file.iconsModel.revertMonochrome(source));
+        QVERIFY(file.saveIcons());
+        QVERIFY(!QFile::exists(path));
+        QCOMPARE(source->themedMask(), before);
+        QCOMPARE(source->getPixmap().toImage(), colour);
+        QCOMPARE(read(legacy->getFilename()), linked);
+        const auto colourXml = read(xml);
+        QVERIFY(colourXml.contains("@drawable/foreground"));
+        QVERIFY(file.iconsModel.replaceAdaptive(source, {}, {}, false, {}, {MonochromeEdit::Remove}));
+        QVERIFY(file.saveIcons());
+        QVERIFY(!read(xml).contains("monochrome"));
+        QVERIFY(file.iconsModel.revertMonochrome(source));
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), colourXml);
+        QCOMPARE(read(legacy->getFilename()), linked);
+        QVERIFY(file.iconsModel.revert(source));
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), original);
+        QCOMPARE(read(legacy->getFilename()), bitmap);
+    }
+
+    void mixedDensityLayerEdits()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto xml = dir.filePath("res/mipmap-anydpi-v26/launcher.xml");
+        const auto original = read(xml).replace("@drawable/foreground", "@drawable/shared");
+        write(xml, original);
+        const auto layer = dir.filePath("res/drawable/shared.png");
+        QVERIFY(artwork().save(layer));
+        const auto bitmap = read(layer);
+        Apk::File file(dir.path());
+        const auto family = adaptiveIcons(file.iconsModel);
+        QCOMPARE(family.size(), 7);
+        QVERIFY(file.iconsModel.replaceAdaptive(family.first(), {}, {}, false, {},
+                                                 {MonochromeEdit::Image, artwork().toImage()}));
+        QVERIFY(family.last()->replace(solid(Qt::cyan)));
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(layer), bitmap);
+        Apk::File reopened(dir.path());
+        const auto result = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(result.size(), family.size());
+        for (int i = 0; i < family.size(); ++i) {
+            QCOMPARE(result[i]->getPixmap().toImage(), family[i]->getPixmap().toImage());
+            QCOMPARE(result[i]->themedMask(), family[i]->themedMask());
+        }
+    }
+
     void monochromeOnlyEdits()
     {
         QTemporaryDir dir;
@@ -3527,16 +3761,18 @@ private slots:
         QCOMPARE(descriptor.foregroundPath, path);
         QVERIFY(apk.iconsModel.replaceAdaptive(source, artwork(), {}, false));
         QVERIFY(apk.saveIcons());
-        QCOMPARE(read(xml), originalXml);
-        QCOMPARE(QImage(path).size(), QSize(192, 192));
-        const auto foreground = read(path);
+        QVERIFY(read(xml).contains("@drawable/aie_mipmap_launcher_fg"));
+        QCOMPARE(read(path), originalBitmap);
+        QCOMPARE(QImage(descriptor.fullForegroundPath).size(), QSize(36, 36));
+        const auto foreground = read(descriptor.fullForegroundPath);
         QVERIFY(apk.iconsModel.replaceAdaptive(source, artwork(), { Qt::white, {} }, false));
         write(descriptor.fullBackgroundPath, "created by someone else");
         QString failed;
         QVERIFY(!apk.saveIcons(&failed));
         QCOMPARE(failed, descriptor.fullBackgroundPath);
         QCOMPARE(read(failed), "created by someone else");
-        QCOMPARE(read(path), foreground);
+        QCOMPARE(read(descriptor.fullForegroundPath), foreground);
+        QCOMPARE(read(path), originalBitmap);
         QVERIFY(QFile::remove(failed));
         QVERIFY(apk.saveIcons());
         QCOMPARE(read(path), originalBitmap);
@@ -3544,13 +3780,15 @@ private slots:
         QVERIFY(apk.iconsModel.revert(source));
         QVERIFY(apk.iconsModel.replaceAdaptive(source, solid(Qt::red), {}, false));
         QVERIFY(apk.saveIcons());
-        QCOMPARE(read(xml), originalXml);
-        QCOMPARE(QImage(path).pixelColor(0, 0), QColor(Qt::red));
-        QVERIFY(!QFileInfo::exists(descriptor.fullForegroundPath));
+        QVERIFY(read(xml).contains("@drawable/aie_mipmap_launcher_fg"));
+        QCOMPARE(QImage(descriptor.fullForegroundPath).pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(read(path), originalBitmap);
         QVERIFY(!QFileInfo::exists(descriptor.fullBackgroundPath));
         QVERIFY(apk.iconsModel.revert(source));
         QVERIFY(apk.saveIcons());
         QCOMPARE(read(path), originalBitmap);
+        QCOMPARE(read(xml), originalXml);
+        QVERIFY(!QFileInfo::exists(descriptor.fullForegroundPath));
     }
 
     void rollbackOnManifestConflict()

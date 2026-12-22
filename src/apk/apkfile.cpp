@@ -191,7 +191,6 @@ void Apk::File::addPreparedIcons(const Prepared &data, IconsModel &model, OemIco
     }
     data->previews.clear();
     model.addIcons(additions);
-    model.protectSharedForegrounds();
 }
 
 void Apk::File::Preparation::read(bool includeDisabled)
@@ -449,13 +448,10 @@ void Apk::File::Preparation::readCalendar()
         if (item.day.number || !copies.contains(family)) continue;
         item.adaptive.detachedXmlPath = copyPath(item, copies.value(family), perDensity.contains(family));
         item.resource = item.adaptive.resourceRef;
-        if (item.adaptive.fullForegroundPath.isEmpty()) continue;
-        item.targets = { item.adaptive.fullForegroundPath };
-        item.adaptive.customForegroundRef = "@drawable/" + QFileInfo(item.adaptive.fullForegroundPath).completeBaseName();
     }
 }
 
-bool Apk::File::saveIcons(QString *failedPath)
+bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
 {
     if (failedPath) failedPath->clear();
     // Redirect only the selected launcher attribute, never the shared source XML.
@@ -498,13 +494,36 @@ bool Apk::File::saveIcons(QString *failedPath)
         if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
         return false;
     };
+    const auto previous = iconsModel.savedState();
     if (!iconsModel.save(modified, failedPath, saveManifest)) return false;
+    if (checkpoint) {
+        *checkpoint = { previous, appliedDrawableRefs, {} };
+        for (auto change : std::as_const(changes)) {
+            if (change.from == change.to) continue;
+            change.from.swap(change.to);
+            checkpoint->undo.append(change);
+        }
+    }
     if (pending) pending->resources.reset();
     appliedDrawableRefs = modified;
     for (const auto &change : changes) {
         qDebug().noquote() << "Launcher XML replacement:" << change.tag << change.component
                            << change.attribute << change.from << "->" << change.to;
     }
+    return true;
+}
+
+bool Apk::File::rollbackIcons(const IconCheckpoint &checkpoint, QString *failedPath)
+{
+    // Keep unsaved UI edits for retry. Undo only our launcher attributes, not other manifest edits.
+    const auto restoreManifest = [&]() {
+        if (manifest->saveLauncherIcons(checkpoint.undo)) return true;
+        if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
+        return false;
+    };
+    if (!iconsModel.restoreFiles(checkpoint.files, failedPath, restoreManifest)) return false;
+    appliedDrawableRefs = checkpoint.refs;
+    if (pending) pending->resources.reset();
     return true;
 }
 
@@ -749,21 +768,11 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
                 descriptor.fullForegroundPath = dir + names.foreground + ".png";
                 descriptor.fullBackgroundPath = dir + names.background + ".png";
                 descriptor.customMonochromePath = dir + names.monochrome + ".png";
-            }
-            // Disabled launchers and theme attributes may refer to shared artwork.
-            if (!calendar && scope != Icon::ScopeDisabledLauncher && !descriptor.themedForeground && !descriptor.foregroundPath.isEmpty()
-                    && !legacyPaths.contains(descriptor.foregroundPath)) {
-                if (isBaseResourcePath(descriptor.foregroundPath)) {
-                    saveTargets.append(descriptor.foregroundPath);
-                } else if (isSplitResourcePath(descriptor.foregroundPath)) {
-                    qDebug().noquote() << "Adaptive icon foreground is from a read-only split resource:" << Path::display(descriptor.foregroundPath);
-                }
-            } else if (!descriptor.fullForegroundPath.isEmpty()) {
-                // Both modes use the same collision-free name reserved for this XML.
+                // Other configurations and unloaded launchers can share even a plain PNG.
+                // Patch only this XML family; never overwrite a source layer in place.
                 saveTargets.append(descriptor.fullForegroundPath);
                 descriptor.customForegroundRef = "@drawable/" + names.foreground;
             }
-            applySplitResourcePolicy(&descriptor);
             const QString foregroundKey = resourceKey(ResourceRef(descriptor.foregroundRef));
             const QString backgroundKey = resourceKey(ResourceRef(descriptor.backgroundRef));
             const QString monochromeKey = resourceKey(ResourceRef(descriptor.monochromeRef));
@@ -776,7 +785,6 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             if (!monochromeKey.isEmpty()) {
                 adaptiveLayerRefs.insert(monochromeKey);
             }
-            saveTargets.removeDuplicates();
             Preview item(result.xmlPath, result.image, type, scope, entryRole);
             finishDiagnostics(resolver, iconRef, &item);
             item.adaptive = descriptor;

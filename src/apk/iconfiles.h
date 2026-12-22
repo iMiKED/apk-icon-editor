@@ -22,9 +22,10 @@ public:
 
     IconFiles(History &history, QString *failedPath) : history(history), failedPath(failedPath) {}
     bool stageImage(const QString &path, const QPixmap &image, bool generated);
-    bool stageXml(const Icon &icon);
+    bool stageXml(const Icon &icon, bool writeForeground);
     bool stageDay(const Icon &icon);
     bool commit(const std::function<bool()> &saveManifest);
+    bool restore(const History &previous, const std::function<bool()> &restoreManifest);
     bool fail(const QString &path);
 
 private:

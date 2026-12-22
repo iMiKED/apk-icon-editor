@@ -27,6 +27,7 @@ Packer::~Packer()
         process.kill();
         process.waitForFinished();
     }
+    reset();
 }
 
 void Packer::pack(Apk::File *file, const QString &temp, const QString &destination)
@@ -54,10 +55,11 @@ void Packer::pack(Apk::File *file, const QString &temp, const QString &destinati
     emit loading(20, tr("Saving PNG icons..."));
     if (cancelled) return;
     QString failedPath;
-    if (!apk->saveIcons(&failedPath)) {
+    if (!apk->saveIcons(&failedPath, &checkpoint)) {
         fail(tr("Could not save icon changes."), Path::display(failedPath));
         return;
     }
+    stagedIcons = &apk->iconsModel;
 
     const QString contents = apk->getContentsPath();
     QDir metadata(contents + "/META-INF");
@@ -86,7 +88,7 @@ void Packer::pack(Apk::File *file, const QString &temp, const QString &destinati
     runNext();
 }
 
-void Packer::reset()
+QString Packer::reset()
 {
     writeTimer.stop();
     process.setProcessEnvironment(QProcessEnvironment());
@@ -94,14 +96,22 @@ void Packer::reset()
     work.reset();
     steps.clear();
     packagePath.clear();
+    // Cancellation may finish asynchronously after the APK window has closed.
+    QString failedPath;
+    if (stagedIcons && !apk->rollbackIcons(checkpoint, &failedPath))
+        qCritical().noquote() << "Could not roll back packed icons:" << Path::display(failedPath);
+    stagedIcons.clear();
+    checkpoint = {};
     apk = nullptr;
+    return failedPath;
 }
 
 void Packer::fail(const QString &message, const QString &details)
 {
     qWarning().noquote() << message << Path::display(outputPath);
-    reset();
-    emit error(message, details);
+    const auto conflict = reset();
+    emit error(message, conflict.isEmpty() ? details : details + "\n" + tr("Could not save icon changes.")
+               + "\n" + Path::display(conflict));
 }
 
 void Packer::cancel()
@@ -330,6 +340,7 @@ void Packer::writeNext()
 
     auto *saved = apk;
     saved->setFilePath(outputPath);
+    stagedIcons.clear();
     reset();
     emit loading(100, tr("APK successfully packed!"));
     qDebug() << "Done.\n";

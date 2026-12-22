@@ -126,7 +126,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
         return result;
     }
 
-    const QDomElement root = resolver.xmlRoot(xml.filePath);
+    const QDomElement root = resolver.xmlRoot(xml.filePath, &result.descriptor.originalXml);
     if (root.tagName() != "adaptive-icon") {
         return result;
     }
@@ -175,10 +175,6 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     result.descriptor.xmlPath = xml.filePath;
     result.descriptor.foregroundRef = foregroundRef.original();
     result.descriptor.foregroundPath = foreground.isBitmap ? foreground.filePath : QString();
-    if (foreground.isBitmap) {
-        resolver.resolveAlias(foregroundRef, type, &result.descriptor.themedForeground);
-        result.descriptor.themedForeground |= foregroundNode.hasAttribute("style");
-    }
     result.descriptor.backgroundRef = backgroundRef.original();
     result.descriptor.backgroundPath = background.filePath;
     result.descriptor.backgroundColor = background.color;

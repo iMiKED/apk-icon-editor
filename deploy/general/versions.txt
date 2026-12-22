@@ -8,6 +8,9 @@
 * Export selected adaptive layers by branch and density to a folder or ZIP, optionally including XML alongside PNG files.
 * Add, replace or remove the monochrome layer used by Android themed icons, independently or when replacing the colour icon. Keep it unchanged by default, use foreground alpha or load a custom transparent image.
 * Preview the mask before applying it to all densities. Reject empty and solid masks and save new layers separately from shared artwork.
+* Restore the original monochrome layer from Layers without undoing changes to the colour icon or legacy bitmaps.
+* Save adaptive foregrounds separately for each density to protect artwork shared with other launchers, including disabled ones.
+* Stop packing on conflicting layer edits or externally changed adaptive XML. Restore the previous icon files after a failed or cancelled pack and keep edits available for retry.
 * Fix a crash when exiting the editor with an APK still open.
 
 

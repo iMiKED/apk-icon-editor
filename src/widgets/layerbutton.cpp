@@ -325,9 +325,28 @@ void LayerButton::showLayers()
             popup->close();
             emit editMonochromeRequested();
         });
-        grid->addWidget(edit, grid->rowCount(), 0, 1, 3);
+        const int row = grid->rowCount();
+        grid->addWidget(edit, row, 0, 1, icon->hasMonochromeEdit() ? 2 : 3);
         popup->rows.append({edit});
         edit->installEventFilter(popup);
+        if (icon->hasMonochromeEdit()) {
+            auto *undo = new QToolButton(popup);
+            undo->setObjectName("revertMonochrome");
+            undo->setIcon(QIcon(":/gfx/actions/undo.png"));
+            const auto title = Icon::layerName(IconLayer::Monochrome) + ": "
+                    + QApplication::translate("MainWindow", "Revert &Original").remove('&');
+            undo->setToolTip(title);
+            undo->setAccessibleName(title);
+            undo->setMinimumSize(30, 30);
+            undo->setFocusPolicy(Qt::StrongFocus);
+            connect(undo, &QToolButton::clicked, this, [this, popup]() {
+                popup->close();
+                emit revertMonochromeRequested();
+            });
+            grid->addWidget(undo, row, 2);
+            popup->rows.last().append(undo);
+            undo->installEventFilter(popup);
+        }
     }
     popup->openNextTo(this, focus);
 }

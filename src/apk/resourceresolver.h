@@ -70,7 +70,7 @@ public:
                               const QString &labelKey = {}, Qt::LayoutDirection direction = Qt::LayoutDirectionAuto,
                               ResourceConfiguration configuration = {});
 
-    QDomElement xmlRoot(const QString &path) const;
+    QDomElement xmlRoot(const QString &path, QByteArray *adaptiveSource = nullptr) const;
     QImage image(const QString &path) const;
     Qt::LayoutDirection layoutDirection() const;
     QStringList availableLocales() const;
@@ -94,8 +94,7 @@ public:
     Value resolveXml(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
     Value resolveBitmap(const ResourceRef &ref, Icon::Type preferredType) const;
     Value resolveColor(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
-    ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown,
-                             bool *viaTheme = nullptr) const;
+    ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
 
     static bool isBitmapExtension(const QString &extension);
     static Icon::Type typeFromQualifiers(const QStringList &qualifiers);
@@ -150,7 +149,11 @@ private:
     QStringList bitmaps;
     QHash<QString, QStringList> paths;
     mutable QCache<QString, QImage> images{32 * 1024};
-    mutable QCache<QString, QDomDocument> documents{128};
+    struct ParsedXml {
+        QDomDocument document;
+        QByteArray adaptiveSource;
+    };
+    mutable QCache<QString, ParsedXml> documents{128};
     QMap<QString, QList<ColorCandidate> > colors;
     QMap<QString, QList<AliasCandidate> > aliases;
     QMap<QString, QList<Candidate> > tableFiles;

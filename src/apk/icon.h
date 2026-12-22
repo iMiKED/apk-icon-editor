@@ -64,13 +64,13 @@ struct LayerSource {
 struct AdaptiveIconDescriptor {
     // Keep visual sources separate from the paths eligible for bitmap write-back.
     QMap<IconLayer, LayerSource> layers;
+    QByteArray originalXml;
     QString resourceRef;
     QString xmlPath;
     QString familyXmlPath; // Stable across density-specific source files and legacy siblings.
     QString detachedXmlPath;
     QString foregroundRef;
     QString foregroundPath;
-    bool themedForeground = false;
     QString backgroundRef;
     QString backgroundPath;
     QColor backgroundColor;
@@ -93,7 +93,6 @@ struct AdaptiveIconDescriptor {
     bool isValid() const { return !xmlPath.isEmpty(); }
     QString writePath() const { return detachedXmlPath.isEmpty() ? xmlPath : detachedXmlPath; }
     bool needsXmlPatch() const { return !xmlPath.isEmpty() && !customForegroundRef.isEmpty(); }
-    bool usesCustomForeground() const { return !customForegroundRef.isEmpty(); }
 };
 
 struct CalendarDay {
@@ -173,7 +172,7 @@ public:
     explicit Icon(QString filename, const LegacyIconDescriptor &descriptor, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);
     bool load(QString filename);
     bool save(const QString &filename) const;
-    bool stageFiles(IconFiles &files, bool saveFamily) const;
+    bool stageFiles(IconFiles &files, bool saveFamily, bool writeForeground = false) const;
     bool replace(QPixmap pixmap, bool linkLegacy = false);
     bool isLinkedLegacy() const { return linkedLegacy; }
     EditState editState() const;
@@ -182,7 +181,7 @@ public:
     bool hasReplacementBackground() const { return replacementBackground.isValid(); }
     const AdaptiveBackground &getReplacementBackground() const { return replacementBackground; }
     QPixmap getForeground() const { return pixmapFx; }
-    QByteArray patchedAdaptiveXml(const QByteArray &original) const;
+    QByteArray patchedAdaptiveXml(const QByteArray &original, bool writeForeground) const;
     bool resize(QSize size);
     bool resize(int w, int h);
 
@@ -207,7 +206,6 @@ public:
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;
     const AdaptiveIconDescriptor &getAdaptiveDescriptor() const;
-    void detachForeground();
     QString getXmlDrawablePath() const;
     QString drawableReplacement() const;
     void setCalendarDay(const CalendarDay &value) { day = value; }

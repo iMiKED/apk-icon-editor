@@ -19,6 +19,7 @@ signals:
     void layerSelected(IconLayer layer);
     void saveRequested(IconLayer layer, bool xml);
     void editMonochromeRequested();
+    void revertMonochromeRequested();
 
 protected:
     void changeEvent(QEvent *event) override;

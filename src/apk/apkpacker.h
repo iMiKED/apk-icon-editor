@@ -4,6 +4,7 @@
 #include "apkfile.h"
 #include "apkoutput.h"
 #include <QProcess>
+#include <QPointer>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <memory>
@@ -31,11 +32,13 @@ namespace Apk {
         void toolFinished(int code, QProcess::ExitStatus status);
         void writeNext();
         void fail(const QString &message, const QString &details);
-        void reset();
+        QString reset();
         bool removeMissingAndroidManifestAttributes(const QString &manifestPath, const QString &errorText) const;
         bool removeAndroidManifestAttributes(const QString &manifestPath, const QStringList &names, const QString &reason) const;
 
         Apk::File *apk = nullptr;
+        QPointer<IconsModel> stagedIcons;
+        File::IconCheckpoint checkpoint;
         QString outputPath, frameworks, packagePath, nextPath, stepName;
         QList<Step> steps;
         std::unique_ptr<QTemporaryDir> work;

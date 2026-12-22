@@ -1761,6 +1761,7 @@ void MainWindow::init_slots()
     connect(drawArea->layerButton(), &LayerButton::saveRequested, this, [this](IconLayer layer, bool xml) {
         saveLayer(layer, xml);
     });
+    connect(drawArea->layerButton(), &LayerButton::revertMonochromeRequested, this, &MainWindow::revertMonochrome);
     connect(drawArea->layerButton(), &LayerButton::editMonochromeRequested, this, [this]() {
         auto *icon = drawArea->getIcon();
         if (!apk || resourcePreview || loadingPreview || loadingDisabled || !icon || !icon->isAdaptiveIcon() || icon->isReadOnly()) return;
@@ -2427,7 +2428,8 @@ void MainWindow::updateIconActions(Icon *icon)
     actResourceDiagnostics->setEnabled(icon || (model && (!model->rowCount() || !model->resourceIssues().entries.isEmpty())));
     actIconScale->setEnabled(bitmapTools);
     actIconResize->setEnabled(bitmapTools);
-    actIconRevert->setEnabled(bitmapTools);
+    actIconRevert->setEnabled(bitmapTools || (icon && !icon->isReadOnly() && icon->hasMonochromeEdit()
+                              && drawArea->layer() == IconLayer::Monochrome));
     actIconEffect->setEnabled(bitmapTools);
     actIconClone->setEnabled(bitmapTools);
 }
@@ -2899,9 +2901,21 @@ bool MainWindow::icon_resize(QSize size)
     return result;
 }
 
+bool MainWindow::revertMonochrome()
+{
+    auto *icon = drawArea->getIcon();
+    if (!apk || resourcePreview || loadingPreview || loadingDisabled || !apk->iconsModel.revertMonochrome(icon))
+        return false;
+    drawArea->setLayer(IconLayer::Monochrome);
+    updateIconActions(icon);
+    setWindowModified(true);
+    return true;
+}
+
 bool MainWindow::icon_revert()
 {
     if (resourcePreview) return false;
+    if (drawArea->layer() == IconLayer::Monochrome) return revertMonochrome();
     Icon *icon = drawArea->getIcon();
     if (!icon) {
         return false;

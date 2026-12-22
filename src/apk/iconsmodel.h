@@ -17,7 +17,6 @@ public:
 
     void add(const QString &filename, Icon::Type type = Icon::Unknown, Icon::Scope scope = Icon::ScopeApplication, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
     void addIcons(const QList<Icon *> &items); ///< Takes ownership of all items in the batch.
-    void protectSharedForegrounds();
     const ResourceDiagnostics &resourceIssues() const { return issues; }
     void addResourceIssues(const ResourceDiagnostics &value) { issues.append(value); }
     bool remove(Icon *icon);
@@ -25,11 +24,14 @@ public:
     void updateXmlFamily(Icon *source, bool updateLegacy = false);
     QList<Icon *> legacyAlternatives(const Icon *source) const;
     bool save(const QSet<QString> &modifiedDrawables, QString *failedPath, const std::function<bool()> &saveManifest);
+    IconFiles::History savedState() const { return savedFiles; }
+    bool restoreFiles(const IconFiles::History &previous, QString *failedPath, const std::function<bool()> &restoreManifest);
     QList<Icon *> xmlFamily(const Icon *source) const;
     bool replaceDrawable(Icon *source, const QPixmap &image);
     bool replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background,
                          bool updateLegacy, const QSize &selectedSize = {}, const MonochromeEdit &monochrome = {});
     bool revert(Icon *source);
+    bool revertMonochrome(Icon *source);
     bool hasIcon(Icon::Type type, Icon::Scope scope = Icon::ScopeApplication) const;
 
     Icon *first();
