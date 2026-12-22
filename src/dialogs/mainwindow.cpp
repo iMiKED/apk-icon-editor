@@ -5,6 +5,7 @@
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
 #include "iconexportdialog.h"
+#include "layerbutton.h"
 #include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
@@ -847,23 +848,6 @@ protected:
     }
 };
 
-class LayerSourceLabel : public QLabel
-{
-public:
-    explicit LayerSourceLabel(QWidget *parent) : QLabel(parent)
-    {
-        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-        setTextFormat(Qt::PlainText);
-    }
-
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter painter(this);
-        painter.setPen(palette().color(QPalette::WindowText));
-        painter.drawText(rect(), Qt::AlignCenter, fontMetrics().elidedText(text(), Qt::ElideMiddle, width()));
-    }
-};
-
 static QPalette lightPalette()
 {
     QPalette palette = defaultPalette();
@@ -1414,28 +1398,7 @@ void MainWindow::init_gui()
     actAboutQt->setIcon(QIcon(":/gfx/actions/qt.png"));
     actExit->setIcon(QIcon(":/gfx/actions/close.png"));
 
-    auto *workspace = new QWidget(this);
-    auto *previewLayout = new QVBoxLayout(workspace);
-    previewLayout->setContentsMargins(0, 0, 0, 0);
-    layerControls = new QWidget(workspace);
-    auto *layerLayout = new QHBoxLayout(layerControls);
-    layerLayout->setContentsMargins(0, 0, 0, 0);
-    layerChoice = new ResourceComboBox(layerControls);
-    layerChoice->setObjectName("adaptiveLayer");
-    layerSize = new QLabel(layerControls);
-    saveLayerXml = new QToolButton(layerControls);
-    saveLayerXml->setIcon(QIcon(":/gfx/actions/save.png"));
-    saveLayerXml->setText("XML");
-    saveLayerXml->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    connect(saveLayerXml, &QToolButton::clicked, this, [this]() { saveLayer({}, true); });
-    layerLayout->addWidget(layerChoice, 1);
-    layerLayout->addWidget(layerSize);
-    layerLayout->addWidget(saveLayerXml);
-    drawArea = new DrawArea(workspace);
-    layerSource = new LayerSourceLabel(workspace);
-    previewLayout->addWidget(layerControls);
-    previewLayout->addWidget(drawArea, 1);
-    previewLayout->addWidget(layerSource);
+    drawArea = new DrawArea(this);
     QAction *separator = new QAction(this);
     separator->setSeparator(true);
     drawArea->setContextMenuPolicy(Qt::ActionsContextMenu);
@@ -1728,7 +1691,7 @@ void MainWindow::init_gui()
     layoutSide->addWidget(btnStudio);
     layoutSide->addWidget(btnPack);
 
-    splitter->addWidget(workspace);
+    splitter->addWidget(drawArea);
     splitter->addWidget(sidebar);
     splitter->setCollapsible(0, false);
     splitter->setCollapsible(1, false);
@@ -1791,9 +1754,12 @@ void MainWindow::init_devices()
 void MainWindow::init_slots()
 {
     connect(drawArea, SIGNAL(clicked()), this, SLOT(apk_open()));
-    connect(layerChoice, &QComboBox::activated, this, [this](int) {
-        drawArea->setLayer(IconLayer(layerChoice->currentData().toInt()));
+    connect(drawArea->layerButton(), &LayerButton::layerSelected, this, [this](IconLayer layer) {
+        drawArea->setLayer(layer);
         updateIconActions(drawArea->getIcon());
+    });
+    connect(drawArea->layerButton(), &LayerButton::saveRequested, this, [this](IconLayer layer, bool xml) {
+        saveLayer(layer, xml);
     });
     connect(checkUpload, SIGNAL(toggled(bool)), this, SLOT(enableUpload(bool)));
     connect(actApkOpen, SIGNAL(triggered()), this, SLOT(apk_open()));
@@ -2140,7 +2106,7 @@ void MainWindow::setLanguage(QString lang)
     calendarLive->setText(tr("Current date"));
     calendarDate->setLocale(QLocale(currentLang));
     drawArea->setLocale(QLocale(currentLang));
-    updateLayerControls(drawArea->getIcon());
+    updateLayerControls();
     drawArea->update();
     actIconRemove->setText(tr("Remove Icon"));
     actIconScale->setText(tr("Scale to &Fit"));
@@ -2424,44 +2390,15 @@ void MainWindow::updateLivePreview()
     drawArea->setCalendarDate(calendar ? calendarDate->date() : QDate());
 }
 
-void MainWindow::updateLayerControls(Icon *icon)
+void MainWindow::updateLayerControls()
 {
-    const bool adaptive = icon && icon->isAdaptiveIcon();
-    const auto layer = drawArea->layer();
-    actIconSave->setText(layer == IconLayer::Composite ? tr("&Save Icon") : tr("Save layer PNG"));
-    layerControls->setVisible(adaptive);
-    layerSource->setVisible(adaptive && layer != IconLayer::Composite);
-    if (!adaptive) return;
-
-    const QSignalBlocker blocker(layerChoice);
-    layerChoice->clear();
-    for (auto id : {IconLayer::Composite, IconLayer::Foreground, IconLayer::Background, IconLayer::Monochrome}) {
-        if (id == IconLayer::Composite || !icon->layerSource(id).image.isNull())
-            layerChoice->addItem(Icon::layerName(id), int(id));
-    }
-    layerChoice->setCurrentIndex(layerChoice->findData(int(layer)));
-    layerChoice->setToolTip(layerChoice->currentText());
-    const auto source = icon->layerSource(layer);
-    saveLayerXml->setVisible(source.hasXml());
-    saveLayerXml->setToolTip(tr("Save layer XML"));
-    const auto size = layer == IconLayer::Composite ? icon->getPixmap().size() : source.image.size();
-    layerSize->setText(QStringLiteral("%1 x %2 px").arg(size.width()).arg(size.height()));
-    if (layer == IconLayer::Composite) return;
-
-    QString label;
-    switch (source.kind) {
-        case LayerSource::Color: label = source.color.name(QColor::HexArgb).toUpper(); break;
-        case LayerSource::Replacement: label = tr("Replacement image"); break;
-        case LayerSource::InlineXml: label = tr("Inline XML: %1").arg(QFileInfo(source.path).fileName()); break;
-        default: label = Path::display(source.path.section('/', -2)); break;
-    }
-    layerSource->setText(label);
-    layerSource->setToolTip(source.path.isEmpty() ? label : Path::display(source.path).toHtmlEscaped());
+    drawArea->layerButton()->refresh();
+    actIconSave->setText(drawArea->layer() == IconLayer::Composite ? tr("&Save Icon") : tr("Save layer PNG"));
 }
 
 void MainWindow::updateIconActions(Icon *icon)
 {
-    updateLayerControls(icon);
+    updateLayerControls();
     updateLivePreview();
     const bool editable = icon && !icon->isReadOnly() && drawArea->layer() == IconLayer::Composite;
     // Effects and resizing must not silently turn a vector into a bitmap.
@@ -2499,7 +2436,7 @@ void MainWindow::setIconsLoading(bool loading)
         iconsStack->setCurrentWidget(loading ? iconsStack->widget(1) : listIcons);
     }
     devices->setEnabled(!loading);
-    layerControls->setEnabled(!loading);
+    drawArea->layerButton()->setEnabled(!loading);
     resourceApi->setEnabled(!loading);
     resourceMode->setEnabled(!loading);
     resourceLocale->setEnabled(!loading && resourceLocale->count() > 1);
@@ -2831,7 +2768,7 @@ bool MainWindow::icon_save(QString filename)
     if (!icon) {
         return false;
     }
-    if (drawArea->layer() != IconLayer::Composite) return saveLayer(filename, false);
+    if (drawArea->layer() != IconLayer::Composite) return saveLayer(drawArea->layer(), false, filename);
 
     if (filename.isEmpty()) {
         const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
@@ -2845,17 +2782,17 @@ bool MainWindow::icon_save(QString filename)
     return icon->save(filename);
 }
 
-bool MainWindow::saveLayer(QString filename, bool xml)
+bool MainWindow::saveLayer(IconLayer layer, bool xml, QString filename)
 {
     const auto *icon = drawArea->getIcon();
-    const auto layer = drawArea->layer();
-    if (!icon || layer == IconLayer::Composite) return false;
+    if (!icon || !icon->isAdaptiveIcon()) return false;
     const auto source = icon->layerSource(layer);
     if (source.image.isNull() || (xml && !source.hasXml())) return false;
     const QString title = xml ? tr("Save layer XML") : tr("Save layer PNG");
     const QString suffix = xml ? ".xml" : ".png";
     if (filename.isEmpty()) {
-        const auto name = iconExportName(currentApk, *icon, source.image.size()) + "-" + Icon::layerKey(layer);
+        auto name = iconExportName(currentApk, *icon, source.image.size());
+        if (layer != IconLayer::Composite) name += "-" + Icon::layerKey(layer);
         filename = QFileDialog::getSaveFileName(this, title, name + suffix, xml ? "XML (*.xml)" : "PNG (*.png)");
         if (filename.isEmpty()) return false;
         if (!filename.endsWith(suffix, Qt::CaseInsensitive)) {
@@ -3756,7 +3693,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 MainWindow::~MainWindow()
 {
-    if (resourcePreview) {
+    // Detach both the APK and preview models before a model reset can reach destroyed controls.
+    if (iconsProxy->sourceModel()) {
+        apk = nullptr;
         setCurrentIcon(QModelIndex());
         iconsProxy->setSourceModel(nullptr);
     }

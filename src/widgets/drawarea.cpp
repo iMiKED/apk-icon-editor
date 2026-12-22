@@ -1,4 +1,9 @@
 #include "drawarea.h"
+#include "layerbutton.h"
+#include "globals.h"
+#include <QApplication>
+#include <QFileInfo>
+#include <QVBoxLayout>
 #include <QEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -24,10 +29,17 @@ DrawArea::DrawArea(QWidget *parent) : QLabel(parent)
     customBackground = false;
     previewShape = PreviewShapeNone;
     adaptivePreviewMode = AdaptivePreviewNormal;
+    layers = new LayerButton(this);
+    layers->setFont(QApplication::font());
+    layers->hide();
+    auto *overlay = new QVBoxLayout(this);
+    overlay->setContentsMargins(10, 10, 10, 10);
+    overlay->addWidget(layers, 0, Qt::AlignTop | Qt::AlignRight);
 }
 
 void DrawArea::setIcon(Icon *icon)
 {
+    if (this->icon != icon) layers->dismissPopup();
     this->icon = icon;
     setLayer(activeLayer);
     setAllowHover(!icon);
@@ -38,6 +50,10 @@ void DrawArea::setLayer(IconLayer layer)
 {
     activeLayer = icon && layer != IconLayer::Composite && !icon->layerSource(layer).image.isNull()
             ? layer : IconLayer::Composite;
+    layers->setVisible(icon && icon->isAdaptiveIcon());
+    layers->refresh();
+    const auto path = activeLayer == IconLayer::Composite ? QString() : icon->layerSource(activeLayer).path;
+    setToolTip(path.isEmpty() ? QString() : Path::display(path).toHtmlEscaped());
     update();
 }
 
@@ -162,12 +178,62 @@ QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time,
     return masked;
 }
 
+QPixmap DrawArea::transparencyGrid(int cell)
+{
+    QPixmap grid(cell * 2, cell * 2);
+    grid.fill(QColor(230, 230, 230));
+    QPainter tiles(&grid);
+    tiles.fillRect(0, 0, cell, cell, QColor(188, 188, 188));
+    tiles.fillRect(cell, cell, cell, cell, QColor(188, 188, 188));
+    return grid;
+}
+
+void DrawArea::paintLayerInfo(QPainter &painter) const
+{
+    const auto source = icon->layerSource(activeLayer);
+    const auto size = source.image.size();
+    const auto dimensions = QStringLiteral("%1 \u00d7 %2 px").arg(size.width()).arg(size.height());
+    QString label;
+    switch (source.kind) {
+    case LayerSource::Color: label = source.color.name(QColor::HexArgb).toUpper(); break;
+    case LayerSource::Replacement: label = QApplication::translate("MainWindow", "Replacement image"); break;
+    case LayerSource::InlineXml:
+        label = QApplication::translate("MainWindow", "Inline XML: %1").arg(QFileInfo(source.path).fileName());
+        break;
+    default: label = QFileInfo(source.path).fileName(); break;
+    }
+
+    QFont font = QApplication::font();
+    painter.setFont(font);
+    painter.setPen(palette().windowText().color());
+    const int line = painter.fontMetrics().height() + 1;
+    const auto bottom = QRect(12, height() - 10 - line, width() - 24, line);
+    const int space = bottom.width() - painter.fontMetrics().horizontalAdvance(dimensions) - 8;
+    if (space <= 0) return;
+    painter.setOpacity(0.82);
+    painter.drawText(bottom, Qt::AlignRight | Qt::AlignVCenter, dimensions);
+    QRect text = bottom;
+    text.setWidth(space);
+    if (!label.isEmpty()) {
+        painter.drawText(text, Qt::AlignLeft | Qt::AlignVCenter,
+                         painter.fontMetrics().elidedText(label, Qt::ElideMiddle, space));
+        text.translate(0, -line);
+        text.setWidth(bottom.width());
+    }
+    font.setWeight(QFont::DemiBold);
+    painter.setFont(font);
+    painter.setOpacity(1);
+    painter.drawText(text, Qt::AlignLeft | Qt::AlignVCenter,
+                     painter.fontMetrics().elidedText(Icon::layerName(activeLayer), Qt::ElideRight, text.width()));
+}
+
 void DrawArea::paintEvent(QPaintEvent *event)
 {
     if (icon && activeLayer != IconLayer::Composite) {
         const auto image = previewPixmap();
         if (image.isNull()) return;
-        const auto available = rect().adjusted(8, 8, -8, -8);
+        const int inset = qMax(layers->height() + 20, QFontMetrics(QApplication::font()).height() * 2 + 20);
+        const auto available = rect().adjusted(10, inset, -10, -inset);
         if (available.isEmpty()) return;
         QRect target(QPoint(), image.size().scaled(available.size().boundedTo(image.size()), Qt::KeepAspectRatio));
         target.moveCenter(rect().center());
@@ -176,15 +242,10 @@ void DrawArea::paintEvent(QPaintEvent *event)
         if (customBackground) {
             painter.fillRect(target, background);
         } else {
-            QPixmap grid(16, 16);
-            grid.fill(QColor(230, 230, 230));
-            QPainter tiles(&grid);
-            tiles.fillRect(0, 0, 8, 8, QColor(188, 188, 188));
-            tiles.fillRect(8, 8, 8, 8, QColor(188, 188, 188));
-            tiles.end();
-            painter.drawTiledPixmap(target, grid);
+            painter.drawTiledPixmap(target, transparencyGrid(8));
         }
         painter.drawPixmap(target, image);
+        paintLayerInfo(painter);
         return;
     }
     if (icon) {
@@ -206,6 +267,7 @@ void DrawArea::paintEvent(QPaintEvent *event)
         painter.drawRect(bx, by, bw, bh);
         painter.setPen(Qt::lightGray);
         painter.drawRect(bx - 1, by - 1, bw + 2, bh + 2);
+        if (icon->isAdaptiveIcon()) paintLayerInfo(painter);
     }
     else {
         QLabel::paintEvent(event);

@@ -3,8 +3,10 @@
 
 ## 3.0.7
 * Inspect the full foreground, background and monochrome layers of adaptive icons, including their dimensions and sources, without applying a launcher mask.
-* Save the selected layer as a transparent PNG with Ctrl+S or export its decoded drawable XML when available.
+* Open Layers in the upper-right corner of the preview to switch layers by thumbnail. See the selected layer, source and dimensions at the bottom of the preview.
+* Save the combined icon or any layer as PNG directly from its row without switching layers. Save drawable XML where available. Ctrl+S still saves the current selection.
 * Export selected adaptive layers by branch and density to a folder or ZIP, optionally including XML alongside PNG files.
+* Fix a crash when exiting the editor with an APK still open.
 
 
 ## 3.0.6

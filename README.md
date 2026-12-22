@@ -56,9 +56,9 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
 ## Version 3.0.7
-Select an adaptive icon, then use the list above the preview to switch between **Combined icon**, **Foreground**, **Background** and **Monochrome**. Only available layers appear. Individual layers are read-only and show the full image without launcher cropping, preview shapes or themed colors. Return to **Combined icon** to edit the icon.
+Select an adaptive icon, then open **Layers** in the upper-right corner of the preview. Choose a thumbnail to switch between **Combined icon**, **Foreground**, **Background** and **Monochrome**. Only available layers appear. Individual layers are read-only and show the full image without launcher cropping, preview shapes or themed colors. Return to **Combined icon** to edit the icon.
 
-**Save Icon** (Ctrl+S) saves the selected layer as PNG. **XML** saves the decoded drawable when available. **Icon > Export All Icons > Layers** exports selected layers and densities to a folder or ZIP. Check **Include layer XML** to add the available XML files. See the [3.0.7 release notes](docs/release-notes/v3.0.7.md).
+Use the disk button in any row to save that image as a full-resolution PNG, or **XML** to save its decoded drawable when available. Both keep the current selection. **Ctrl+S** saves the selected layer. **Icon > Export All Icons > Layers** exports selected layers and densities to a folder or ZIP. Check **Include layer XML** to add the available XML files. See the [3.0.7 release notes](docs/release-notes/v3.0.7.md).
 
 ## Version 3.0.6
 In **Icons**, choose **Android API**, **Day/Night**, **Language** and layout direction independently. Any non-default choice opens a read-only preview. **All resources** removes only the API limit. For Day/Night, **Default** prefers resources without a mode, then Day, then Night.

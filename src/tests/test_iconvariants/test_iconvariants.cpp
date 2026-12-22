@@ -28,6 +28,7 @@
 #include "adaptivereplacementdialog.h"
 #include "resourcedialog.h"
 #include "drawarea.h"
+#include "layerbutton.h"
 #include "previewmask.h"
 
 class TestDecorationDelegate : public DecorationDelegate
@@ -179,6 +180,68 @@ private slots:
         QCOMPARE(icon->layerSource(IconLayer::Monochrome).xmlData(), mono.xmlData());
         QVERIFY(apk.iconsModel.revert(icon));
         QCOMPARE(icon->layerSource(IconLayer::Foreground).xmlData(), vector);
+    }
+
+    void layerPopup()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File apk(dir.path());
+        auto *icon = adaptiveIcons(apk.iconsModel).last();
+        DrawArea area;
+        area.resize(410, 450);
+        area.setIcon(icon);
+        area.show();
+        auto *button = area.layerButton();
+        QVERIFY(button->isVisible());
+        connect(button, &LayerButton::layerSelected, &area, &DrawArea::setLayer);
+        QSignalSpy saves(button, &LayerButton::saveRequested);
+        area.setLayer(IconLayer::Background);
+        button->click();
+        auto *menu = QApplication::activePopupWidget();
+        QVERIFY(menu);
+        auto action = [&menu](const QString &name) { return menu->findChild<QAbstractButton *>(name); };
+        QVERIFY(action("choose-background") && action("choose-background")->isChecked());
+        QVERIFY(action("png-background") && !action("xml-background"));
+        QVERIFY(action("png-combined") && !action("xml-combined"));
+        QVERIFY(!action("choose-monochrome"));
+        QVERIFY(action("png-foreground") && action("xml-foreground"));
+        for (auto *item : {action("png-combined"), action("png-foreground"), action("xml-foreground")}) {
+            QTest::mouseClick(item, Qt::LeftButton);
+            QCOMPARE(area.layer(), IconLayer::Background);
+            QCOMPARE(QApplication::activePopupWidget(), menu);
+        }
+        QCOMPARE(saves.size(), 3);
+        QCOMPARE(saves[0][0].value<IconLayer>(), IconLayer::Composite);
+        QCOMPARE(saves[1][0].value<IconLayer>(), IconLayer::Foreground);
+        QVERIFY(!saves[1][1].toBool());
+        QCOMPARE(saves[2][0].value<IconLayer>(), IconLayer::Foreground);
+        QVERIFY(saves[2][1].toBool());
+        QCOMPARE(icon->layerSource(IconLayer::Composite).pngImage(), icon->getPixmap().toImage());
+        QTest::mouseClick(action("choose-foreground"), Qt::LeftButton);
+        QCOMPARE(area.layer(), IconLayer::Foreground);
+        QVERIFY(!QApplication::activePopupWidget());
+        button->click();
+        menu = QApplication::activePopupWidget();
+        QVERIFY(menu);
+        QTRY_COMPARE(menu->focusWidget(), action("choose-foreground"));
+        QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
+        QCOMPARE(menu->focusWidget(), action("xml-foreground"));
+        QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
+        QCOMPARE(menu->focusWidget(), action("png-foreground"));
+        QTest::keyClick(menu->focusWidget(), Qt::Key_Home);
+        QTest::keyClick(menu->focusWidget(), Qt::Key_Return);
+        QCOMPARE(area.layer(), IconLayer::Composite);
+        QVERIFY(!QApplication::activePopupWidget());
+        QVERIFY(!icon->isModified());
+        Icon bitmap("legacy.png", solid(Qt::red), {});
+        button->click();
+        QVERIFY(QApplication::activePopupWidget());
+        area.setIcon(&bitmap);
+        QVERIFY(!QApplication::activePopupWidget());
+        QVERIFY(!button->isVisible());
+        area.setIcon(nullptr);
+        QVERIFY(!button->isVisible());
     }
 
     void rasterLayerUsesOriginalSize()

@@ -599,6 +599,11 @@ QString Icon::layerKey(IconLayer layer)
 LayerSource Icon::layerSource(IconLayer layer) const
 {
     if (!isAdaptiveIcon()) return {};
+    if (layer == IconLayer::Composite) {
+        LayerSource source;
+        source.image = getPixmap().toImage();
+        return source;
+    }
     if (modified && (layer == IconLayer::Foreground || (layer == IconLayer::Background && hasReplacementBackground()))) {
         LayerSource source;
         source.kind = LayerSource::Replacement;

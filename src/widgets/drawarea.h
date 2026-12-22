@@ -9,6 +9,8 @@
 #include "icon.h"
 #include <QLabel>
 
+class LayerButton;
+
 ///
 /// Icon preview widget.
 /// This widget draws the specified icon in the preview area.
@@ -46,6 +48,8 @@ public:
     void setIcon(Icon *icon);
     void setLayer(IconLayer layer);
     IconLayer layer() const { return activeLayer; }
+    LayerButton *layerButton() const { return layers; }
+    static QPixmap transparencyGrid(int cell);
 
     /// Sets the size of the border which will represent the default icon size.
     /// \param bounds Size of the template border.
@@ -96,6 +100,8 @@ protected:
     void changeEvent(QEvent *event);
 
 private:
+    LayerButton *layers;
+    void paintLayerInfo(QPainter &painter) const;
     Icon *icon;        ///< Currently previewed icon.
     IconLayer activeLayer = IconLayer::Composite;
     QColor background; ///< Preview area background color.
