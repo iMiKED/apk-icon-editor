@@ -1761,6 +1761,21 @@ void MainWindow::init_slots()
     connect(drawArea->layerButton(), &LayerButton::saveRequested, this, [this](IconLayer layer, bool xml) {
         saveLayer(layer, xml);
     });
+    connect(drawArea->layerButton(), &LayerButton::editMonochromeRequested, this, [this]() {
+        auto *icon = drawArea->getIcon();
+        if (!apk || resourcePreview || loadingPreview || loadingDisabled || !icon || !icon->isAdaptiveIcon() || icon->isReadOnly()) return;
+        const auto family = apk->iconsModel.xmlFamily(icon);
+        AdaptiveReplacementDialog box(icon, {}, family.size(), {}, this);
+        if (box.exec() != QDialog::Accepted) return;
+        if (!apk->iconsModel.replaceAdaptive(icon, {}, {}, false, {}, box.monochromeEdit())) {
+            warning(Icon::layerName(IconLayer::Monochrome),
+                    tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
+            return;
+        }
+        drawArea->setLayer(icon->hasMonochromeLayer() ? IconLayer::Monochrome : IconLayer::Composite);
+        updateIconActions(icon);
+        setWindowModified(true);
+    });
     connect(checkUpload, SIGNAL(toggled(bool)), this, SLOT(enableUpload(bool)));
     connect(actApkOpen, SIGNAL(triggered()), this, SLOT(apk_open()));
     connect(actApkSave, SIGNAL(triggered()), this, SLOT(apk_save()));
@@ -2359,9 +2374,9 @@ void MainWindow::updateLivePreview()
     const Icon *icon = drawArea->layer() == IconLayer::Composite ? drawArea->getIcon() : nullptr;
     const bool themed = drawArea->usesThemedPreview();
     const bool clock = icon && icon->hasClockPreview()
-            && (!themed || !icon->getAdaptiveDescriptor().clock->monochrome.isEmpty());
+            && (!themed || (!icon->hasMonochromeEdit() && !icon->getAdaptiveDescriptor().clock->monochrome.isEmpty()));
     const bool calendar = icon && icon->hasCalendarPreview()
-            && (!themed || !icon->getAdaptiveDescriptor().calendar->monochrome.isNull());
+            && (!themed || (!icon->hasMonochromeEdit() && !icon->getAdaptiveDescriptor().calendar->monochrome.isNull()));
     clockLive->setVisible(clock);
     clockTime->setVisible(clock);
     calendarLive->setVisible(calendar);
@@ -2706,6 +2721,7 @@ bool MainWindow::icon_open(QString filename)
 
     bool updateLegacy = false;
     AdaptiveBackground background;
+    MonochromeEdit monochrome;
     if (icon->isAdaptiveIcon()) {
         QSet<Icon::Type> densities;
         for (const Icon *member : apk->iconsModel.xmlFamily(icon)) densities.insert(member->getType());
@@ -2716,6 +2732,7 @@ bool MainWindow::icon_open(QString filename)
         }
         updateLegacy = box.updateLegacy();
         background = box.replacementBackground();
+        monochrome = box.monochromeEdit();
     }
 
     const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
@@ -2732,8 +2749,10 @@ bool MainWindow::icon_open(QString filename)
     }
 
     if (icon->isAdaptiveIcon()) {
-        if (!apk->iconsModel.replaceAdaptive(icon, imported, background, updateLegacy, selectedSize)) {
-            warning(tr("Can't Load Icon"), tr("Could not replace all adaptive icon layers. Check for read-only split resources."));
+        if (!apk->iconsModel.replaceAdaptive(icon, imported, background, updateLegacy, selectedSize, monochrome)) {
+            warning(tr("Can't Load Icon"), monochrome.mode == MonochromeEdit::Keep
+                    ? tr("Could not replace all adaptive icon layers. Check for read-only split resources.")
+                    : tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
             return false;
         }
         updateIconActions(icon);

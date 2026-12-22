@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Entfernt</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modus: Nur monochrome Ebene</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Vordergrund</translation>
     </message>
@@ -752,6 +760,10 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Nicht alle Pixeldichten konnten bearbeitet werden. Prüfen Sie, ob Masken leer oder einfarbig oder Ressourcen schreibgeschützt sind.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Ersatzbild</translation>
@@ -1569,6 +1581,42 @@ Herunterladen?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Unverändert lassen</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Alphakanal des Vordergrunds verwenden</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Eigenes Bild</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Ebene entfernen</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Die Maske ist leer. Wählen Sie ein Bild mit einem sichtbaren Motiv.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Die Maske ist einfarbig. Wählen Sie ein Bild mit transparentem Hintergrund.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Keine Ebene</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Monochromes Bild auswählen</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Das monochrome Bild konnte nicht geladen werden.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML-Symbol ersetzen</translation>
     </message>
@@ -1946,4 +1994,15 @@ Herunterladen?</translation>
       <translation>Schließen</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Monochrome Ebene bearbeiten...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Monochrome Ebene hinzufügen...</translation>
+    </message>
+</context>
 </TS>

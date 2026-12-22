@@ -180,8 +180,15 @@ bool Icon::save(const QString &filename) const
 
 bool Icon::stageFiles(IconFiles &files, bool saveFamily) const
 {
-    if (isReadOnly() || (!modified && !saveFamily)) return true;
+    if (isReadOnly() || (!isModified() && !saveFamily)) return true;
     if (isCalendarDay() && !files.stageDay(*this)) return false;
+    if (monochromeEdited) {
+        if (!replacementMonochrome.image.isNull()
+                && !files.stageImage(adaptiveDescriptor.customMonochromePath,
+                                     QPixmap::fromImage(replacementMonochrome.image.convertToFormat(QImage::Format_ARGB32)), true))
+            return false;
+        if (!modified) return files.stageXml(*this);
+    }
     if (hasReplacementBackground()) {
         qDebug().noquote() << "Saving adaptive icon layers:\n" + getToolTip();
         return files.stageImage(adaptiveDescriptor.fullForegroundPath, replacementLayers.foreground, true)
@@ -195,7 +202,7 @@ bool Icon::stageFiles(IconFiles &files, bool saveFamily) const
         if (!files.stageImage(target, getPixmap(), isXmlDrawableIcon() || adaptiveDescriptor.needsXmlPatch()))
             return false;
     }
-    return !adaptiveDescriptor.needsXmlPatch() || files.stageXml(*this);
+    return (!adaptiveDescriptor.needsXmlPatch() && !monochromeEdited) || files.stageXml(*this);
 }
 
 bool Icon::replace(QPixmap pixmap, bool linkLegacy)
@@ -279,6 +286,8 @@ void Icon::resetEffects()
 bool Icon::revert()
 {
     resetEffects();
+    monochromeEdited = false;
+    replacementMonochrome = {};
     replacementBackground = {};
     replacementLayers = {};
     setPixmap(originalPixmap);
@@ -526,7 +535,10 @@ QString Icon::getToolTip() const
             lines << tr("Not resolved");
         }
     }
-    if (!adaptiveDescriptor.monochromeRef.isEmpty() || hasThemedPixmap()) {
+    if (monochromeEdited) {
+        lines << "" << tr("Monochrome:") << (hasThemedPixmap()
+                ? Path::display(adaptiveDescriptor.customMonochromePath) : tr("Removed"));
+    } else if (!adaptiveDescriptor.monochromeRef.isEmpty() || hasThemedPixmap()) {
         lines << "";
         lines << tr("Monochrome:") << (adaptiveDescriptor.monochromeRef.isEmpty() ? tr("inline layer") : adaptiveDescriptor.monochromeRef);
         if (!adaptiveDescriptor.monochromePath.isEmpty()) {
@@ -544,6 +556,10 @@ QString Icon::getToolTip() const
     lines << tr("Write-back:");
     if (previewOnly) {
         lines << tr("Mode: preview/export only");
+        return lines.join("\n");
+    }
+    if (monochromeEdited && !modified) {
+        lines << tr("Mode: monochrome only");
         return lines.join("\n");
     }
     if (hasReplacementBackground()) {
@@ -604,6 +620,12 @@ LayerSource Icon::layerSource(IconLayer layer) const
         source.image = getPixmap().toImage();
         return source;
     }
+    if (layer == IconLayer::Monochrome && monochromeEdited) {
+        LayerSource source;
+        source.kind = LayerSource::Replacement;
+        source.image = replacementMonochrome.image;
+        return source;
+    }
     if (modified && (layer == IconLayer::Foreground || (layer == IconLayer::Background && hasReplacementBackground()))) {
         LayerSource source;
         source.kind = LayerSource::Replacement;
@@ -618,8 +640,12 @@ QPixmap Icon::getThemedPixmap(const MonochromeColors &colors, const QImage &mask
 {
     if (!hasThemedPixmap()) return getPixmap();
 
-    QImage image = (mask.isNull() ? adaptiveDescriptor.monochromeMask : mask)
-            .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    return colorizeMask(mask.isNull() || monochromeEdited ? themedMask() : mask, colors);
+}
+
+QPixmap Icon::colorizeMask(const QImage &mask, const MonochromeColors &colors)
+{
+    QImage image = mask.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     QPainter painter(&image);
     painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
     painter.fillRect(image.rect(), colors.foreground);
@@ -631,7 +657,34 @@ QPixmap Icon::getThemedPixmap(const MonochromeColors &colors, const QImage &mask
 
 bool Icon::hasThemedPixmap() const
 {
-    return !adaptiveDescriptor.monochromeMask.isNull();
+    return !themedMask().isNull();
+}
+
+bool Icon::hasMonochromeLayer() const
+{
+    return monochromeEdited ? !replacementMonochrome.image.isNull() : adaptiveDescriptor.monochromeDeclared;
+}
+
+MonochromeLayer Icon::prepareMonochrome(const MonochromeEdit &edit, const QPixmap &incoming, bool full) const
+{
+    if (edit.mode == MonochromeEdit::Image)
+        return AdaptiveIcon::prepareMonochrome(edit.image, launcherSize());
+    if (edit.mode != MonochromeEdit::Foreground) return {};
+    if (incoming.isNull())
+        return AdaptiveIcon::prepareMonochrome(layerSource(IconLayer::Foreground).image, launcherSize());
+    return AdaptiveIcon::prepareMonochrome(incoming.toImage(), launcherSize(), full);
+}
+
+const QImage &Icon::themedMask() const
+{
+    return monochromeEdited ? replacementMonochrome.mask : adaptiveDescriptor.monochromeMask;
+}
+
+void Icon::setMonochrome(const MonochromeLayer &layer)
+{
+    replacementMonochrome = layer;
+    monochromeEdited = !layer.image.isNull() || adaptiveDescriptor.monochromeDeclared;
+    emit updated();
 }
 
 const QStringList &Icon::getQualifiers() const
@@ -767,19 +820,22 @@ QByteArray Icon::patchedAdaptiveXml(const QByteArray &original) const
         root.setAttribute("xmlns:android", "http://schemas.android.com/apk/res/android");
     }
 
+    // Replace entire nodes: old inset/bitmap children must not compete with the new layers.
+    const auto setLayer = [&](const QString &tag, const QString &path) {
+        auto layer = doc.createElement(tag);
+        layer.setAttribute("android:drawable", drawableRef(path));
+        auto old = root.firstChildElement(tag);
+        if (old.isNull()) root.appendChild(layer);
+        else root.replaceChild(layer, old);
+    };
+    if (monochromeEdited) {
+        if (replacementMonochrome.image.isNull()) root.removeChild(root.firstChildElement("monochrome"));
+        else setLayer("monochrome", adaptiveDescriptor.customMonochromePath);
+    }
     if (hasReplacementBackground()) {
-        // Replace entire nodes: old inset/bitmap children must not compete with the new layers.
-        const auto setLayer = [&](const QString &tag, const QString &path) {
-            auto layer = doc.createElement(tag);
-            layer.setAttribute("android:drawable", drawableRef(path));
-            auto old = root.firstChildElement(tag);
-            if (old.isNull()) root.appendChild(layer);
-            else root.replaceChild(layer, old);
-        };
         setLayer("background", adaptiveDescriptor.fullBackgroundPath);
         setLayer("foreground", adaptiveDescriptor.fullForegroundPath);
-    } else {
-        if (!adaptiveDescriptor.needsXmlPatch()) return {};
+    } else if (adaptiveDescriptor.needsXmlPatch() && (modified || !monochromeEdited)) {
         auto target = root.firstChildElement("foreground");
         if (target.isNull()) {
             target = doc.createElement("foreground");
@@ -792,6 +848,6 @@ QByteArray Icon::patchedAdaptiveXml(const QByteArray &original) const
         }
         while (!target.firstChild().isNull()) target.removeChild(target.firstChild());
         target.setAttribute("android:drawable", adaptiveDescriptor.customForegroundRef);
-    }
+    } else if (!monochromeEdited) return {};
     return doc.toByteArray(4);
 }

@@ -46,7 +46,10 @@ struct Apk::File::Preparation
     QString labelKey;
     QSet<QString> adaptiveLayerRefs;
     QSet<QString> reservedDrawableNames;
-    QMap<QString, QPair<QString, QString>> adaptiveLayerNames;
+    struct LayerNames {
+        QString foreground, background, monochrome;
+    };
+    QMap<QString, LayerNames> adaptiveLayerNames;
     QList<Manifest::IconEntry> disabledLaunchers;
     QSet<QString> claimed;
     QList<Preview> previews;
@@ -702,11 +705,12 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
     if (rootTag == "adaptive-icon") {
         // Different values aliases may still share a single adaptive XML.
         const bool calendar = scope == Icon::ScopeCalendar;
-        QPair<QString, QString> dayNames;
+        LayerNames dayNames;
         auto &names = calendar ? dayNames : adaptiveLayerNames[xml.filePath];
-        if (names.first.isEmpty()) {
-            names.first = replacementName(resolver, xml.filePath, "_fg");
-            names.second = replacementName(resolver, xml.filePath, "_bg");
+        if (names.foreground.isEmpty()) {
+            names.foreground = replacementName(resolver, xml.filePath, "_fg");
+            names.background = replacementName(resolver, xml.filePath, "_bg");
+            names.monochrome = replacementName(resolver, xml.filePath, "_mono");
         }
         QList<ResourceResolver::Candidate> legacyCandidates;
         QStringList legacyPaths;
@@ -742,8 +746,9 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             applySplitResourcePolicy(&descriptor);
             if (!descriptor.usesReadOnlySplitResources && isBaseResourcePath(result.xmlPath)) {
                 const QString dir = contentsPath + "/res/drawable-" + ResourceResolver::qualifierForType(type) + "/";
-                descriptor.fullForegroundPath = dir + names.first + ".png";
-                descriptor.fullBackgroundPath = dir + names.second + ".png";
+                descriptor.fullForegroundPath = dir + names.foreground + ".png";
+                descriptor.fullBackgroundPath = dir + names.background + ".png";
+                descriptor.customMonochromePath = dir + names.monochrome + ".png";
             }
             // Disabled launchers and theme attributes may refer to shared artwork.
             if (!calendar && scope != Icon::ScopeDisabledLauncher && !descriptor.themedForeground && !descriptor.foregroundPath.isEmpty()
@@ -756,7 +761,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             } else if (!descriptor.fullForegroundPath.isEmpty()) {
                 // Both modes use the same collision-free name reserved for this XML.
                 saveTargets.append(descriptor.fullForegroundPath);
-                descriptor.customForegroundRef = "@drawable/" + names.first;
+                descriptor.customForegroundRef = "@drawable/" + names.foreground;
             }
             applySplitResourcePolicy(&descriptor);
             const QString foregroundKey = resourceKey(ResourceRef(descriptor.foregroundRef));

@@ -134,9 +134,9 @@ QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time,
     if (!source.isAdaptiveIcon()) return source.getPixmap();
 
     QImage live;
-    if (source.hasClockPreview())
+    if (source.hasClockPreview() && !(themed && source.hasMonochromeEdit()))
         live = source.getAdaptiveDescriptor().clock->render(time, themed);
-    else if (source.hasCalendarPreview())
+    else if (source.hasCalendarPreview() && !(themed && source.hasMonochromeEdit()))
         live = source.getAdaptiveDescriptor().calendar->render(date, locale(), themed);
     QPixmap preview = source.getPixmap();
     if (themed) {

@@ -18,6 +18,7 @@ public:
 signals:
     void layerSelected(IconLayer layer);
     void saveRequested(IconLayer layer, bool xml);
+    void editMonochromeRequested();
 
 protected:
     void changeEvent(QEvent *event) override;

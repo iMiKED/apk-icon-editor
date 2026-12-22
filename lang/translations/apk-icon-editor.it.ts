@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Rimosso</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modalità: solo livello monocromatico</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Primo piano</translation>
     </message>
@@ -752,6 +760,10 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Impossibile modificare tutte le densità. Verifica la presenza di maschere vuote o uniformi o di risorse di sola lettura.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Immagine sostitutiva</translation>
@@ -1569,6 +1581,42 @@ Scaricarla?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Lascia invariato</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Usa il canale alfa del primo piano</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Immagine personalizzata</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Rimuovi livello</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>La maschera è vuota. Scegli un’immagine con un disegno visibile.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>La maschera è uniforme. Scegli un’immagine con sfondo trasparente.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Nessun livello</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Scegli immagine monocromatica</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Impossibile caricare l’immagine monocromatica.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Sostituzione icona XML</translation>
     </message>
@@ -1946,4 +1994,15 @@ Scaricarla?</translation>
       <translation>Chiudi</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Modifica livello monocromatico...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Aggiungi livello monocromatico...</translation>
+    </message>
+</context>
 </TS>

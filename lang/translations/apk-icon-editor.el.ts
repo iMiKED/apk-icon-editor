@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Αφαιρέθηκε</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Λειτουργία: μόνο μονόχρωμο επίπεδο</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Προσκήνιο</translation>
     </message>
@@ -752,6 +760,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Δεν ήταν δυνατή η επεξεργασία όλων των πυκνοτήτων. Ελέγξτε για κενές ή ομοιόμορφες μάσκες και πόρους μόνο για ανάγνωση.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Εικόνα αντικατάστασης</translation>
@@ -1569,6 +1581,42 @@ Download?</source>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Χωρίς αλλαγές</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Χρήση καναλιού άλφα του προσκηνίου</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Προσαρμοσμένη εικόνα</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Αφαίρεση επιπέδου</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Η μάσκα είναι κενή. Επιλέξτε εικόνα με ορατό σχέδιο.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Η μάσκα είναι ομοιόμορφη. Επιλέξτε εικόνα με διαφανές φόντο.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Χωρίς επίπεδο</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Επιλογή μονόχρωμης εικόνας</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Δεν ήταν δυνατή η φόρτωση της μονόχρωμης εικόνας.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Αντικατάσταση εικονιδίου XML</translation>
     </message>
@@ -1946,4 +1994,15 @@ Download?</source>
       <translation>Κλείσιμο</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Επεξεργασία μονόχρωμου επιπέδου...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Προσθήκη μονόχρωμου επιπέδου...</translation>
+    </message>
+</context>
 </TS>

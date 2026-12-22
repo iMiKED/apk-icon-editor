@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Eltávolítva</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mód: csak egyszínű réteg</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Előtér</translation>
     </message>
@@ -752,6 +760,10 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Nem sikerült minden képpontsűrűséget szerkeszteni. Ellenőrizze, hogy vannak-e üres vagy egyszínű maszkok, illetve írásvédett erőforrások.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Cserekép</translation>
@@ -1569,6 +1581,42 @@ Frissíted?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Változatlanul hagyás</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Az előtér alfacsatornájának használata</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Saját kép</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Réteg eltávolítása</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>A maszk üres. Válasszon látható mintát tartalmazó képet.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>A maszk egyszínű. Válasszon átlátszó hátterű képet.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Nincs réteg</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Egyszínű kép kiválasztása</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Nem sikerült betölteni az egyszínű képet.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML-ikon cseréje</translation>
     </message>
@@ -1946,4 +1994,15 @@ Frissíted?</translation>
       <translation>Bezárás</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Egyszínű réteg szerkesztése...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Egyszínű réteg hozzáadása...</translation>
+    </message>
+</context>
 </TS>

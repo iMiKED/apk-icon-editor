@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Supprimé</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mode : calque monochrome uniquement</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Premier plan</translation>
     </message>
@@ -752,6 +760,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Impossible de modifier toutes les densités. Vérifiez si des masques sont vides ou uniformes ou si des ressources sont en lecture seule.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Image de remplacement</translation>
@@ -1569,6 +1581,42 @@ Télécharger ?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Ne rien modifier</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Utiliser le canal alpha du premier plan</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Image personnalisée</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Supprimer le calque</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Le masque est vide. Choisissez une image avec un motif visible.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Le masque est uniforme. Choisissez une image avec un fond transparent.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Aucun calque</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Choisir une image monochrome</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Impossible de charger l’image monochrome.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Remplacement de l’icône XML</translation>
     </message>
@@ -1946,4 +1994,15 @@ Télécharger ?</translation>
       <translation>Fermer</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Modifier le calque monochrome...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Ajouter un calque monochrome...</translation>
+    </message>
+</context>
 </TS>

@@ -183,6 +183,7 @@ AdaptiveIcon::Result AdaptiveIcon::resolve(const ResourceResolver &resolver, con
     result.descriptor.backgroundPath = background.filePath;
     result.descriptor.backgroundColor = background.color;
     result.descriptor.monochromeRef = monochromeRef.original();
+    result.descriptor.monochromeDeclared = !monochromeNode.isNull();
     result.descriptor.monochromePath = monochrome.isBitmap ? monochrome.filePath : QString();
     result.descriptor.monochromeColor = monochrome.color;
     result.descriptor.monochromeMask = monochromeMask(monochromePixmap, monochrome.color,
@@ -271,6 +272,48 @@ QSize AdaptiveIcon::adaptiveLayerSize(const QSize &size)
 {
     const QRectF rect = adaptiveLayerRect(size);
     return rect.size().toSize();
+}
+
+static MonochromeLayer::Status coverage(const QImage &alpha)
+{
+    Q_ASSERT(alpha.format() == QImage::Format_Alpha8);
+    int low = 255, high = 0;
+    for (int y = 0; y < alpha.height(); ++y) {
+        const auto *line = alpha.constScanLine(y);
+        const auto bounds = std::minmax_element(line, line + alpha.width());
+        low = qMin(low, int(*bounds.first));
+        high = qMax(high, int(*bounds.second));
+        if (low != high) return MonochromeLayer::Ready;
+    }
+    return high == 0 ? MonochromeLayer::Empty : MonochromeLayer::Solid;
+}
+
+MonochromeLayer AdaptiveIcon::prepareMonochrome(const QImage &source, const QSize &size, bool fitViewport)
+{
+    if (source.isNull() || size.isEmpty()) return {};
+    MonochromeLayer result;
+    auto alpha = source.convertToFormat(QImage::Format_Alpha8);
+    if (alpha.isNull()) return {};
+    result.status = coverage(alpha);
+    if (result.status != MonochromeLayer::Ready) return result;
+
+    // A whole-icon import fits the visible 72dp. Raw layers use the entire 108dp canvas.
+    const QSize viewport = size * 1.5;
+    const QSize canvas = adaptiveLayerSize(viewport);
+    alpha.setDevicePixelRatio(1);
+    const auto scaled = alpha.convertToFormat(QImage::Format_ARGB32_Premultiplied)
+            .scaled(fitViewport ? viewport : canvas, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QImage layer(canvas, QImage::Format_ARGB32_Premultiplied);
+    if (layer.isNull() || scaled.isNull()) return {};
+    layer.fill(Qt::transparent);
+    QPainter painter(&layer);
+    painter.drawImage((canvas.width() - scaled.width()) / 2, (canvas.height() - scaled.height()) / 2, scaled);
+    painter.end();
+    result.image = layer.convertToFormat(QImage::Format_Alpha8);
+    const auto renderSize = scaledSize(size, previewOversample);
+    result.mask = monochromeMask(layer, {}, adaptiveLayerRect(renderSize), renderSize, size);
+    result.status = result.mask.isNull() ? MonochromeLayer::Empty : coverage(result.mask);
+    return result;
 }
 
 AdaptiveLayers AdaptiveIcon::composeReplacement(const QPixmap &image, const AdaptiveBackground &background, const QSize &size)

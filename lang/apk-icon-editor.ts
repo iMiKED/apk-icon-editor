@@ -380,6 +380,14 @@
 <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation type="unfinished"></translation>
     </message>
@@ -751,6 +759,10 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation type="unfinished"></translation>
@@ -1576,6 +1588,42 @@ Download?</source>
 <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Foreground only</source>
       <translation type="unfinished"></translation>
     </message>
@@ -1932,6 +1980,17 @@ Download?</source>
     <message>
         <source>Close</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

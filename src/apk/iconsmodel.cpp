@@ -174,26 +174,38 @@ bool IconsModel::replaceDrawable(Icon *source, const QPixmap &image)
 }
 
 bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background,
-                                 bool updateLegacy, const QSize &selectedSize)
+                                 bool updateLegacy, const QSize &selectedSize, const MonochromeEdit &monochrome)
 {
-    if (!source || !source->isAdaptiveIcon() || image.isNull()) return false;
+    if (!source || !source->isAdaptiveIcon()) return false;
+    const bool editMask = monochrome.mode != MonochromeEdit::Keep;
+    if (image.isNull() && (!editMask || updateLegacy || background.isValid())) return false;
+    if (monochrome.mode == MonochromeEdit::Remove && !source->hasMonochromeLayer()) return false;
     const auto &current = background.isValid() ? background : source->getReplacementBackground();
     const auto family = xmlFamily(source);
     const auto legacy = updateLegacy ? legacyAlternatives(source) : QList<Icon *>();
     if (family.isEmpty()) return false;
+    // Validate all densities before touching the colour icon or linked legacy images.
+    QMap<Icon *, MonochromeLayer> masks;
     for (Icon *icon : family) {
         const auto &descriptor = icon->getAdaptiveDescriptor();
         if (icon->isReadOnly() || (current.isValid() && (descriptor.fullForegroundPath.isEmpty()
                 || descriptor.fullBackgroundPath.isEmpty()))) return false;
+        if (editMask) {
+            if (descriptor.customMonochromePath.isEmpty()) return false;
+            const auto layer = icon->prepareMonochrome(monochrome, image, current.isValid());
+            if (monochrome.mode != MonochromeEdit::Remove && layer.status != MonochromeLayer::Ready) return false;
+            masks.insert(icon, layer);
+        }
     }
     for (Icon *icon : legacy) {
         if (icon->isReadOnly()) return false;
     }
 
-    qDebug().noquote() << (current.isValid() ? "Full adaptive icon replacement:" : "Adaptive foreground replacement:")
+    qDebug().noquote() << (image.isNull() ? "Monochrome edit:" : current.isValid() ? "Full adaptive icon replacement:" : "Adaptive foreground replacement:")
                        << Path::display(source->getAdaptiveXmlPath())
                        << "densities:" << family.size() << "legacy files:" << legacy.size();
     for (Icon *icon : family) {
+        if (image.isNull()) continue;
         if (current.isValid()) {
             if (!icon->replaceAdaptive(image, current)) return false;
         } else {
@@ -207,6 +219,9 @@ bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const Adapt
         const QPixmap bitmap = current.isValid() ? AdaptiveIcon::composeReplacement(image, current, size).preview
                 : image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
         if (!replaceLegacy(icon, bitmap)) return false;
+    }
+    if (editMask) {
+        for (Icon *icon : family) icon->setMonochrome(masks.value(icon));
     }
     return true;
 }

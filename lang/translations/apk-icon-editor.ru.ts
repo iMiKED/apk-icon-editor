@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Удалён</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Режим: только монохромный слой</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Передний план</translation>
     </message>
@@ -752,6 +760,10 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Не удалось изменить все плотности. Проверьте, нет ли пустых или сплошных масок и ресурсов только для чтения.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Заменённое изображение</translation>
@@ -1588,6 +1600,42 @@ Download?</source>
 <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Оставить без изменений</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Из альфа-канала переднего плана</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Свой рисунок</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Удалить слой</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Маска пустая. Выберите изображение с видимым рисунком.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Маска сплошная. Выберите изображение с прозрачным фоном.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Нет слоя</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Выберите монохромное изображение</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Не удалось загрузить монохромное изображение.</translation>
+    </message>
+    <message>
       <source>Foreground only</source>
       <translation>Только передний план</translation>
     </message>
@@ -1946,4 +1994,15 @@ Download?</source>
       <translation>Закрыть</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Изменить монохромный слой...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Добавить монохромный слой...</translation>
+    </message>
+</context>
 </TS>

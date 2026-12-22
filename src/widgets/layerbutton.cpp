@@ -312,5 +312,22 @@ void LayerButton::showLayers()
         delete popup;
         return;
     }
+    if (!icon->isReadOnly()) {
+        auto *edit = new QToolButton(popup);
+        edit->setObjectName("editMonochrome");
+        edit->setText(icon->hasMonochromeLayer() ? tr("Edit monochrome layer...") : tr("Add monochrome layer..."));
+        edit->setIcon(QIcon(icon->hasMonochromeLayer() ? ":/gfx/actions/open-icon.png" : ":/gfx/actions/add.png"));
+        edit->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        edit->setMinimumHeight(30);
+        edit->setFocusPolicy(Qt::StrongFocus);
+        connect(edit, &QToolButton::clicked, this, [this, popup]() {
+            popup->close();
+            emit editMonochromeRequested();
+        });
+        grid->addWidget(edit, grid->rowCount(), 0, 1, 3);
+        popup->rows.append({edit});
+        edit->installEventFilter(popup);
+    }
     popup->openNextTo(this, focus);
 }

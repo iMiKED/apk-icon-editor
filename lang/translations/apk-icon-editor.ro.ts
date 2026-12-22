@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Eliminat</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mod: doar stratul monocrom</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Prim-plan</translation>
     </message>
@@ -752,6 +760,10 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Nu s-au putut edita toate densitățile. Verifică dacă există măști goale sau uniforme ori resurse protejate la scriere.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Imagine de înlocuire</translation>
@@ -1569,6 +1581,42 @@ Descarcati?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Păstrează neschimbat</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Folosește canalul alfa al prim-planului</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Imagine personalizată</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Elimină stratul</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Masca este goală. Alege o imagine cu un desen vizibil.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Masca este uniformă. Alege o imagine cu fundal transparent.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Fără strat</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Alege o imagine monocromă</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Nu s-a putut încărca imaginea monocromă.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Înlocuire pictogramă XML</translation>
     </message>
@@ -1946,4 +1994,15 @@ Descarcati?</translation>
       <translation>Închide</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Editează stratul monocrom...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Adaugă un strat monocrom...</translation>
+    </message>
+</context>
 </TS>

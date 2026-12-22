@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Verwijderd</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modus: alleen monochrome laag</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Voorgrond</translation>
     </message>
@@ -752,6 +760,10 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Niet alle pixeldichtheden konden worden bewerkt. Controleer op lege of effen maskers en alleen-lezenbronnen.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Vervangende afbeelding</translation>
@@ -1569,6 +1581,42 @@ Wilt u deze downloaden?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Ongewijzigd laten</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Alfakanaal van voorgrond gebruiken</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Eigen afbeelding</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Laag verwijderen</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Het masker is leeg. Kies een afbeelding met een zichtbaar motief.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Het masker is effen. Kies een afbeelding met een transparante achtergrond.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Geen laag</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Monochrome afbeelding kiezen</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>De monochrome afbeelding kan niet worden geladen.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML-pictogram vervangen</translation>
     </message>
@@ -1946,4 +1994,15 @@ Wilt u deze downloaden?</translation>
       <translation>Sluiten</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Monochrome laag bewerken...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Monochrome laag toevoegen...</translation>
+    </message>
+</context>
 </TS>

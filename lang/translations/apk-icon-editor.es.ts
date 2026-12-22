@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Eliminada</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modo: solo capa monocromática</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Primer plano</translation>
     </message>
@@ -752,6 +760,10 @@ Compruebe la instalación de JDK y variable de entorno PATH.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>No se pudieron editar todas las densidades. Compruebe si hay máscaras vacías o uniformes o recursos de solo lectura.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Imagen de reemplazo</translation>
@@ -1569,6 +1581,42 @@ Download?</source>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Dejar sin cambios</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Usar el alfa del primer plano</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Imagen personalizada</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Eliminar capa</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>La máscara está vacía. Elija una imagen con un dibujo visible.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>La máscara es uniforme. Elija una imagen con fondo transparente.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Sin capa</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Elegir imagen monocromática</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>No se pudo cargar la imagen monocromática.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Reemplazo de icono XML</translation>
     </message>
@@ -1946,4 +1994,15 @@ Download?</source>
       <translation>Cerrar</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Editar capa monocromática...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Añadir capa monocromática...</translation>
+    </message>
+</context>
 </TS>

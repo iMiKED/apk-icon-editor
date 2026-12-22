@@ -380,6 +380,14 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Kaldırıldı</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mod: yalnızca tek renkli katman</translation>
+    </message>
+    <message>
       <source>Foreground</source>
       <translation>Ön plan</translation>
     </message>
@@ -752,6 +760,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Tüm yoğunluklar düzenlenemedi. Boş veya düz maskeler ve salt okunur kaynaklar olup olmadığını kontrol edin.</translation>
+    </message>
     <message>
       <source>Replacement image</source>
       <translation>Yeni görsel</translation>
@@ -1569,6 +1581,42 @@ Download?</source>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Değiştirme</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Ön planın alfa kanalını kullan</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Özel görüntü</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Katmanı kaldır</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Maske boş. Görünür bir çizim içeren bir görüntü seçin.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Maske düz. Arka planı saydam bir görüntü seçin.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Katman yok</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Tek renkli görüntü seç</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Tek renkli görüntü yüklenemedi.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML simgesini değiştir</translation>
     </message>
@@ -1946,4 +1994,15 @@ Download?</source>
       <translation>Kapat</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Tek renkli katmanı düzenle...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Tek renkli katman ekle...</translation>
+    </message>
+</context>
 </TS>

@@ -28,7 +28,7 @@ public:
     QList<Icon *> xmlFamily(const Icon *source) const;
     bool replaceDrawable(Icon *source, const QPixmap &image);
     bool replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background,
-                         bool updateLegacy, const QSize &selectedSize = {});
+                         bool updateLegacy, const QSize &selectedSize = {}, const MonochromeEdit &monochrome = {});
     bool revert(Icon *source);
     bool hasIcon(Icon::Type type, Icon::Scope scope = Icon::ScopeApplication) const;
 

@@ -33,6 +33,19 @@ struct MonochromeColors {
     QColor background = QColor(232, 234, 237);
 };
 
+struct MonochromeEdit {
+    enum Mode { Keep, Foreground, Image, Remove };
+    Mode mode = Keep;
+    QImage image;
+};
+
+struct MonochromeLayer {
+    enum Status { Empty, Solid, Ready };
+    Status status = Empty;
+    QImage image;   // Full layer, including the launcher margin.
+    QImage mask;    // Visible coverage at the preview density.
+};
+
 enum class IconLayer { Composite, Foreground, Background, Monochrome };
 
 struct LayerSource {
@@ -65,12 +78,14 @@ struct AdaptiveIconDescriptor {
     QString monochromePath;
     QColor monochromeColor;
     QImage monochromeMask;
+    bool monochromeDeclared = false;
     std::shared_ptr<const ClockIcon> clock;
     std::shared_ptr<const SamsungCalendar> calendar;
     QString previewPath;
     QString customForegroundRef;
     QString fullForegroundPath;
     QString fullBackgroundPath;
+    QString customMonochromePath;
     bool splitResourcesAvailable = false;
     bool usesReadOnlySplitResources = false;
     QStringList splitResourcePaths;
@@ -178,11 +193,17 @@ public:
     static QString layerKey(IconLayer layer);
     LayerSource layerSource(IconLayer layer) const;
     QPixmap getThemedPixmap(const MonochromeColors &colors = {}, const QImage &mask = {}) const;
+    static QPixmap colorizeMask(const QImage &mask, const MonochromeColors &colors);
     bool hasClockPreview() const { return !modified && adaptiveDescriptor.clock != nullptr; }
     bool hasCalendarPreview() const { return !modified && adaptiveDescriptor.calendar != nullptr; }
     void setOemIcon(OemIcon value) { oem = value; }
     QString oemToolTip() const;
     bool hasThemedPixmap() const;                   ///< Returns whether themed monochrome preview is available.
+    bool hasMonochromeLayer() const;
+    MonochromeLayer prepareMonochrome(const MonochromeEdit &edit, const QPixmap &incoming, bool full) const;
+    bool hasMonochromeEdit() const { return monochromeEdited; }
+    const QImage &themedMask() const;
+    QSize launcherSize() const { return originalPixmap.size(); }
     QString getFilename() const;                    ///< Returns the icon filename.
     QString getAdaptiveXmlPath() const;
     const AdaptiveIconDescriptor &getAdaptiveDescriptor() const;
@@ -192,7 +213,7 @@ public:
     void setCalendarDay(const CalendarDay &value) { day = value; }
     const CalendarDay &calendarDay() const { return day; }
     bool isCalendarDay() const { return day.number > 0 && !day.arrays.isEmpty(); }
-    bool isModified() const { return modified; }
+    bool isModified() const { return modified || monochromeEdited; }
     bool sameXmlFamily(const Icon *other) const;
     Type getType() const;
     Scope getScope() const;
@@ -241,6 +262,8 @@ signals:
     void updated() const;
 
 private:
+    friend class IconsModel;
+    void setMonochrome(const MonochromeLayer &layer);
     void resetEffects();
     void applyEffects();
 
@@ -252,6 +275,8 @@ private:
     AdaptiveIconDescriptor adaptiveDescriptor;
     AdaptiveBackground replacementBackground;
     AdaptiveLayers replacementLayers;
+    bool monochromeEdited = false;
+    MonochromeLayer replacementMonochrome;
     QSize previewSize;
     XmlDrawableIconDescriptor xmlDrawableDescriptor;
     LegacyIconDescriptor legacyDescriptor;

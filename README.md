@@ -56,7 +56,11 @@ The `Icon size preset` list is loaded from the shared cross-platform `icon-size-
 Preset icons live next to that JSON file under `gfx/devices/`. Built-in Android presets remain available as a fallback when `icon-size-presets.json` is missing or invalid, and embedded icons are used if an external preset icon cannot be loaded. Retired BlackBerry and Kindle Fire presets are kept in the JSON `legacy` section but are not shown in the active preset list.
 
 ## Version 3.0.7
-Select an adaptive icon, then open **Layers** in the upper-right corner of the preview. Choose a thumbnail to switch between **Combined icon**, **Foreground**, **Background** and **Monochrome**. Only available layers appear. Individual layers are read-only and show the full image without launcher cropping, preview shapes or themed colors. Return to **Combined icon** to edit the icon.
+Select an adaptive icon, then open **Layers** in the upper-right corner of the preview. Choose a thumbnail to switch between **Combined icon**, **Foreground**, **Background** and **Monochrome**. Only available layers appear. Each layer shows the full image without launcher cropping, preview shapes or themed colors. Return to **Combined icon** to replace the color artwork.
+
+Use **Layers > Edit monochrome layer** (or **Add monochrome layer**) to change the mask for Android themed icons without changing the color icon. Choose **Use foreground alpha**, load a **Custom image** with transparency, or **Remove layer**. The editor uses opacity, not brightness. An opaque black-and-white image produces a solid mask and is rejected. Custom images use the full 108 dp layer, including the outer margin.
+
+When replacing the color icon, **Leave unchanged** keeps the current mask by default. **Use foreground alpha** takes the new foreground before it is combined with the background. **Pack APK** writes separate PNGs for the affected densities and updates the monochrome binding in the adaptive XML. Other icons sharing only the original artwork keep it. Split resources and alternate resource configurations remain read-only.
 
 Use the disk button in any row to save that image as a full-resolution PNG, or **XML** to save its decoded drawable when available. Both keep the current selection. **Ctrl+S** saves the selected layer. **Icon > Export All Icons > Layers** exports selected layers and densities to a folder or ZIP. Check **Include layer XML** to add the available XML files. See the [3.0.7 release notes](docs/release-notes/v3.0.7.md).
 

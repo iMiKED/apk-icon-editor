@@ -1,11 +1,14 @@
 #include "adaptivereplacementdialog.h"
 #include "adaptiveicon.h"
 #include "globals.h"
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPainter>
@@ -19,7 +22,9 @@ AdaptiveReplacementDialog::AdaptiveReplacementDialog(Icon *icon, const QPixmap &
         int densityCount, const QList<Icon *> &legacy, QWidget *parent) : QDialog(parent)
 {
     const bool standalone = icon->isXmlDrawableIcon();
-    setWindowTitle(standalone ? tr("XML Icon Replacement") : tr("Adaptive Icon Replacement"));
+    const bool maskOnly = !standalone && replacement.isNull();
+    setWindowTitle(maskOnly ? Icon::layerName(IconLayer::Monochrome)
+                            : standalone ? tr("XML Icon Replacement") : tr("Adaptive Icon Replacement"));
     setMinimumWidth(380);
     QVBoxLayout *layout = new QVBoxLayout(this);
     QString title = icon->getEntryRoleTitle();
@@ -32,7 +37,7 @@ AdaptiveReplacementDialog::AdaptiveReplacementDialog(Icon *icon, const QPixmap &
     QHBoxLayout *previews = new QHBoxLayout;
     QLabel *newPreview = nullptr;
     QLabel *newCaption = nullptr;
-    const QList<QPixmap> images = { icon->getPixmap(), replacement };
+    const QList<QPixmap> images = maskOnly ? QList<QPixmap>() : QList<QPixmap>{icon->getPixmap(), replacement};
     const QStringList captions = { tr("Current icon"), standalone ? tr("New icon") : tr("New foreground") };
     for (qsizetype i = 0; i < images.size(); ++i) {
         QVBoxLayout *column = new QVBoxLayout;
@@ -54,19 +59,21 @@ AdaptiveReplacementDialog::AdaptiveReplacementDialog(Icon *icon, const QPixmap &
     }
     layout->addLayout(previews);
     QFormLayout *details = new QFormLayout;
-    if (!standalone) addAdaptiveControls(details, icon, replacement, newPreview, newCaption);
+    if (!standalone && !maskOnly) addAdaptiveControls(details, icon, replacement, newPreview, newCaption);
     details->addRow(tr("Densities:"), new QLabel(tr("%1 variants").arg(densityCount), this));
     layout->addLayout(details);
 
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    auto *apply = buttons->button(QDialogButtonBox::Ok);
     if (standalone) {
         auto *notice = new QLabel(tr("This launcher entry will use a PNG for each density instead of the XML drawable. The original XML and other entries will stay unchanged."), this);
         notice->setWordWrap(true);
         layout->addWidget(notice);
     } else {
-        addLegacyControls(layout, legacy);
+        addMonochromeControls(layout, icon, replacement, apply);
+        if (!maskOnly) addLegacyControls(layout, legacy);
     }
-    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Ok)->setText(tr("Replace"));
+    if (!maskOnly) apply->setText(tr("Replace"));
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
@@ -171,6 +178,93 @@ void AdaptiveReplacementDialog::addAdaptiveControls(QFormLayout *details, const 
 AdaptiveBackground AdaptiveReplacementDialog::replacementBackground() const
 {
     return fullIcon && fullIcon->isChecked() ? background : AdaptiveBackground();
+}
+
+void AdaptiveReplacementDialog::addMonochromeControls(QVBoxLayout *layout, const Icon *icon,
+                                                      const QPixmap &replacement, QPushButton *apply)
+{
+    auto *group = new QGroupBox(Icon::layerName(IconLayer::Monochrome), this);
+    auto *grid = new QGridLayout(group);
+    auto *modes = new QButtonGroup(group);
+    const auto option = [&](MonochromeEdit::Mode mode, const QString &text, const QString &name) {
+        auto *button = new QRadioButton(text, group);
+        button->setObjectName(name);
+        modes->addButton(button, mode);
+        grid->addWidget(button, mode, 0, 1, mode == MonochromeEdit::Image ? 1 : 2);
+        return button;
+    };
+    const bool maskOnly = replacement.isNull();
+    option(MonochromeEdit::Keep, tr("Leave unchanged"), "keepMonochrome")->setChecked(true);
+    option(MonochromeEdit::Foreground, tr("Use foreground alpha"), "alphaMonochrome");
+    auto *custom = option(MonochromeEdit::Image, tr("Custom image"), "customMonochrome");
+    if (icon->hasMonochromeLayer()) option(MonochromeEdit::Remove, tr("Remove layer"), "removeMonochrome");
+    auto *browse = new QPushButton(tr("Image..."), group);
+    browse->setObjectName("loadMonochrome");
+    browse->setAutoDefault(false);
+    grid->addWidget(browse, MonochromeEdit::Image, 1, Qt::AlignLeft);
+    grid->setColumnStretch(1, 1);
+    auto *preview = new QLabel(group);
+    preview->setObjectName("monochromePreview");
+    preview->setFixedSize(84, 84);
+    preview->setAlignment(Qt::AlignCenter);
+    preview->setWordWrap(true);
+    grid->addWidget(preview, 0, 2, 4, 1, Qt::AlignCenter);
+    auto *notice = new QLabel(group);
+    notice->setObjectName("monochromeNotice");
+    notice->setWordWrap(true);
+    grid->addWidget(notice, 4, 0, 1, 3);
+    layout->addWidget(group);
+
+    const auto refresh = [=]() {
+        monochrome.mode = static_cast<MonochromeEdit::Mode>(modes->checkedId());
+        QString error;
+        QImage mask;
+        if (monochrome.mode == MonochromeEdit::Keep) {
+            mask = icon->themedMask();
+        } else if (monochrome.mode != MonochromeEdit::Remove) {
+            const auto layer = icon->prepareMonochrome(monochrome, replacement,
+                    replacementBackground().isValid() || icon->hasReplacementBackground());
+            if (layer.status == MonochromeLayer::Empty)
+                error = tr("The mask is empty. Choose an image with visible artwork.");
+            else if (layer.status == MonochromeLayer::Solid)
+                error = tr("The mask is solid. Choose an image with a transparent background.");
+            else mask = layer.mask;
+        }
+        apply->setEnabled(error.isEmpty() && (!maskOnly || monochrome.mode != MonochromeEdit::Keep));
+        notice->setText(error);
+        notice->setVisible(!error.isEmpty());
+        if (mask.isNull()) {
+            preview->setText(error.isEmpty() ? tr("No layer") : QString());
+        } else {
+            const auto colors = palette();
+            const auto image = Icon::colorizeMask(mask, {colors.text().color(), colors.alternateBase().color()});
+            preview->setPixmap(image.scaled(preview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+    };
+    const auto chooseImage = [=]() {
+        const auto path = QFileDialog::getOpenFileName(this, tr("Choose monochrome image"), {}, Image::Formats::openDialogFilter());
+        if (path.isEmpty()) return;
+        QImage image(path);
+        if (image.isNull()) {
+            QMessageBox::warning(this, windowTitle(), tr("Could not load the monochrome image."));
+            return;
+        }
+        monochrome.image = image;
+        browse->setToolTip(QDir::toNativeSeparators(path));
+        custom->setChecked(true);
+        refresh();
+    };
+    connect(browse, &QPushButton::clicked, this, chooseImage);
+    connect(modes, &QButtonGroup::idClicked, this, [=](int id) {
+        if (id == MonochromeEdit::Image && monochrome.image.isNull()) {
+            const auto previous = monochrome.mode;
+            chooseImage();
+            if (monochrome.image.isNull()) modes->button(previous)->setChecked(true);
+        }
+        refresh();
+    });
+    if (fullIcon) connect(fullIcon, &QRadioButton::toggled, this, refresh);
+    refresh();
 }
 
 void AdaptiveReplacementDialog::addLegacyControls(QVBoxLayout *layout, const QList<Icon *> &legacy)

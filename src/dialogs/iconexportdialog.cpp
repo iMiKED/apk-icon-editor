@@ -460,7 +460,7 @@ void IconExportDialog::writeNext()
     else if (previews->isChecked())
         source.image = preview.previewFor(*icon, item.monochrome, time, date).toImage();
     else if (item.monochrome)
-        source.image = icon->getAdaptiveDescriptor().monochromeMask;
+        source.image = icon->themedMask();
     else
         source.image = icon->getPixmap().toImage();
 
