@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Verwijderd</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modus: alleen monochrome laag</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Voorgrond</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Achtergrond</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Monochrome laag</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Samengesteld pictogram</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Uur- en minutenwijzer</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Modus: alleen voorgrond vervangen</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Doel: bestaande bitmap-voorgrond</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Niet alle pixeldichtheden konden worden bewerkt. Controleer op lege of effen maskers en alleen-lezenbronnen.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Vervangende afbeelding</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Ingesloten XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>XML van laag opslaan</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Laag opslaan als PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Bestaand bestand vervangen?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Kan de laag niet opslaan in:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Standaard</translation>
@@ -1525,6 +1576,42 @@ Wilt u deze downloaden?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Ongewijzigd laten</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Alfakanaal van voorgrond gebruiken</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Eigen afbeelding</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Laag verwijderen</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Het masker is leeg. Kies een afbeelding met een zichtbaar motief.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Het masker is effen. Kies een afbeelding met een transparante achtergrond.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Geen laag</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Monochrome afbeelding kiezen</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>De monochrome afbeelding kan niet worden geladen.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML-pictogram vervangen</translation>
     </message>
@@ -1762,6 +1849,26 @@ Wilt u deze downloaden?</translation>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Lagen</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>XML van lagen opnemen</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Bestanden: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Export gestopt. Opgeslagen bestanden: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Opgeslagen bestanden: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Alle pictogrammen exporteren</translation>
     </message>
@@ -1882,4 +1989,15 @@ Wilt u deze downloaden?</translation>
       <translation>Sluiten</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Monochrome laag bewerken...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Monochrome laag toevoegen...</translation>
+    </message>
+</context>
 </TS>

@@ -14,8 +14,9 @@ SOURCES += test_iconvariants.cpp \
     ../../apk/resourcecolors.cpp ../../dialogs/resourcedialog.cpp \
     ../../apk/manifest.cpp ../../apk/manifestmodel.cpp ../../apk/titlesmodel.cpp ../../apk/titlenode.cpp \
     ../../core/globals.cpp ../../dialogs/adaptivereplacementdialog.cpp ../../widgets/decorationdelegate.cpp \
-    ../../widgets/drawarea.cpp ../../widgets/previewmask.cpp
+    ../../widgets/drawarea.cpp ../../widgets/layerbutton.cpp ../../widgets/previewmask.cpp
 HEADERS += ../../apk/icon.h ../../apk/iconsmodel.h ../../apk/iconsproxy.h \
     ../../dialogs/iconexportdialog.h \
     ../../apk/device.h ../../apk/manifestmodel.h ../../apk/titlesmodel.h \
-    ../../dialogs/adaptivereplacementdialog.h ../../dialogs/resourcedialog.h ../../widgets/drawarea.h
+    ../../dialogs/adaptivereplacementdialog.h ../../dialogs/resourcedialog.h ../../widgets/drawarea.h \
+    ../../widgets/layerbutton.h

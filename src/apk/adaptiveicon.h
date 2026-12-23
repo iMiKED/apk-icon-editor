@@ -22,6 +22,7 @@ public:
                           const ClockMetadata &clock = {}, bool liveIcon = false);
     static QImage renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size);
     static AdaptiveLayers composeReplacement(const QPixmap &image, const AdaptiveBackground &background, const QSize &size);
+    static MonochromeLayer prepareMonochrome(const QImage &source, const QSize &size, bool fitViewport = false);
 
 private:
     static void prepareLiveIcon(const ResourceResolver &resolver, Result &result, const QSize &renderSize);

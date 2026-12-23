@@ -3,6 +3,7 @@
 #include "globals.h"
 #include <QDebug>
 #include <QPainter>
+#include <algorithm>
 
 IconsModel::~IconsModel()
 {
@@ -28,36 +29,6 @@ void IconsModel::addIcons(const QList<Icon *> &items)
     qDebug() << "Added icon variants:" << items.size();
     endInsertRows();
     sortIcons();
-}
-
-void IconsModel::protectSharedForegrounds()
-{
-    QMap<QString, QString> owners;
-    QSet<QString> protectedPaths;
-    QSet<QString> detached;
-    for (const Icon *icon : icons) {
-        if (!icon->isAdaptiveIcon()) {
-            protectedPaths.insert(icon->getFilename());
-            continue;
-        }
-        const auto &layer = icon->getAdaptiveDescriptor();
-        protectedPaths.insert(layer.backgroundPath);
-        protectedPaths.insert(layer.monochromePath);
-        if (layer.needsXmlPatch()) detached.insert(layer.xmlPath);
-        if (layer.foregroundPath.isEmpty()) continue;
-        const auto owner = owners.constFind(layer.foregroundPath);
-        if (owner == owners.cend()) owners.insert(layer.foregroundPath, layer.xmlPath);
-        else if (owner.value() != layer.xmlPath) protectedPaths.insert(layer.foregroundPath);
-    }
-    // One foreground binding covers all densities, even if only one file is shared.
-    for (const Icon *icon : icons) {
-        const auto &layer = icon->getAdaptiveDescriptor();
-        if (!layer.foregroundPath.isEmpty() && protectedPaths.contains(layer.foregroundPath))
-            detached.insert(layer.xmlPath);
-    }
-    for (Icon *icon : icons) {
-        if (detached.contains(icon->getAdaptiveXmlPath())) icon->detachForeground();
-    }
 }
 
 void IconsModel::sortIcons()
@@ -174,30 +145,42 @@ bool IconsModel::replaceDrawable(Icon *source, const QPixmap &image)
 }
 
 bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const AdaptiveBackground &background,
-                                 bool updateLegacy, const QSize &selectedSize)
+                                 bool updateLegacy, const QSize &selectedSize, const MonochromeEdit &monochrome)
 {
-    if (!source || !source->isAdaptiveIcon() || image.isNull()) return false;
+    if (!source || !source->isAdaptiveIcon()) return false;
+    const bool editMask = monochrome.mode != MonochromeEdit::Keep;
+    if (image.isNull() && (!editMask || updateLegacy || background.isValid())) return false;
+    if (monochrome.mode == MonochromeEdit::Remove && !source->hasMonochromeLayer()) return false;
     const auto &current = background.isValid() ? background : source->getReplacementBackground();
     const auto family = xmlFamily(source);
     const auto legacy = updateLegacy ? legacyAlternatives(source) : QList<Icon *>();
     if (family.isEmpty()) return false;
+    // Validate all densities before touching the colour icon or linked legacy images.
+    QMap<Icon *, MonochromeLayer> masks;
     for (Icon *icon : family) {
         const auto &descriptor = icon->getAdaptiveDescriptor();
         if (icon->isReadOnly() || (current.isValid() && (descriptor.fullForegroundPath.isEmpty()
                 || descriptor.fullBackgroundPath.isEmpty()))) return false;
+        if (editMask) {
+            if (descriptor.customMonochromePath.isEmpty()) return false;
+            const auto layer = icon->prepareMonochrome(monochrome, image, current.isValid());
+            if (monochrome.mode != MonochromeEdit::Remove && layer.status != MonochromeLayer::Ready) return false;
+            masks.insert(icon, layer);
+        }
     }
     for (Icon *icon : legacy) {
         if (icon->isReadOnly()) return false;
     }
 
-    qDebug().noquote() << (current.isValid() ? "Full adaptive icon replacement:" : "Adaptive foreground replacement:")
+    qDebug().noquote() << (image.isNull() ? "Monochrome edit:" : current.isValid() ? "Full adaptive icon replacement:" : "Adaptive foreground replacement:")
                        << Path::display(source->getAdaptiveXmlPath())
                        << "densities:" << family.size() << "legacy files:" << legacy.size();
     for (Icon *icon : family) {
+        if (image.isNull()) continue;
         if (current.isValid()) {
             if (!icon->replaceAdaptive(image, current)) return false;
         } else {
-            const QSize size = icon == source && !selectedSize.isEmpty()
+            const QSize size = icon->getType() == source->getType() && !selectedSize.isEmpty()
                     ? selectedSize : QSize(icon->width(), icon->height());
             if (!icon->replace(image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))) return false;
         }
@@ -208,6 +191,9 @@ bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const Adapt
                 : image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
         if (!replaceLegacy(icon, bitmap)) return false;
     }
+    if (editMask) {
+        for (Icon *icon : family) icon->setMonochrome(masks.value(icon));
+    }
     return true;
 }
 
@@ -215,6 +201,21 @@ bool IconsModel::replaceLegacy(Icon *icon, const QPixmap &image)
 {
     if (!icon->isLinkedLegacy()) legacyBeforeReplacement.insert(icon, icon->editState());
     return icon->replace(image, true);
+}
+
+bool IconsModel::revertMonochrome(Icon *source)
+{
+    if (!source || !source->isAdaptiveIcon() || !source->hasMonochromeEdit()) return false;
+    const auto family = xmlFamily(source);
+    if (family.isEmpty() || std::any_of(family.cbegin(), family.cend(), [](const Icon *icon) {
+            return icon->isReadOnly();
+        })) return false;
+    for (Icon *icon : family) {
+        icon->replacementMonochrome = {};
+        icon->monochromeEdited = false;
+        emit icon->updated();
+    }
+    return true;
 }
 
 bool IconsModel::revert(Icon *source)
@@ -272,19 +273,40 @@ bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPat
 {
     IconFiles files(savedFiles, failedPath);
     // One adaptive XML controls all densities. Never switch it to an incomplete set.
-    QSet<QString> replacements;
-    for (Icon *icon : icons) {
-        if (icon->hasReplacementBackground()) replacements.insert(icon->getFamilyPath());
+    QMap<QString, const Icon *> families, editedBindings;
+    QSet<QString> removedMasks, foregrounds;
+    for (const Icon *icon : icons) {
+        if (!icon->isAdaptiveIcon()) continue;
+        const auto family = icon->getFamilyPath();
+        const auto path = icon->getAdaptiveDescriptor().writePath();
+        const auto *other = families.value(family, icon);
+        if (other->hasReplacementBackground() != icon->hasReplacementBackground()
+                || other->replacementMonochrome.image.isNull() != icon->replacementMonochrome.image.isNull())
+            return files.fail(path);
+        families.insert(family, icon);
+        if (icon->hasMonochromeEdit() && !icon->hasMonochromeLayer()) removedMasks.insert(family);
+        if (icon->modified) foregrounds.insert(path);
+        if (icon->isModified()) editedBindings.insert(path, icon);
     }
-    for (Icon *icon : icons) {
-        if (icon->isAdaptiveIcon() && replacements.contains(icon->getFamilyPath()) && !icon->hasReplacementBackground()) {
-            return files.fail(icon->getAdaptiveXmlPath());
+    for (const Icon *icon : icons) {
+        const QString path = icon->getAdaptiveDescriptor().writePath();
+        if (icon->isAdaptiveIcon()) {
+            // Two families can overlap at just one density. Do not change an unedited neighbour.
+            const auto *owner = editedBindings.value(path);
+            if (owner && (icon->isReadOnly() || !icon->sameXmlFamily(owner))) return files.fail(path);
+            // Removal is a no-op for XML variants that never declared a mask.
+            if (removedMasks.contains(icon->getFamilyPath()) && icon->hasMonochromeLayer()) return files.fail(path);
         }
-    }
-    for (Icon *icon : icons) {
-        if (!icon->stageFiles(files, modifiedDrawables.contains(icon->drawableReplacement()))) return false;
+        if (!icon->stageFiles(files, modifiedDrawables.contains(icon->drawableReplacement()), foregrounds.contains(path)))
+            return false;
     }
     return files.commit(saveManifest);
+}
+
+bool IconsModel::restoreFiles(const IconFiles::History &previous, QString *failedPath,
+                              const std::function<bool()> &restoreManifest)
+{
+    return IconFiles(savedFiles, failedPath).restore(previous, restoreManifest);
 }
 
 bool IconsModel::hasIcon(Icon::Type type, Icon::Scope scope) const

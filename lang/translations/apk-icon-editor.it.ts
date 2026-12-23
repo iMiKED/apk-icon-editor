@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Rimosso</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modalità: solo livello monocromatico</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Primo piano</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Sfondo</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Livello monocromatico</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Icona composta</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Lancette delle ore e dei minuti</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Modalità: sostituzione solo del primo piano</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Destinazione: primo piano bitmap esistente</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Impossibile modificare tutte le densità. Verifica la presenza di maschere vuote o uniformi o di risorse di sola lettura.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Immagine sostitutiva</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML incorporato: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Salva XML del livello</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Salva livello come PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Sostituire il file esistente?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Impossibile salvare il livello in:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Predefinito</translation>
@@ -1525,6 +1576,42 @@ Scaricarla?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Lascia invariato</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Usa il canale alfa del primo piano</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Immagine personalizzata</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Rimuovi livello</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>La maschera è vuota. Scegli un’immagine con un disegno visibile.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>La maschera è uniforme. Scegli un’immagine con sfondo trasparente.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Nessun livello</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Scegli immagine monocromatica</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Impossibile caricare l’immagine monocromatica.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Sostituzione icona XML</translation>
     </message>
@@ -1762,6 +1849,26 @@ Scaricarla?</translation>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Livelli</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Includi XML dei livelli</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>File: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Esportazione interrotta. File salvati: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>File salvati: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Esporta tutte le icone</translation>
     </message>
@@ -1882,4 +1989,15 @@ Scaricarla?</translation>
       <translation>Chiudi</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Modifica livello monocromatico...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Aggiungi livello monocromatico...</translation>
+    </message>
+</context>
 </TS>

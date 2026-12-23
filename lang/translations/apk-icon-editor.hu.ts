@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Eltávolítva</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mód: csak egyszínű réteg</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Előtér</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Háttér</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Egyszínű réteg</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Összetett ikon</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Óra- és percmutató</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Mód: csak az előtér cseréje</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Cél: meglévő bitmap előtér</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Nem sikerült minden képpontsűrűséget szerkeszteni. Ellenőrizze, hogy vannak-e üres vagy egyszínű maszkok, illetve írásvédett erőforrások.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Cserekép</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Beágyazott XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Réteg XML-fájljának mentése</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Réteg mentése PNG-ként</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Lecseréli a meglévő fájlt?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>A réteget nem sikerült menteni ide:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Alapértelmezett</translation>
@@ -1525,6 +1576,42 @@ Frissíted?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Változatlanul hagyás</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Az előtér alfacsatornájának használata</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Saját kép</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Réteg eltávolítása</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>A maszk üres. Válasszon látható mintát tartalmazó képet.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>A maszk egyszínű. Válasszon átlátszó hátterű képet.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Nincs réteg</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Egyszínű kép kiválasztása</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Nem sikerült betölteni az egyszínű képet.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML-ikon cseréje</translation>
     </message>
@@ -1762,6 +1849,26 @@ Frissíted?</translation>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Rétegek</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Rétegek XML-fájljai is</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Az exportálás leállt. Mentett fájlok: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Mentett fájlok: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Összes ikon exportálása</translation>
     </message>
@@ -1882,4 +1989,15 @@ Frissíted?</translation>
       <translation>Bezárás</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Egyszínű réteg szerkesztése...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Egyszínű réteg hozzáadása...</translation>
+    </message>
+</context>
 </TS>

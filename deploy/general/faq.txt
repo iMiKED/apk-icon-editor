@@ -1,7 +1,22 @@
 ---------------
 
-[Q] How to use "APK Icon Editor Reborn"?
-[A] Open the APK file in which you would like to replace icon(s). Select the profile (according to the target device) and the needed DPI. If you are in doubt about the DPI, you may replace all of them. "APK Icon Editor Reborn" will ask to scale icons with the wrong size, but note that Android devices are usually able to do it automatically.
+[Q] How do I replace an app icon?
+[A] Open the APK, select an icon in the Icons tab and choose Replace Icon. For an adaptive icon, select Combined icon in Layers first. Choose Foreground only to keep the current background or Entire icon to replace both layers. The change applies to all densities using the same adaptive XML. Legacy bitmaps are only updated if you select that option. Use Pack APK to save the edited app to a new file.
+
+---------------
+
+[Q] How do I inspect or export individual layers?
+[A] Select an adaptive icon and open Layers in the upper-right corner of the preview. Click a thumbnail to view the full layer, or its disk button to save a PNG. Ctrl+S saves the current selection. The XML button is available for drawable XML sources only. To save several layers, choose Icon > Export All Icons > Layers, select the densities and choose a folder or ZIP archive. Enable Include layer XML to save available XML files too.
+
+---------------
+
+[Q] How do I change the monochrome icon without changing the color icon?
+[A] In Layers, choose Add monochrome layer or Edit monochrome layer. Use foreground alpha, choose a transparent image or remove the layer. The mask uses opacity, not brightness. An opaque black-and-white picture will not work. The undo arrow beside the monochrome command restores just the original mask, even after removal. Revert Original on Combined icon restores the whole icon.
+
+---------------
+
+[Q] Do I need to repeat my edits after cancelling a pack or fixing a signing error?
+[A] No. Keep the APK open, correct the problem and choose Pack APK again. Your edits stay in the window. If the editor reports a conflict with a file changed outside the editor, check that file first. Split resources and alternate resource configurations are read-only.
 
 ---------------
 

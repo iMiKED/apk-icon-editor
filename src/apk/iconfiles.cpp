@@ -55,29 +55,34 @@ bool IconFiles::stageImage(const QString &path, const QPixmap &image, bool gener
     if (image.isNull()) return fail(path);
     if (!prepare(path, generated)) return false;
     // Missing densities can resolve to the same bitmap (e.g. TVDPI and HDPI).
-    if (widths.value(path) >= image.width()) return true;
+    if (!generated && widths.value(path) >= image.width()) return true;
     QByteArray bytes;
     QBuffer buffer(&bytes);
     QByteArray format = QFileInfo(path).suffix().toLatin1();
     if (format.isEmpty()) format = "PNG";
     if (!buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, format.constData(), generated ? -1 : 100))
         return fail(path);
+    if (generated && widths.contains(path) && pending.value(path).applied != bytes) return fail(path);
     pending[path].applied = bytes;
     widths.insert(path, image.width());
     return true;
 }
 
-bool IconFiles::stageXml(const Icon &icon)
+bool IconFiles::stageXml(const Icon &icon, bool writeForeground)
 {
     const QString path = icon.getAdaptiveDescriptor().writePath();
-    if (pending.contains(path)) return true;
     const bool copy = path != icon.getAdaptiveXmlPath();
     if (!prepare(path, copy)) return false;
     Edit &edit = pending[path];
     QByteArray source = edit.original;
+    const auto &original = icon.getAdaptiveDescriptor().originalXml;
     if (copy && !readFile(icon.getAdaptiveXmlPath(), source)) return fail(icon.getAdaptiveXmlPath());
-    edit.applied = icon.patchedAdaptiveXml(source);
-    return !edit.applied.isEmpty() || fail(path);
+    if (source != original) return fail(icon.getAdaptiveXmlPath());
+    // Densities sharing one XML must agree on every layer, regardless of iteration order.
+    const QByteArray patched = icon.patchedAdaptiveXml(source, writeForeground);
+    if (patched.isEmpty() || (!edit.applied.isEmpty() && edit.applied != patched)) return fail(path);
+    edit.applied = patched;
+    return true;
 }
 
 bool IconFiles::stageDay(const Icon &icon)
@@ -107,6 +112,12 @@ bool IconFiles::stageDay(const Icon &icon)
     return true;
 }
 
+bool IconFiles::restore(const History &previous, const std::function<bool()> &restoreManifest)
+{
+    pending = previous;
+    return commit(restoreManifest);
+}
+
 bool IconFiles::commit(const std::function<bool()> &saveManifest)
 {
     // Never overwrite or remove a file edited outside the current session.
@@ -114,6 +125,15 @@ bool IconFiles::commit(const std::function<bool()> &saveManifest)
         QByteArray current;
         if (QFileInfo(it.key()).isSymLink() || !readFile(it.key(), current) || current != it->applied)
             return fail(it.key());
+    }
+
+    // A previous save may have released a target that a rollback now needs again.
+    for (auto it = pending.cbegin(); it != pending.cend(); ++it) {
+        if (history.contains(it.key())) continue;
+        const QFileInfo target(it.key());
+        QByteArray current;
+        if (target.isSymLink() || (it->generated ? target.exists()
+                : !readFile(it.key(), current) || current != it->original)) return fail(it.key());
     }
 
     QStringList written;
@@ -131,8 +151,8 @@ bool IconFiles::commit(const std::function<bool()> &saveManifest)
     QStringList images, bindings;
     for (auto it = pending.cbegin(); it != pending.cend(); ++it) {
         if (history.contains(it.key()) && history.value(it.key()).applied == it->applied) continue;
-        if (widths.contains(it.key())) images << it.key();
-        else bindings << it.key();
+        if (it.key().endsWith(".xml", Qt::CaseInsensitive)) bindings << it.key();
+        else images << it.key();
     }
     for (const QString &path : images + bindings) {
         if (!writeFile(path, pending.value(path).applied)) {

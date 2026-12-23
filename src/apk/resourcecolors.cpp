@@ -238,9 +238,8 @@ QString ResourceResolver::styledAttribute(const QDomElement &node, const QString
     return styleItem(style, key, type);
 }
 
-ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type preferredType, bool *viaTheme) const
+ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type preferredType) const
 {
-    if (viaTheme) *viaTheme = false;
     if (!ref.isValid() && !ref.isAttribute()) return {};
     ResourceRef current = ref;
     QSet<QString> seen;
@@ -250,7 +249,6 @@ ResourceRef ResourceResolver::resolveAlias(const ResourceRef &ref, Icon::Type pr
             return {};
         }
         seen.insert(current.original());
-        if (viaTheme && current.isAttribute()) *viaTheme = true;
         const QString target = current.isAttribute()
                 ? styleItem(theme, attributeName(current.original()), preferredType)
                 : bestAlias(current, preferredType);

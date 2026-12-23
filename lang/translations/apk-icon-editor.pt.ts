@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Removida</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Modo: apenas camada monocromática</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Primeiro plano</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Fundo</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Camada monocromática</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Ícone composto</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Ponteiros das horas e dos minutos</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Modo: substituir apenas o primeiro plano</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Destino: primeiro plano bitmap existente</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Não foi possível editar todas as densidades. Verifique se há máscaras vazias ou uniformes ou recursos só de leitura.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Imagem de substituição</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML incorporado: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Guardar XML da camada</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Guardar camada como PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Substituir o ficheiro existente?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Não foi possível guardar a camada em:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Padrão</translation>
@@ -1525,6 +1576,42 @@ Baixar?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Manter sem alterações</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Usar o canal alfa do primeiro plano</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Imagem personalizada</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Remover camada</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>A máscara está vazia. Escolha uma imagem com um desenho visível.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>A máscara é uniforme. Escolha uma imagem com fundo transparente.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Sem camada</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Escolher imagem monocromática</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Não foi possível carregar a imagem monocromática.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Substituição de ícone XML</translation>
     </message>
@@ -1762,6 +1849,26 @@ Baixar?</translation>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Camadas</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Incluir XML das camadas</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Ficheiros: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Exportação interrompida. Ficheiros guardados: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Ficheiros guardados: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Exportar todos os ícones</translation>
     </message>
@@ -1882,4 +1989,15 @@ Baixar?</translation>
       <translation>Fechar</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Editar camada monocromática...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Adicionar camada monocromática...</translation>
+    </message>
+</context>
 </TS>

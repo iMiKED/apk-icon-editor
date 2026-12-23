@@ -26,7 +26,13 @@ namespace Apk {
         explicit File(Prepared data);
         ~File();
 
-        bool saveIcons(QString *failedPath = nullptr);
+        struct IconCheckpoint {
+            IconFiles::History files;
+            QSet<QString> refs;
+            QList<Manifest::IconChange> undo;
+        };
+        bool saveIcons(QString *failedPath = nullptr, IconCheckpoint *checkpoint = nullptr);
+        bool rollbackIcons(const IconCheckpoint &checkpoint, QString *failedPath);
         bool saveTitles(QString *failedPath = nullptr);
         void removeFiles();
 

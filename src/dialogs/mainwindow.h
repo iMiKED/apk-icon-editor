@@ -222,6 +222,9 @@ private:
     void updateResourceControls();
     ResourceConfiguration selectedResourceConfiguration() const;
     void updateIconActions(Icon *icon);
+    void updateLayerControls();
+    bool saveLayer(IconLayer layer, bool xml, QString filename = {});
+    bool revertMonochrome();
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);
     QAction *addPreviewMask(const QString &name);

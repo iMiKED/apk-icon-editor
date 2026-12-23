@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Supprimé</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mode : calque monochrome uniquement</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Premier plan</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Arrière-plan</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Calque monochrome</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Icône composée</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Aiguilles des heures et des minutes</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Mode : remplacement du premier plan uniquement</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Cible : premier plan bitmap existant</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Impossible de modifier toutes les densités. Vérifiez si des masques sont vides ou uniformes ou si des ressources sont en lecture seule.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Image de remplacement</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML intégré : %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Enregistrer le XML du calque</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Enregistrer le calque en PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Remplacer le fichier existant ?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Impossible d’enregistrer le calque dans :
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Par défaut</translation>
@@ -1525,6 +1576,42 @@ Télécharger ?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Ne rien modifier</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Utiliser le canal alpha du premier plan</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Image personnalisée</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Supprimer le calque</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Le masque est vide. Choisissez une image avec un motif visible.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Le masque est uniforme. Choisissez une image avec un fond transparent.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Aucun calque</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Choisir une image monochrome</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Impossible de charger l’image monochrome.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Remplacement de l’icône XML</translation>
     </message>
@@ -1762,6 +1849,26 @@ Télécharger ?</translation>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Calques</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Inclure le XML des calques</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Fichiers : %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Exportation arrêtée. Fichiers enregistrés : %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Fichiers enregistrés : %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Exporter toutes les icônes</translation>
     </message>
@@ -1882,4 +1989,15 @@ Télécharger ?</translation>
       <translation>Fermer</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Modifier le calque monochrome...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Ajouter un calque monochrome...</translation>
+    </message>
+</context>
 </TS>

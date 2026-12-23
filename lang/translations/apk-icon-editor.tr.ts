@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Kaldırıldı</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mod: yalnızca tek renkli katman</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Ön plan</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Arka plan</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Tek renkli katman</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Birleşik simge</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Akrep ve yelkovan</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Mod: yalnızca ön planı değiştirme</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Hedef: mevcut bitmap ön planı</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Tüm yoğunluklar düzenlenemedi. Boş veya düz maskeler ve salt okunur kaynaklar olup olmadığını kontrol edin.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Yeni görsel</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Gömülü XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Katman XML dosyasını kaydet</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Katmanı PNG olarak kaydet</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Mevcut dosya değiştirilsin mi?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Katman şu konuma kaydedilemedi:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Varsayılan</translation>
@@ -1525,6 +1576,42 @@ Download?</source>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Değiştirme</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Ön planın alfa kanalını kullan</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Özel görüntü</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Katmanı kaldır</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Maske boş. Görünür bir çizim içeren bir görüntü seçin.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Maske düz. Arka planı saydam bir görüntü seçin.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Katman yok</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Tek renkli görüntü seç</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Tek renkli görüntü yüklenemedi.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>XML simgesini değiştir</translation>
     </message>
@@ -1762,6 +1849,26 @@ Download?</source>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Katmanlar</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Katman XML dosyalarını ekle</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Dosya sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Dışa aktarma durduruldu. Kaydedilen dosya sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Kaydedilen dosya sayısı: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Tüm simgeleri dışa aktar</translation>
     </message>
@@ -1882,4 +1989,15 @@ Download?</source>
       <translation>Kapat</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Tek renkli katmanı düzenle...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Tek renkli katman ekle...</translation>
+    </message>
+</context>
 </TS>

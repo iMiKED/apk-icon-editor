@@ -1,6 +1,20 @@
 # Version History
 
 
+## 3.0.7
+* Inspect the full foreground, background and monochrome layers of adaptive icons, including their dimensions and sources, without applying a launcher mask.
+* Open Layers in the upper-right corner of the preview to switch layers by thumbnail. See the selected layer, source and dimensions at the bottom of the preview.
+* Save the combined icon or any layer as PNG directly from its row without switching layers. Save drawable XML where available. Ctrl+S still saves the current selection.
+* Export selected adaptive layers by branch and density to a folder or ZIP, optionally including XML alongside PNG files.
+* Add, replace or remove the monochrome layer used by Android themed icons, independently or when replacing the colour icon. Keep it unchanged by default, use foreground alpha or load a custom transparent image.
+* Preview the mask before applying it to all densities. Reject empty and solid masks and save new layers separately from shared artwork.
+* Restore the original monochrome layer from Layers without undoing changes to the colour icon or legacy bitmaps.
+* Save adaptive foregrounds separately for each density to protect artwork shared with other launchers, including disabled ones.
+* Stop packing on conflicting layer edits or externally changed adaptive XML. Restore the previous icon files after a failed or cancelled pack and keep edits available for retry.
+* Update all 12 translations and the FAQ for layer previews, export, monochrome editing and restoring original icons.
+* Fix a crash when exiting the editor with an APK still open.
+
+
 ## 3.0.6
 * Choose Android API, Day/Night mode, language and layout direction independently in Icons. All resources removes only the API limit. Use the back arrow to reset all four options and return to your unsaved edits.
 * Preview icons by language, region and script using resources from the APK and compatible splits. Fall back to the language or unqualified resources if an exact match is missing.

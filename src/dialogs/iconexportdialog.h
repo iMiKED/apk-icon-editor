@@ -1,6 +1,7 @@
 #ifndef ICONEXPORTDIALOG_H
 #define ICONEXPORTDIALOG_H
 
+#include "icon.h"
 #include <QDateTime>
 #include <QDialog>
 #include <QFutureWatcher>
@@ -10,7 +11,6 @@
 #include <memory>
 
 class DrawArea;
-class Icon;
 class IconsProxy;
 class QCheckBox;
 class QLabel;
@@ -38,6 +38,8 @@ private:
         QTreeWidgetItem *variant;
         QTreeWidgetItem *density;
         bool monochrome;
+        IconLayer layer = IconLayer::Composite;
+        bool xml = false;
     };
 
     void updateSelection();
@@ -54,6 +56,8 @@ private:
     QWidget *options;
     QWidget *destination;
     QRadioButton *previews;
+    QRadioButton *layers;
+    QCheckBox *includeXml;
     QCheckBox *zip;
     QLineEdit *outputPath;
     QLabel *status;

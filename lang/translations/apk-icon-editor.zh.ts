@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>已移除</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>模式：仅单色图层</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>前景</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>背景</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>单色图层</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>合成图标</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>时针和分针</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>模式: 仅替换前景</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>目标: 现有位图前景</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>无法编辑所有密度的图标。请检查是否有空白或纯色蒙版，或只读资源。</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>替换图像</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>内嵌 XML：%1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>保存图层 XML</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>将图层保存为 PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>替换现有文件？
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>无法将图层保存到：
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>默认</translation>
@@ -1525,6 +1576,42 @@ Download?</source>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>保持不变</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>使用前景的 Alpha 通道</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>自定义图像</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>移除图层</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>蒙版为空。请选择含有可见图案的图像。</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>蒙版为纯色。请选择背景透明的图像。</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>无图层</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>选择单色图像</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>无法加载单色图像。</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>替换 XML 图标</translation>
     </message>
@@ -1762,6 +1849,26 @@ Download?</source>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>图层</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>包含图层 XML</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>文件数：%1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>导出已停止。已保存文件数：%1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>已保存文件数：%1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>导出所有图标</translation>
     </message>
@@ -1882,4 +1989,15 @@ Download?</source>
       <translation>关闭</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>编辑单色图层...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>添加单色图层...</translation>
+    </message>
+</context>
 </TS>

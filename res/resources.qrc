@@ -8,18 +8,22 @@
         <file>gfx/actions/associate.png</file>
         <file>gfx/actions/box.png</file>
         <file>gfx/actions/bug.png</file>
+        <file>gfx/actions/check.svg</file>
         <file>gfx/actions/close.png</file>
         <file>gfx/actions/combo-arrow-down-light.xpm</file>
         <file>gfx/actions/coins.png</file>
         <file>gfx/actions/copy.png</file>
         <file>gfx/actions/copy-icon.png</file>
         <file>gfx/actions/donate.png</file>
+        <file>gfx/actions/download.svg</file>
         <file>gfx/actions/effects.png</file>
         <file>gfx/actions/explore.png</file>
         <file>gfx/actions/export-preview.png</file>
         <file>gfx/actions/file.png</file>
         <file>gfx/actions/help.png</file>
         <file>gfx/actions/key.png</file>
+        <file>gfx/actions/layers.svg</file>
+        <file>gfx/actions/lucide-license.txt</file>
         <file>gfx/actions/logo.png</file>
         <file>gfx/actions/lock.png</file>
         <file>gfx/actions/open.png</file>

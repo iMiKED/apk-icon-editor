@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Eliminat</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Mod: doar stratul monocrom</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Prim-plan</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Fundal</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Strat monocrom</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Pictogramă compusă</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Ace pentru ore și minute</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Mod: înlocuire doar a prim-planului</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Țintă: prim-plan bitmap existent</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Nu s-au putut edita toate densitățile. Verifică dacă există măști goale sau uniforme ori resurse protejate la scriere.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Imagine de înlocuire</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>XML încorporat: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Salvează XML-ul stratului</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Salvează stratul ca PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Înlocuiți fișierul existent?
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Nu s-a putut salva stratul în:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Implicit</translation>
@@ -1525,6 +1576,42 @@ Descarcati?</translation>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Păstrează neschimbat</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Folosește canalul alfa al prim-planului</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Imagine personalizată</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Elimină stratul</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Masca este goală. Alege o imagine cu un desen vizibil.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Masca este uniformă. Alege o imagine cu fundal transparent.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Fără strat</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Alege o imagine monocromă</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Nu s-a putut încărca imaginea monocromă.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Înlocuire pictogramă XML</translation>
     </message>
@@ -1762,6 +1849,26 @@ Descarcati?</translation>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Straturi</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Include XML-ul straturilor</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Fișiere: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Export oprit. Fișiere salvate: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Fișiere salvate: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Exportă toate pictogramele</translation>
     </message>
@@ -1882,4 +1989,15 @@ Descarcati?</translation>
       <translation>Închide</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Editează stratul monocrom...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Adaugă un strat monocrom...</translation>
+    </message>
+</context>
 </TS>

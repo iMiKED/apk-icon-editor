@@ -1,5 +1,6 @@
 #include "apkpacker.h"
 #include "apkunpacker.h"
+#include <QPainter>
 #include <QtEndian>
 #include <QtTest>
 
@@ -307,6 +308,142 @@ private slots:
         QCOMPARE(result->getFilePath(), other);
         QCOMPARE(result->iconsModel.thread(), qApp->thread());
         QVERIFY(result->iconsModel.rowCount() > 0);
+    }
+
+    void cancelRestoresLauncherBindings()
+    {
+        QTemporaryDir dir;
+        const auto manifest = dir.filePath("AndroidManifest.xml");
+        const auto xml = dir.filePath("res/drawable/main.xml");
+        QVERIFY(QDir().mkpath(QFileInfo(xml).path()));
+        QVERIFY(writeFile(manifest, "<manifest xmlns:android='http://schemas.android.com/apk/res/android'>"
+                                    "<application android:icon='@drawable/main'/></manifest>"));
+        QVERIFY(writeFile(xml, "<shape xmlns:android='http://schemas.android.com/apk/res/android'>"
+                               "<solid android:color='#ffff0000'/></shape>"));
+        Apk::File file(dir.path());
+        auto *icon = file.iconsModel.first();
+        QVERIFY(icon && icon->isXmlDrawableIcon());
+        QPixmap imported(192, 192);
+        imported.fill(Qt::blue);
+        QVERIFY(file.iconsModel.replaceDrawable(icon, imported));
+        Apk::Packer packer;
+        QSignalSpy errors(&packer, &Apk::Packer::error);
+        int attempts = 0;
+        connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
+            if (stage != 30) return;
+            ++attempts;
+            QVERIFY(readFile(manifest).contains(icon->drawableReplacement().toUtf8()));
+            packer.cancel();
+        });
+        for (int i = 1; i <= 2; ++i) {
+            packer.pack(&file, dir.path(), dir.filePath("unused.apk"));
+            QCOMPARE(attempts, i);
+            QVERIFY(errors.isEmpty());
+            QVERIFY(readFile(manifest).contains("@drawable/main"));
+            QVERIFY(!readFile(manifest).contains(icon->drawableReplacement().toUtf8()));
+            QVERIFY(icon->isModified());
+        }
+        QVERIFY(file.saveIcons());
+        QVERIFY(readFile(manifest).contains(icon->drawableReplacement().toUtf8()));
+    }
+
+    void adaptiveRetryAndReopen()
+    {
+        const auto original = qEnvironmentVariable("FUTUBA_APK");
+        const auto jar = qEnvironmentVariable("APKTOOL_JAR");
+        if (original.isEmpty() || jar.isEmpty()) QSKIP("Set FUTUBA_APK and APKTOOL_JAR for adaptive packing");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto root = dir.filePath("decoded");
+        const auto target = dir.filePath("result.apk");
+        const auto decode = [&](const QString &input, const QString &path) {
+            QProcess tool;
+            tool.start(Apk::getJavaPath(JRE), {"-jar", jar, "d", input, "-s", "--res-resolve-mode", "greedy",
+                                               "-o", path, "-p", dir.filePath("framework")});
+            return tool.waitForFinished(120000) && tool.exitCode() == 0;
+        };
+        QVERIFY(decode(original, root));
+        Apk::File file(root);
+        file.setFilePath(original);
+        file.setApktool(jar);
+        file.setSign(true);
+        file.setApksigner(true);
+        file.setKeystore(false);
+        file.setZipalign(true);
+        const auto signer = Path::Data::shared() + "signer/";
+        file.setFilePemPk8(signer + "missing.pem", signer + "key.pk8");
+        auto &model = file.iconsModel;
+        auto *source = model.first();
+        QVERIFY(source && source->isAdaptiveIcon());
+        const auto family = model.xmlFamily(source);
+        QCOMPARE(family.size(), 7);
+        const auto &layer = source->getAdaptiveDescriptor();
+        const auto xml = readFile(layer.xmlPath);
+        QImage imported(192, 192, QImage::Format_ARGB32);
+        imported.fill(Qt::transparent);
+        QPainter painter(&imported);
+        painter.fillRect(48, 48, 96, 96, Qt::blue);
+        painter.end();
+        QVERIFY(model.replaceAdaptive(source, QPixmap::fromImage(imported), {Qt::yellow, {}}, true, {},
+                                      {MonochromeEdit::Foreground}));
+        Apk::Packer packer;
+        QSignalSpy errors(&packer, &Apk::Packer::error);
+        QSignalSpy saved(&packer, &Apk::Packer::packed);
+        QSignalSpy stages(&packer, &Apk::Packer::loading);
+        QVERIFY(writeFile(target, "previous"));
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        QCOMPARE(errors.size(), 1);
+        QCOMPARE(stages.last().first().toInt(), 80);
+        QCOMPARE(readFile(target), "previous");
+        QCOMPARE(readFile(layer.xmlPath), xml);
+        for (auto *icon : family) {
+            const auto &item = icon->getAdaptiveDescriptor();
+            QVERIFY(!QFile::exists(item.fullForegroundPath) && !QFile::exists(item.fullBackgroundPath));
+            QVERIFY(!QFile::exists(item.customMonochromePath));
+            QVERIFY(icon->isModified() && icon->hasMonochromeEdit());
+        }
+        errors.clear();
+        file.setFilePemPk8(signer + "certificate.pem", signer + "key.pk8");
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        if (!errors.isEmpty()) QFAIL(errors.first().last().toByteArray().constData());
+        QCOMPARE(saved.size(), 1);
+        const auto packed = readFile(target);
+        const auto changed = readFile(layer.xmlPath);
+        const auto mask = readFile(layer.customMonochromePath);
+        QVERIFY(changed != xml && !mask.isEmpty());
+        QVERIFY(decode(target, dir.filePath("reopened")));
+        Apk::File reopened(dir.filePath("reopened"));
+        const auto after = reopened.iconsModel.xmlFamily(reopened.iconsModel.first());
+        QCOMPARE(after.size(), family.size());
+        for (int i = 0; i < family.size(); ++i) {
+            QCOMPARE(after[i]->getPixmap().toImage(), family[i]->getPixmap().toImage());
+            QCOMPARE(after[i]->themedMask(), family[i]->themedMask());
+        }
+        // A cancelled second pack must return to the last successful state, not the initial APK.
+        QVERIFY(model.revertMonochrome(source));
+        saved.clear();
+        stages.clear();
+        const auto cancel = connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
+            if (stage == 95) packer.cancel();
+        });
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(stages.last().first().toInt() == 95 || !errors.isEmpty(), 120000);
+        disconnect(cancel);
+        QVERIFY(errors.isEmpty() && saved.isEmpty());
+        QCOMPARE(readFile(target), packed);
+        QCOMPARE(readFile(layer.xmlPath), changed);
+        QCOMPARE(readFile(layer.customMonochromePath), mask);
+        QVERIFY(!source->hasMonochromeEdit() && source->hasReplacementBackground());
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        QCOMPARE(saved.size(), 1);
+        QVERIFY(!QFile::exists(layer.customMonochromePath));
+        QVERIFY(decode(target, dir.filePath("retried")));
+        Apk::File retried(dir.filePath("retried"));
+        QCOMPARE(retried.iconsModel.first()->themedMask(), source->themedMask());
+        QCOMPARE(retried.iconsModel.first()->getPixmap().toImage(), source->getPixmap().toImage());
     }
 
     void packAndRetry()

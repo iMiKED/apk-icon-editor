@@ -380,6 +380,30 @@
   <context>
     <name>Icon</name>
     <message>
+      <source>Removed</source>
+      <translation>Αφαιρέθηκε</translation>
+    </message>
+    <message>
+      <source>Mode: monochrome only</source>
+      <translation>Λειτουργία: μόνο μονόχρωμο επίπεδο</translation>
+    </message>
+    <message>
+      <source>Foreground</source>
+      <translation>Προσκήνιο</translation>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation>Φόντο</translation>
+    </message>
+    <message>
+      <source>Monochrome</source>
+      <translation>Μονόχρωμο επίπεδο</translation>
+    </message>
+    <message>
+      <source>Combined icon</source>
+      <translation>Σύνθετο εικονίδιο</translation>
+    </message>
+    <message>
       <source>Hour and minute hands</source>
       <translation>Δείκτες ώρας και λεπτών</translation>
     </message>
@@ -547,11 +571,6 @@
       <location line="+1"/>
       <source>Mode: foreground-only replacement</source>
       <translation>Λειτουργία: αντικατάσταση μόνο προσκηνίου</translation>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Στόχος: υπάρχον προσκήνιο bitmap</translation>
     </message>
     <message>
       <location line="+2"/>
@@ -736,6 +755,38 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
+      <translation>Δεν ήταν δυνατή η επεξεργασία όλων των πυκνοτήτων. Ελέγξτε για κενές ή ομοιόμορφες μάσκες και πόρους μόνο για ανάγνωση.</translation>
+    </message>
+    <message>
+      <source>Replacement image</source>
+      <translation>Εικόνα αντικατάστασης</translation>
+    </message>
+    <message>
+      <source>Inline XML: %1</source>
+      <translation>Ενσωματωμένο XML: %1</translation>
+    </message>
+    <message>
+      <source>Save layer XML</source>
+      <translation>Αποθήκευση XML επιπέδου</translation>
+    </message>
+    <message>
+      <source>Save layer PNG</source>
+      <translation>Αποθήκευση επιπέδου ως PNG</translation>
+    </message>
+    <message>
+      <source>Replace the existing file?
+%1</source>
+      <translation>Αντικατάσταση του υπάρχοντος αρχείου;
+%1</translation>
+    </message>
+    <message>
+      <source>Could not save the layer to:
+%1</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση του επιπέδου στο αρχείο:
+%1</translation>
+    </message>
     <message>
       <source>Default</source>
       <translation>Προεπιλογή</translation>
@@ -1525,6 +1576,42 @@ Download?</source>
   <context>
     <name>AdaptiveReplacementDialog</name>
     <message>
+      <source>Leave unchanged</source>
+      <translation>Χωρίς αλλαγές</translation>
+    </message>
+    <message>
+      <source>Use foreground alpha</source>
+      <translation>Χρήση καναλιού άλφα του προσκηνίου</translation>
+    </message>
+    <message>
+      <source>Custom image</source>
+      <translation>Προσαρμοσμένη εικόνα</translation>
+    </message>
+    <message>
+      <source>Remove layer</source>
+      <translation>Αφαίρεση επιπέδου</translation>
+    </message>
+    <message>
+      <source>The mask is empty. Choose an image with visible artwork.</source>
+      <translation>Η μάσκα είναι κενή. Επιλέξτε εικόνα με ορατό σχέδιο.</translation>
+    </message>
+    <message>
+      <source>The mask is solid. Choose an image with a transparent background.</source>
+      <translation>Η μάσκα είναι ομοιόμορφη. Επιλέξτε εικόνα με διαφανές φόντο.</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Χωρίς επίπεδο</translation>
+    </message>
+    <message>
+      <source>Choose monochrome image</source>
+      <translation>Επιλογή μονόχρωμης εικόνας</translation>
+    </message>
+    <message>
+      <source>Could not load the monochrome image.</source>
+      <translation>Δεν ήταν δυνατή η φόρτωση της μονόχρωμης εικόνας.</translation>
+    </message>
+    <message>
       <source>XML Icon Replacement</source>
       <translation>Αντικατάσταση εικονιδίου XML</translation>
     </message>
@@ -1762,6 +1849,26 @@ Download?</source>
   <context>
     <name>IconExportDialog</name>
     <message>
+      <source>Layers</source>
+      <translation>Επίπεδα</translation>
+    </message>
+    <message>
+      <source>Include layer XML</source>
+      <translation>Συμπερίληψη XML επιπέδων</translation>
+    </message>
+    <message>
+      <source>Files: %1</source>
+      <translation>Αρχεία: %1</translation>
+    </message>
+    <message>
+      <source>Export stopped. Files saved: %1</source>
+      <translation>Η εξαγωγή διακόπηκε. Αποθηκευμένα αρχεία: %1</translation>
+    </message>
+    <message>
+      <source>Files saved: %1</source>
+      <translation>Αποθηκευμένα αρχεία: %1</translation>
+    </message>
+    <message>
       <source>Export All Icons</source>
       <translation>Εξαγωγή όλων των εικονιδίων</translation>
     </message>
@@ -1882,4 +1989,15 @@ Download?</source>
       <translation>Κλείσιμο</translation>
     </message>
   </context>
+<context>
+    <name>LayerButton</name>
+    <message>
+      <source>Edit monochrome layer...</source>
+      <translation>Επεξεργασία μονόχρωμου επιπέδου...</translation>
+    </message>
+    <message>
+      <source>Add monochrome layer...</source>
+      <translation>Προσθήκη μονόχρωμου επιπέδου...</translation>
+    </message>
+</context>
 </TS>

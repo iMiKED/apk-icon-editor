@@ -1,3 +1,9 @@
+apk-icon-editor-reborn (3.0.7-1) unstable; urgency=low
+
+  * Inspect and export adaptive icon layers.
+
+ -- iMiKED <M-I-B@yandex.ru>  Tue, 22 Dec 2026 05:45:00 +0700
+
 apk-icon-editor-reborn (3.0.6-1) unstable; urgency=low
 
   * Preview icon resources by language, region and layout direction.

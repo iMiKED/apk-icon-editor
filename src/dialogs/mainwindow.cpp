@@ -5,6 +5,7 @@
 #include "decorationdelegate.h"
 #include "adaptivereplacementdialog.h"
 #include "iconexportdialog.h"
+#include "layerbutton.h"
 #include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
@@ -1753,6 +1754,29 @@ void MainWindow::init_devices()
 void MainWindow::init_slots()
 {
     connect(drawArea, SIGNAL(clicked()), this, SLOT(apk_open()));
+    connect(drawArea->layerButton(), &LayerButton::layerSelected, this, [this](IconLayer layer) {
+        drawArea->setLayer(layer);
+        updateIconActions(drawArea->getIcon());
+    });
+    connect(drawArea->layerButton(), &LayerButton::saveRequested, this, [this](IconLayer layer, bool xml) {
+        saveLayer(layer, xml);
+    });
+    connect(drawArea->layerButton(), &LayerButton::revertMonochromeRequested, this, &MainWindow::revertMonochrome);
+    connect(drawArea->layerButton(), &LayerButton::editMonochromeRequested, this, [this]() {
+        auto *icon = drawArea->getIcon();
+        if (!apk || resourcePreview || loadingPreview || loadingDisabled || !icon || !icon->isAdaptiveIcon() || icon->isReadOnly()) return;
+        const auto family = apk->iconsModel.xmlFamily(icon);
+        AdaptiveReplacementDialog box(icon, {}, family.size(), {}, this);
+        if (box.exec() != QDialog::Accepted) return;
+        if (!apk->iconsModel.replaceAdaptive(icon, {}, {}, false, {}, box.monochromeEdit())) {
+            warning(Icon::layerName(IconLayer::Monochrome),
+                    tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
+            return;
+        }
+        drawArea->setLayer(icon->hasMonochromeLayer() ? IconLayer::Monochrome : IconLayer::Composite);
+        updateIconActions(icon);
+        setWindowModified(true);
+    });
     connect(checkUpload, SIGNAL(toggled(bool)), this, SLOT(enableUpload(bool)));
     connect(actApkOpen, SIGNAL(triggered()), this, SLOT(apk_open()));
     connect(actApkSave, SIGNAL(triggered()), this, SLOT(apk_save()));
@@ -1809,7 +1833,8 @@ void MainWindow::init_slots()
     });
     connect(adaptivePreviewModeActions, &QActionGroup::triggered, this, [this](QAction *action) {
         drawArea->setAdaptivePreviewMode(static_cast<DrawArea::AdaptivePreviewMode>(action->data().toInt()));
-        updateLivePreview();
+        drawArea->setLayer(IconLayer::Composite);
+        updateIconActions(drawArea->getIcon());
     });
     connect(monochromePaletteActions, &QActionGroup::triggered, this, [this](QAction *action) {
         drawArea->setMonochromePalette(static_cast<DrawArea::MonochromePalette>(action->data().toInt()));
@@ -1818,6 +1843,8 @@ void MainWindow::init_slots()
     connect(actMonochromeForeground, &QAction::triggered, this, [this]() { chooseMonochromeColor(true); });
     connect(actMonochromeBackground, &QAction::triggered, this, [this]() { chooseMonochromeColor(false); });
     connect(previewShapeActions, &QActionGroup::triggered, this, [this](QAction *action) {
+        drawArea->setLayer(IconLayer::Composite);
+        updateIconActions(drawArea->getIcon());
         const auto name = action->property("maskName").toString();
         actRemoveMask->setEnabled(!name.isEmpty());
         if (name.isEmpty()) {
@@ -2088,7 +2115,6 @@ void MainWindow::setLanguage(QString lang)
     actRecentClear->setText(tr("&Clear List"));
     actNoRecent->setText(tr("No Recent Files"));
     actIconOpen->setText(tr("Replace &Icon"));
-    actIconSave->setText(tr("&Save Icon"));
     actExportPreview->setText(tr("Export Preview..."));
     actExportAll->setText(tr("Export All Icons..."));
     actResourceDiagnostics->setText(tr("Resource diagnostics..."));
@@ -2096,6 +2122,7 @@ void MainWindow::setLanguage(QString lang)
     calendarLive->setText(tr("Current date"));
     calendarDate->setLocale(QLocale(currentLang));
     drawArea->setLocale(QLocale(currentLang));
+    updateLayerControls();
     drawArea->update();
     actIconRemove->setText(tr("Remove Icon"));
     actIconScale->setText(tr("Scale to &Fit"));
@@ -2345,12 +2372,12 @@ void MainWindow::setCurrentIcon(const QModelIndex &index)
 
 void MainWindow::updateLivePreview()
 {
-    const Icon *icon = drawArea->getIcon();
+    const Icon *icon = drawArea->layer() == IconLayer::Composite ? drawArea->getIcon() : nullptr;
     const bool themed = drawArea->usesThemedPreview();
     const bool clock = icon && icon->hasClockPreview()
-            && (!themed || !icon->getAdaptiveDescriptor().clock->monochrome.isEmpty());
+            && (!themed || (!icon->hasMonochromeEdit() && !icon->getAdaptiveDescriptor().clock->monochrome.isEmpty()));
     const bool calendar = icon && icon->hasCalendarPreview()
-            && (!themed || !icon->getAdaptiveDescriptor().calendar->monochrome.isNull());
+            && (!themed || (!icon->hasMonochromeEdit() && !icon->getAdaptiveDescriptor().calendar->monochrome.isNull()));
     clockLive->setVisible(clock);
     clockTime->setVisible(clock);
     calendarLive->setVisible(calendar);
@@ -2379,10 +2406,17 @@ void MainWindow::updateLivePreview()
     drawArea->setCalendarDate(calendar ? calendarDate->date() : QDate());
 }
 
+void MainWindow::updateLayerControls()
+{
+    drawArea->layerButton()->refresh();
+    actIconSave->setText(drawArea->layer() == IconLayer::Composite ? tr("&Save Icon") : tr("Save layer PNG"));
+}
+
 void MainWindow::updateIconActions(Icon *icon)
 {
+    updateLayerControls();
     updateLivePreview();
-    const bool editable = icon && !icon->isReadOnly();
+    const bool editable = icon && !icon->isReadOnly() && drawArea->layer() == IconLayer::Composite;
     // Effects and resizing must not silently turn a vector into a bitmap.
     const bool bitmapTools = editable && (!icon->isXmlDrawableIcon() || icon->isModified());
     actIconRemove->setEnabled(editable && !icon->isAdaptiveIcon() && !icon->isXmlDrawableIcon() && !icon->isDisabledLauncher());
@@ -2394,7 +2428,8 @@ void MainWindow::updateIconActions(Icon *icon)
     actResourceDiagnostics->setEnabled(icon || (model && (!model->rowCount() || !model->resourceIssues().entries.isEmpty())));
     actIconScale->setEnabled(bitmapTools);
     actIconResize->setEnabled(bitmapTools);
-    actIconRevert->setEnabled(bitmapTools);
+    actIconRevert->setEnabled(bitmapTools || (icon && !icon->isReadOnly() && icon->hasMonochromeEdit()
+                              && drawArea->layer() == IconLayer::Monochrome));
     actIconEffect->setEnabled(bitmapTools);
     actIconClone->setEnabled(bitmapTools);
 }
@@ -2418,6 +2453,7 @@ void MainWindow::setIconsLoading(bool loading)
         iconsStack->setCurrentWidget(loading ? iconsStack->widget(1) : listIcons);
     }
     devices->setEnabled(!loading);
+    drawArea->layerButton()->setEnabled(!loading);
     resourceApi->setEnabled(!loading);
     resourceMode->setEnabled(!loading);
     resourceLocale->setEnabled(!loading && resourceLocale->count() > 1);
@@ -2492,6 +2528,7 @@ void MainWindow::finishResourcePreview(Apk::File::Prepared data)
     loadingPreview = false;
     iconActions->setEnabled(true);
     if (data) {
+        const auto layer = drawArea->layer();
         const auto current = iconsProxy->mapToSource(listIcons->currentIndex());
         if (!resourcePreview) editorSelection = current;
         const auto *selected = static_cast<Icon *>(current.internalPointer());
@@ -2518,6 +2555,8 @@ void MainWindow::finishResourcePreview(Apk::File::Prepared data)
             if (match.isValid()) listIcons->setCurrentIndex(match);
             break;
         }
+        drawArea->setLayer(layer);
+        updateIconActions(drawArea->getIcon());
     }
     updateResourceControls();
     setIconsLoading(false);
@@ -2526,6 +2565,7 @@ void MainWindow::finishResourcePreview(Apk::File::Prepared data)
 void MainWindow::resetResourcePreview()
 {
     if (!resourcePreview || !apk || loadingPreview) return;
+    const auto layer = drawArea->layer();
     setCurrentIcon(QModelIndex());
     iconsProxy->setSourceModel(&apk->iconsModel);
     resourcePreview.reset();
@@ -2533,6 +2573,8 @@ void MainWindow::resetResourcePreview()
     const auto restored = iconsProxy->mapFromSource(editorSelection);
     editorSelection = QModelIndex();
     if (restored.isValid()) listIcons->setCurrentIndex(restored);
+    drawArea->setLayer(layer);
+    updateIconActions(drawArea->getIcon());
     updateResourceControls();
     setIconsLoading(false);
 }
@@ -2624,7 +2666,7 @@ void MainWindow::apk_unpacked(Apk::File *apk)
 
 bool MainWindow::icon_open(QString filename)
 {
-    if (resourcePreview || loadingPreview) return false;
+    if (resourcePreview || loadingPreview || drawArea->layer() != IconLayer::Composite) return false;
     Icon *icon = drawArea->getIcon();
     if (!icon) {
         return false;
@@ -2681,6 +2723,7 @@ bool MainWindow::icon_open(QString filename)
 
     bool updateLegacy = false;
     AdaptiveBackground background;
+    MonochromeEdit monochrome;
     if (icon->isAdaptiveIcon()) {
         QSet<Icon::Type> densities;
         for (const Icon *member : apk->iconsModel.xmlFamily(icon)) densities.insert(member->getType());
@@ -2691,6 +2734,7 @@ bool MainWindow::icon_open(QString filename)
         }
         updateLegacy = box.updateLegacy();
         background = box.replacementBackground();
+        monochrome = box.monochromeEdit();
     }
 
     const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
@@ -2707,8 +2751,10 @@ bool MainWindow::icon_open(QString filename)
     }
 
     if (icon->isAdaptiveIcon()) {
-        if (!apk->iconsModel.replaceAdaptive(icon, imported, background, updateLegacy, selectedSize)) {
-            warning(tr("Can't Load Icon"), tr("Could not replace all adaptive icon layers. Check for read-only split resources."));
+        if (!apk->iconsModel.replaceAdaptive(icon, imported, background, updateLegacy, selectedSize, monochrome)) {
+            warning(tr("Can't Load Icon"), monochrome.mode == MonochromeEdit::Keep
+                    ? tr("Could not replace all adaptive icon layers. Check for read-only split resources.")
+                    : tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
             return false;
         }
         updateIconActions(icon);
@@ -2743,6 +2789,7 @@ bool MainWindow::icon_save(QString filename)
     if (!icon) {
         return false;
     }
+    if (drawArea->layer() != IconLayer::Composite) return saveLayer(drawArea->layer(), false, filename);
 
     if (filename.isEmpty()) {
         const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
@@ -2756,6 +2803,37 @@ bool MainWindow::icon_save(QString filename)
     return icon->save(filename);
 }
 
+bool MainWindow::saveLayer(IconLayer layer, bool xml, QString filename)
+{
+    const auto *icon = drawArea->getIcon();
+    if (!icon || !icon->isAdaptiveIcon()) return false;
+    const auto source = icon->layerSource(layer);
+    if (source.image.isNull() || (xml && !source.hasXml())) return false;
+    const QString title = xml ? tr("Save layer XML") : tr("Save layer PNG");
+    const QString suffix = xml ? ".xml" : ".png";
+    if (filename.isEmpty()) {
+        auto name = iconExportName(currentApk, *icon, source.image.size());
+        if (layer != IconLayer::Composite) name += "-" + Icon::layerKey(layer);
+        filename = QFileDialog::getSaveFileName(this, title, name + suffix, xml ? "XML (*.xml)" : "PNG (*.png)");
+        if (filename.isEmpty()) return false;
+        if (!filename.endsWith(suffix, Qt::CaseInsensitive)) {
+            filename += suffix;
+            if (QFileInfo::exists(filename) && QMessageBox::question(this, title,
+                    tr("Replace the existing file?\n%1").arg(Path::display(filename)),
+                    QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return false;
+        }
+    }
+    const auto bytes = xml ? source.xmlData() : QByteArray();
+    QSaveFile file(filename);
+    if (!file.open(QIODevice::WriteOnly)
+            || !(xml ? !bytes.isEmpty() && file.write(bytes) == bytes.size() : source.pngImage().save(&file, "PNG"))
+            || !file.commit()) {
+        error(title, tr("Could not save the layer to:\n%1").arg(Path::display(filename)), file.errorString());
+        return false;
+    }
+    return true;
+}
+
 bool MainWindow::icon_exportPreview(QString filename)
 {
     const QPixmap preview = drawArea->previewPixmap();
@@ -2764,6 +2842,7 @@ bool MainWindow::icon_exportPreview(QString filename)
     const QString title = tr("Export Preview");
     if (filename.isEmpty()) {
         QString name = iconExportName(currentApk, *drawArea->getIcon(), preview.size());
+        if (drawArea->layer() != IconLayer::Composite) name += "-" + Icon::layerKey(drawArea->layer());
         if (!calendarDate->isHidden()) name += "-" + calendarDate->date().toString(Qt::ISODate);
         name += "-preview.png";
         filename = QFileDialog::getSaveFileName(this, title, name, "PNG (*.png)");
@@ -2822,9 +2901,21 @@ bool MainWindow::icon_resize(QSize size)
     return result;
 }
 
+bool MainWindow::revertMonochrome()
+{
+    auto *icon = drawArea->getIcon();
+    if (!apk || resourcePreview || loadingPreview || loadingDisabled || !apk->iconsModel.revertMonochrome(icon))
+        return false;
+    drawArea->setLayer(IconLayer::Monochrome);
+    updateIconActions(icon);
+    setWindowModified(true);
+    return true;
+}
+
 bool MainWindow::icon_revert()
 {
     if (resourcePreview) return false;
+    if (drawArea->layer() == IconLayer::Monochrome) return revertMonochrome();
     Icon *icon = drawArea->getIcon();
     if (!icon) {
         return false;
@@ -3635,7 +3726,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 MainWindow::~MainWindow()
 {
-    if (resourcePreview) {
+    // Detach both the APK and preview models before a model reset can reach destroyed controls.
+    if (iconsProxy->sourceModel()) {
+        apk = nullptr;
         setCurrentIcon(QModelIndex());
         iconsProxy->setSourceModel(nullptr);
     }
