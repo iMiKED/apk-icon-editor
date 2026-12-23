@@ -66,6 +66,8 @@ Use the undo arrow beside the monochrome editor in **Layers** to restore the ori
 
 If packing fails or is cancelled, the editor restores the previous icon files in the working directory and keeps the edits in the window for another attempt. If you have changed a target file outside the editor, resolve the conflict before retrying.
 
+The layer tools are available in all [12 translations](https://crowdin.com/project/apk-icon-editor-reborn). See the [FAQ](deploy/general/faq.txt) for help restoring a mask or retrying a failed pack.
+
 Use the disk button in any row to save that image as a full-resolution PNG, or **XML** to save its decoded drawable when available. Both keep the current selection. **Ctrl+S** saves the selected layer. **Icon > Export All Icons > Layers** exports selected layers and densities to a folder or ZIP. Check **Include layer XML** to add the available XML files. See the [3.0.7 release notes](docs/release-notes/v3.0.7.md).
 
 ## Version 3.0.6

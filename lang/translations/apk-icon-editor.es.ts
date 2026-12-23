@@ -574,11 +574,6 @@
     </message>
     <message>
       <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Destino: primer plano bitmap existente</translation>
-    </message>
-    <message>
-      <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Destino: primer plano bitmap personalizado</translation>
     </message>

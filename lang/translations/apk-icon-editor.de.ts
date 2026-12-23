@@ -574,11 +574,6 @@
     </message>
     <message>
       <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Ziel: vorhandener Bitmap-Vordergrund</translation>
-    </message>
-    <message>
-      <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Ziel: benutzerdefinierter Bitmap-Vordergrund</translation>
     </message>

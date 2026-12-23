@@ -11,6 +11,7 @@
 * Restore the original monochrome layer from Layers without undoing changes to the colour icon or legacy bitmaps.
 * Save adaptive foregrounds separately for each density to protect artwork shared with other launchers, including disabled ones.
 * Stop packing on conflicting layer edits or externally changed adaptive XML. Restore the previous icon files after a failed or cancelled pack and keep edits available for retry.
+* Update all 12 translations and the FAQ for layer previews, export, monochrome editing and restoring original icons.
 * Fix a crash when exiting the editor with an APK still open.
 
 

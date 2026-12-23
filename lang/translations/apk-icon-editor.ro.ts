@@ -574,11 +574,6 @@
     </message>
     <message>
       <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Țintă: prim-plan bitmap existent</translation>
-    </message>
-    <message>
-      <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Țintă: prim-plan bitmap personalizat</translation>
     </message>

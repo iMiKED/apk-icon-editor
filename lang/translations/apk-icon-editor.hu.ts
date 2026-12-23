@@ -574,11 +574,6 @@
     </message>
     <message>
       <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Cél: meglévő bitmap előtér</translation>
-    </message>
-    <message>
-      <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Cél: egyéni bitmap előtér</translation>
     </message>

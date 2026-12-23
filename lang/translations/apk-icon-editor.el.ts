@@ -574,11 +574,6 @@
     </message>
     <message>
       <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Στόχος: υπάρχον προσκήνιο bitmap</translation>
-    </message>
-    <message>
-      <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Στόχος: προσαρμοσμένο προσκήνιο bitmap</translation>
     </message>

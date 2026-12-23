@@ -606,11 +606,6 @@
     </message>
     <message>
       <location line="+2"/>
-      <source>Target: existing bitmap foreground</source>
-      <translation>Цель: существующий bitmap переднего слоя</translation>
-    </message>
-    <message>
-      <location line="+2"/>
       <source>Target: custom bitmap foreground</source>
       <translation>Цель: пользовательский bitmap переднего слоя</translation>
     </message>
