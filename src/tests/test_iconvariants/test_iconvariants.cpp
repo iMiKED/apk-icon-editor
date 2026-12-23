@@ -154,8 +154,13 @@ private slots:
         const auto mono = icon->layerSource(IconLayer::Monochrome);
         QCOMPARE(mono.kind, LayerSource::InlineXml);
         QDomDocument doc;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
         QVERIFY(doc.setContent(mono.xmlData(), QDomDocument::ParseOption::UseNamespaceProcessing));
+#else
+        QVERIFY(doc.setContent(mono.xmlData(), true));
+#endif
         QCOMPARE(doc.documentElement().tagName(), QString("vector"));
+        QCOMPARE(doc.documentElement().attributeNS("http://schemas.android.com/apk/res/android", "width"), QString("108dp"));
         // This strip is outside the visible launcher viewport, but part of the full mask.
         QVERIFY(!icon->hasThemedPixmap());
         QCOMPARE(mono.pngImage().pixelColor(4, 8), QColor(Qt::black));
