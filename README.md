@@ -9,6 +9,8 @@ Edit Android app icons on Windows, Linux and macOS. Open an APK, inspect its lau
 
 [**Download the latest release**](https://github.com/iMiKED/apk-icon-editor/releases/latest) · [User guide](docs/icon-guide.md) · [FAQ](deploy/general/faq.txt) · [Release notes](docs/release-notes) · [Version history](deploy/general/versions.txt)
 
+![APK Icon Editor Reborn showing the Google Calendar icon for day 23 at seven screen densities](docs/img/APK%20Icon%20Editor%20Reborn%203.0.7.png)
+
 ## Features
 
 - Browse adaptive, legacy, round and vector icons, including disabled launcher alternatives.
