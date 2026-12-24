@@ -45,12 +45,12 @@ jobs:
             os: ubuntu-24.04
             target: linux
           - name: macOS x86_64 app zip and dmg
-            os: macos-15-intel
+            os: macos-26-intel
             target: macos
             macos_arch: x86_64
           - name: macOS arm64 app zip and dmg
             # Cross-compile with Qt's universal SDK when hosted arm64 runners are saturated.
-            os: macos-15-intel
+            os: macos-26-intel
             target: macos
             macos_arch: arm64
 
@@ -155,9 +155,19 @@ jobs:
       - name: Build macOS
         if: matrix.target == 'macos'
         env:
+          # Qt 6.8.3 uses ARM intrinsics rejected by newer Xcode toolchains.
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+          MAKEFLAGS: -j3
           MACOS_ARCH: ${{ matrix.macos_arch }}
           MACOS_ARTIFACT_SUFFIX: _macos-${{ matrix.macos_arch }}
         run: |
+          xcodebuild -version
+          # The macOS 26 SDK no longer ships AGL, still listed by Qt's qmake files.
+          qt="$HOME/Qt/$QT_VERSION/macos"
+          if [[ ! -f "$(xcrun --show-sdk-path)/System/Library/Frameworks/AGL.framework/AGL.tbd" ]]; then
+            find "$qt/mkspecs" "$qt/lib" -type f \( -name '*.conf' -o -name '*.pri' -o -name '*.prl' \) \
+              -exec sed -i '' -e 's/-framework AGL//g' {} +
+          fi
           chmod +x setup/macosx/BUILD.command
           setup/macosx/BUILD.command
           lipo "bin/macosx/apk-icon-editor-reborn.app/Contents/PlugIns/imageformats/libqwebp.dylib" -verify_arch "$MACOS_ARCH"
