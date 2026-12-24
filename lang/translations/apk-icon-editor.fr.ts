@@ -2210,4 +2210,83 @@ Télécharger ?</translation>
       <translation>Modifié</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Paramètre</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Modification</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Taille</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Vérifier les modifications</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Modifications</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Côte à côte</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Comparaison avec séparateur</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Avant</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Après</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Absent</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Ajouté</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Nouveau masque</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Aucune modification</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Icône complète</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Fichier</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Icône thématique</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Modifié</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Calques : %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Inchangé</translation>
+    </message>
+  </context>
 </TS>

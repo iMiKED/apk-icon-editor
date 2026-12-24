@@ -342,6 +342,7 @@ private:
 
     QAction *actApkOpen;
     QAction *actApkSave;
+    QAction *actReview;
     QAction *actApkExplore;
     QAction *actApkClose;
     QAction *actExit;

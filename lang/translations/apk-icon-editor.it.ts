@@ -2210,4 +2210,83 @@ Scaricarla?</translation>
       <translation>Modificato</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Parametro</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Modifica</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Dimensione</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Rivedi modifiche</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Modifiche</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Affianca</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Confronto con divisore</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Prima</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Dopo</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Assente</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Aggiunto</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Nuova maschera</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Nessuna modifica</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Icona intera</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>File</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Icona a tema</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Modificato</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Livelli: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Invariato</translation>
+    </message>
+  </context>
 </TS>

@@ -10,6 +10,7 @@ SOURCES += $$PWD/busyindicator.cpp \
 
 HEADERS += $$PWD/busyindicator.h \
            $$PWD/drawarea.h \
+           $$PWD/densitycombo.h \
            $$PWD/layerbutton.h \
            $$PWD/layercanvas.h \
            $$PWD/previewmask.h \

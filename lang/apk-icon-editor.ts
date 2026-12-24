@@ -2198,4 +2198,83 @@ Download?</source>
       <translation type="unfinished"></translation>
     </message>
 </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation type="unfinished"></translation>
+    </message>
+  </context>
 </TS>

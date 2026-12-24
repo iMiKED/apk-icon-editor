@@ -2210,4 +2210,83 @@ Download?</source>
       <translation>Değiştirildi</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Parametre</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Değişiklik</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Boyut</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Değişiklikleri gözden geçir</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Değişiklikler</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Yan yana</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Ayırıcıyla karşılaştır</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Önce</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Sonra</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Mevcut değil</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Eklendi</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Yeni maske</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Değişiklik yok</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Tüm simge</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Dosya</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Temalı simge</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Değiştirilen</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Katmanlar: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Değişmedi</translation>
+    </message>
+  </context>
 </TS>

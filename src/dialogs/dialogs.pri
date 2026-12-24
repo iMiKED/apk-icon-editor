@@ -2,6 +2,7 @@ INCLUDEPATH += $$PWD
 
 SOURCES += $$PWD/mainwindow.cpp \
            $$PWD/layereditor.cpp \
+           $$PWD/reviewdialog.cpp \
            $$PWD/iconexportdialog.cpp \
            $$PWD/resourcedialog.cpp \
            $$PWD/adaptivereplacementdialog.cpp \
@@ -14,6 +15,7 @@ SOURCES += $$PWD/mainwindow.cpp \
 
 HEADERS += $$PWD/mainwindow.h \
            $$PWD/layereditor.h \
+           $$PWD/reviewdialog.h \
            $$PWD/iconexportdialog.h \
            $$PWD/resourcedialog.h \
            $$PWD/adaptivereplacementdialog.h \

@@ -2210,4 +2210,83 @@ Wilt u deze downloaden?</translation>
       <translation>Gewijzigd</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Parameter</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Wijziging</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Grootte</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Wijzigingen bekijken</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Wijzigingen</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Naast elkaar</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Vergelijken met schuiflijn</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Voor</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Na</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Niet aanwezig</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Toegevoegd</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Nieuw masker</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Geen wijzigingen</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Volledig pictogram</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Bestand</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Themapictogram</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Gewijzigd</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Lagen: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Ongewijzigd</translation>
+    </message>
+  </context>
 </TS>

@@ -9,6 +9,7 @@ ManifestModel::ManifestModel(QObject *parent) : QAbstractListModel(parent)
 void ManifestModel::initialize(Manifest *manifest)
 {
     this->manifest = manifest;
+    for (int row = 0; row < RowCount; ++row) original[row] = index(row, 0).data();
     emit dataChanged(index(0, 0), index(RowCount - 1, 0));
 }
 

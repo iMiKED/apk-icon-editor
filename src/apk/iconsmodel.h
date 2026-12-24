@@ -17,6 +17,26 @@ public:
 
     void add(const QString &filename, Icon::Type type = Icon::Unknown, Icon::Scope scope = Icon::ScopeApplication, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
     void addIcons(const QList<Icon *> &items); ///< Takes ownership of all items in the batch.
+    struct Appearance {
+        QPixmap preview;
+        QImage mask;
+        QMap<IconLayer, LayerSource> layers;
+        QMap<IconLayer, LayerEdit> adjustments;
+        bool monochrome = false;
+        bool redirected = false;
+        bool foregroundOnly = false;
+    };
+    struct Change {
+        const Icon *icon = nullptr; // Null for a removed bitmap.
+        QString path;
+        QString density;
+        QString title;
+        bool legacy = false;
+        Appearance before, after;
+        IconLayer layer = IconLayer::Composite;
+    };
+    QList<Change> changes() const;
+    void acceptChanges();
     const ResourceDiagnostics &resourceIssues() const { return issues; }
     void addResourceIssues(const ResourceDiagnostics &value) { issues.append(value); }
     bool remove(Icon *icon);
@@ -45,6 +65,11 @@ public:
     int rowCount(const QModelIndex &parent = QModelIndex()) const Q_DECL_OVERRIDE;
 
 private:
+    static Appearance appearance(const Icon *icon);
+    Appearance baseline(const Icon *icon) const;
+    QMap<const Icon *, Appearance> packed;
+    QSet<const Icon *> added;
+    QMap<QString, Change> removed;
     ResourceDiagnostics issues;
     QMap<Icon *, Icon::EditState> legacyBeforeReplacement;
     bool replaceLegacy(Icon *icon, const QPixmap &image);

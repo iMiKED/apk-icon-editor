@@ -2210,4 +2210,83 @@ Download?</source>
       <translation>Изменён</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Параметр</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Изменение</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Размер</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Просмотр изменений</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Изменения</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Рядом</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>С разделителем</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Было</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Стало</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Отсутствует</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Добавлено</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Новая маска</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Нет изменений</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Вся иконка</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Файл</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Тематическая иконка</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Изменено</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Слоёв: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Без изменений</translation>
+    </message>
+  </context>
 </TS>

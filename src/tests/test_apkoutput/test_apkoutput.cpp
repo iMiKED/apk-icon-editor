@@ -603,6 +603,9 @@ private slots:
         QCOMPARE(readFile(yaml), beforeYaml);
         QCOMPARE(readFile(path), beforeTitle);
         QCOMPARE(version.data().toString(), "3.0.9-test");
+        QCOMPARE(properties.savedValue(ManifestModel::VersionCode).toInt(), newCode - 1);
+        QVERIFY(file.titlesModel.title(0).wasModified());
+        QVERIFY(!model.changes().isEmpty());
         QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Reborn Test");
         for (auto *icon : family) {
             const auto &item = icon->getAdaptiveDescriptor();
@@ -616,6 +619,9 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
         if (!errors.isEmpty()) QFAIL(errors.first().last().toByteArray().constData());
         QCOMPARE(saved.size(), 1);
+        QVERIFY(model.changes().isEmpty());
+        QCOMPARE(properties.savedValue(ManifestModel::VersionCode).toInt(), newCode);
+        QVERIFY(!file.titlesModel.title(0).wasModified());
         const auto packed = readFile(target);
         const auto changed = readFile(layer.xmlPath);
         const auto mask = readFile(layer.customMonochromePath);
@@ -651,6 +657,10 @@ private slots:
         QCOMPARE(readFile(yaml), savedYaml);
         QCOMPARE(readFile(path), savedTitle);
         QCOMPARE(version.data().toString(), "3.0.9-next");
+        QCOMPARE(properties.savedValue(ManifestModel::VersionName).toString(), "3.0.9-test");
+        QCOMPARE(file.titlesModel.title(0).original(), "Reborn Test");
+        QCOMPARE(model.changes().size(), family.size());
+        for (const auto &change : model.changes()) QCOMPARE(change.layer, IconLayer::Monochrome);
         QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Second Test");
         QCOMPARE(readFile(layer.xmlPath), changed);
         QCOMPARE(readFile(layer.customMonochromePath), mask);
@@ -658,6 +668,7 @@ private slots:
         packer.pack(&file, dir.path(), target);
         QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
         QCOMPARE(saved.size(), 1);
+        QVERIFY(model.changes().isEmpty());
         QVERIFY(!QFile::exists(layer.customMonochromePath));
         QVERIFY(decode(target, dir.filePath("retried")));
         Apk::File retried(dir.filePath("retried"));

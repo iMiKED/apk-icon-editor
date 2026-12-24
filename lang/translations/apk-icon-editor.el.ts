@@ -2210,4 +2210,83 @@ Download?</source>
       <translation>Τροποποιήθηκε</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Παράμετρος</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Αλλαγή</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Μέγεθος</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Έλεγχος αλλαγών</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Αλλαγές</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Δίπλα δίπλα</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Σύγκριση με διαχωριστικό</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Πριν</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Μετά</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Δεν υπάρχει</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Προστέθηκε</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Νέα μάσκα</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Καμία αλλαγή</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Πλήρες εικονίδιο</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Αρχείο</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Θεματικό εικονίδιο</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Αλλαγές</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Επίπεδα: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Χωρίς αλλαγές</translation>
+    </message>
+  </context>
 </TS>

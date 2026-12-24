@@ -5,6 +5,97 @@
 #include <QPainter>
 #include <algorithm>
 
+namespace {
+
+const IconLayer layers[] = { IconLayer::Foreground, IconLayer::Background, IconLayer::Monochrome };
+
+bool sameImage(const QPixmap &a, const QPixmap &b)
+{
+    return a.cacheKey() == b.cacheKey() || a.toImage() == b.toImage();
+}
+
+}
+
+IconsModel::Appearance IconsModel::appearance(const Icon *icon)
+{
+    IconsModel::Appearance result;
+    result.preview = icon->getPixmap();
+    result.redirected = icon->isXmlDrawableIcon() && icon->isModified();
+    if (icon->isAdaptiveIcon()) {
+        result.mask = icon->themedMask();
+        result.monochrome = icon->hasMonochromeLayer();
+        result.foregroundOnly = icon->modified && !icon->edits.hasColor() && !icon->hasReplacementBackground();
+        auto edits = icon->layerEdits();
+        if (icon->hasReplacementBackground() && icon->getReplacementBackground().image.isNull()) {
+            edits.background.kind = LayerEdit::Solid;
+            edits.background.color = icon->getReplacementBackground().color;
+        }
+        for (auto layer : layers) {
+            result.layers.insert(layer, icon->layerSource(layer));
+            auto &edit = edits.at(layer);
+            if (!edit.changed()) continue;
+            // The final layer is already retained. Do not pin full-size imports after packing.
+            edit.image = {};
+            result.adjustments.insert(layer, edit);
+        }
+    }
+    return result;
+}
+
+IconsModel::Appearance IconsModel::baseline(const Icon *icon) const
+{
+    if (added.contains(icon)) return {};
+    const auto saved = packed.constFind(icon);
+    if (saved != packed.cend()) return saved.value();
+    const auto &d = icon->getAdaptiveDescriptor();
+    return {icon->originalPreview(), d.monochromeMask, d.layers, {}, d.monochromeDeclared};
+}
+
+void IconsModel::acceptChanges()
+{
+    // Keep Revert relative to the opened APK, but compare against the last
+    // successful pack. Unedited variants already own their original artwork.
+    packed.clear();
+    for (const Icon *icon : std::as_const(icons))
+        if (icon->isModified()) packed.insert(icon, appearance(icon));
+    added.clear();
+    removed.clear();
+}
+
+QList<IconsModel::Change> IconsModel::changes() const
+{
+    QList<Change> result;
+    for (const Icon *icon : icons) {
+        if (icon->isReadOnly() || (!icon->isModified() && !added.contains(icon) && !packed.contains(icon))) continue;
+        Change change;
+        change.icon = icon;
+        change.path = icon->getFilename();
+        change.density = icon->getTitle();
+        change.title = icon->getEntryRoleTitle();
+        change.legacy = icon->isLegacyIcon();
+        change.before = baseline(icon);
+        change.after = appearance(icon);
+        bool changedLayer = false;
+        if (icon->isAdaptiveIcon()) {
+            for (auto layer : layers) {
+                const auto old = change.before.layers.value(layer);
+                const auto current = change.after.layers.value(layer);
+                // A reference replaced by a PNG matters even if its pixels match.
+                if (old.kind == current.kind && old.image == current.image
+                        && (layer != IconLayer::Foreground || change.before.foregroundOnly == change.after.foregroundOnly)
+                        && (layer != IconLayer::Monochrome || change.before.monochrome == change.after.monochrome)) continue;
+                change.layer = layer;
+                result.append(change);
+                changedLayer = true;
+            }
+        }
+        if (!changedLayer && (change.before.redirected != change.after.redirected
+                || !sameImage(change.before.preview, change.after.preview))) result.append(change);
+    }
+    for (const auto &change : removed) result.append(change);
+    return result;
+}
+
 IconsModel::~IconsModel()
 {
     qDeleteAll(icons);
@@ -12,7 +103,10 @@ IconsModel::~IconsModel()
 
 void IconsModel::add(const QString &filename, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
 {
-    addIcons({ new Icon(filename, type, scope, entryRole) });
+    auto *icon = new Icon(filename, type, scope, entryRole);
+    if (removed.contains(filename)) packed.insert(icon, removed.take(filename).before);
+    else added.insert(icon);
+    addIcons({ icon });
 }
 
 void IconsModel::addIcons(const QList<Icon *> &items)
@@ -62,6 +156,16 @@ bool IconsModel::remove(Icon *icon)
             int index = icons.indexOf(icon);
             if (index >= 0) {
                 beginRemoveRows(QModelIndex(), index, index);
+                    if (!added.remove(icon)) {
+                        Change change;
+                        change.path = icon->getFilename();
+                        change.density = icon->getTitle();
+                        change.title = icon->getEntryRoleTitle();
+                        change.legacy = icon->isLegacyIcon();
+                        change.before = baseline(icon);
+                        removed.insert(change.path, change);
+                    }
+                    packed.remove(icon);
                     legacyBeforeReplacement.remove(icon);
                     savedFiles.remove(icon->getFilename());
                     it.remove();

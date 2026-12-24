@@ -12,6 +12,8 @@
 #include <QFileDialog>
 #include <QLabel>
 #include <QPainter>
+#include <QPlainTextEdit>
+#include <QSlider>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScopeGuard>
@@ -34,6 +36,7 @@
 #include "drawarea.h"
 #include "layerbutton.h"
 #include "layereditor.h"
+#include "reviewdialog.h"
 #include "previewmask.h"
 
 class TestDecorationDelegate : public DecorationDelegate
@@ -132,6 +135,180 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void reviewChanges()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto manifest = dir.filePath("AndroidManifest.xml");
+        write(manifest, read(manifest).replace("<application ", "<application android:label=\"@string/app_name\" "));
+        const auto xml = dir.filePath("res/values/strings.xml");
+        write(xml, "<resources><string name='app_name'>Original</string></resources>");
+        write(dir.filePath("res/values-ru/strings.xml"), read(xml));
+        const auto original = read(xml);
+        Apk::File file(dir.path());
+        DrawArea area;
+        auto &model = file.iconsModel;
+        QVERIFY(model.changes().isEmpty());
+        {
+            ReviewDialog empty(file, &area);
+            QVERIFY(!empty.findChild<QPushButton *>("reviewPack")->isEnabled());
+            QCOMPARE(empty.findChild<QTreeWidget *>()->topLevelItemCount(), 0);
+        }
+        auto *source = adaptiveIcons(model).last();
+        const auto old = source->originalPreview().toImage();
+        LayerEdits edit;
+        edit.foreground.scale = 82;
+        edit.background.kind = LayerEdit::Solid;
+        edit.background.color = QColor("#195c98");
+        edit.monochrome.kind = LayerEdit::Image;
+        edit.monochrome.image = artwork().toImage();
+        QVERIFY(model.applyLayers(source, edit, true));
+        QCOMPARE(model.changes().size(), 3 * 7 + 2);
+        const auto version = file.manifestModel.index(ManifestModel::VersionName, 0);
+        QVERIFY(file.manifestModel.setData(version, "1.5"));
+        file.titlesModel.applyToAll("<b>New & improved</b>");
+        ReviewDialog review(file, &area);
+        auto *tree = review.findChild<QTreeWidget *>("reviewTree");
+        auto *density = review.findChild<QComboBox *>("reviewDensity");
+        auto *layer = review.findChild<QPushButton *>("reviewLayer");
+        auto *divider = review.findChild<QSlider *>("reviewComparison");
+        auto *pack = review.findChild<QPushButton *>("reviewPack");
+        QVERIFY(tree && density && layer && divider && pack);
+        review.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&review));
+        QCOMPARE(tree->topLevelItemCount(), 3);
+        QCOMPARE(tree->topLevelItem(0)->childCount(), 4);
+        QCOMPARE(tree->topLevelItem(1)->childCount(), 1);
+        QCOMPARE(tree->topLevelItem(2)->childCount(), 2);
+        QCOMPARE(density->count(), 7);
+        QVERIFY(density->currentText().contains("192 px"));
+        QVERIFY(divider->height() > 180);
+        const auto pos = tree->visualItemRect(tree->currentItem()).center();
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, pos);
+        QVERIFY(layer->isChecked());
+        QVERIFY(density->currentText().contains("432 px"));
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, pos);
+        QVERIFY(!layer->isChecked());
+        density->setCurrentIndex(2);
+        tree->setCurrentItem(tree->topLevelItem(0)->child(1));
+        QCOMPARE(density->currentIndex(), 2);
+        review.findChild<QToolButton *>("reviewSplit")->click();
+        QTest::mousePress(divider, Qt::LeftButton, Qt::NoModifier, divider->rect().center() - QPoint(40, 0));
+        QVERIFY(divider->value() < 50);
+        QTest::mouseMove(divider, divider->rect().center() + QPoint(40, 0));
+        QTest::mouseRelease(divider, Qt::LeftButton);
+        QVERIFY(divider->value() > 50);
+        const auto click = [&](QTreeWidgetItem *item) {
+            tree->scrollToItem(item);
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, tree->visualItemRect(item).center());
+        };
+        click(tree->topLevelItem(1)->child(0));
+        auto *after = review.findChild<QPlainTextEdit *>("reviewAfter");
+        QVERIFY(after->isVisible() && !density->isVisible());
+        QCOMPARE(after->toPlainText(), "1.5");
+        click(tree->topLevelItem(2)->child(0));
+        QCOMPARE(review.findChild<QPlainTextEdit *>("reviewBefore")->toPlainText(), "Original");
+        QCOMPARE(after->toPlainText(), "<b>New & improved</b>");
+        click(tree->topLevelItem(0));
+        QVERIFY(!tree->topLevelItem(0)->isExpanded());
+        click(tree->topLevelItem(0));
+        QVERIFY(tree->topLevelItem(0)->isExpanded());
+        click(tree->topLevelItem(0)->child(3));
+        QCOMPARE(density->count(), 2);
+        QVERIFY(!layer->isVisible());
+        pack->click();
+        QCOMPARE(review.result(), int(QDialog::Accepted));
+        QCOMPARE(read(xml), original);
+        QCOMPARE(model.changes().size(), 23);
+        const auto packed = source->getPixmap().toImage();
+        model.acceptChanges();
+        QVERIFY(model.changes().isEmpty());
+        edit.foreground.scale = 91;
+        QVERIFY(model.applyLayers(source, edit, false));
+        QCOMPARE(model.changes().size(), 7);
+        for (const auto &change : model.changes()) {
+            QCOMPARE(change.layer, IconLayer::Foreground);
+            QCOMPARE(change.before.adjustments.value(change.layer).scale, 82.);
+            QCOMPARE(change.after.adjustments.value(change.layer).scale, 91.);
+        }
+        QVERIFY(model.revert(source));
+        const auto changes = model.changes();
+        QVERIFY(!changes.isEmpty());
+        bool found = false;
+        for (const auto &change : changes) {
+            if (change.icon != source || change.layer != IconLayer::Foreground) continue;
+            QCOMPARE(change.before.preview.toImage(), packed);
+            QCOMPARE(change.after.preview.toImage(), old);
+            found = true;
+        }
+        QVERIFY(found);
+    }
+
+    void reviewAddedAndRemovedIcons()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path(), false);
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        const auto path = dir.filePath("res/mipmap-hdpi/new.png");
+        QDir().mkpath(QFileInfo(path).path());
+        QVERIFY(solid(Qt::red, 72).save(path));
+        model.add(path, Icon::Hdpi);
+        QCOMPARE(model.changes().size(), 1);
+        QVERIFY(model.changes().first().before.preview.isNull());
+        auto *added = static_cast<Icon *>(model.index(1, 0).internalPointer());
+        QCOMPARE(added->getFilename(), path);
+        QVERIFY(model.remove(added));
+        QVERIFY(model.changes().isEmpty());
+        auto *existing = model.first();
+        const QString removed = existing->getFilename();
+        QVERIFY(model.remove(existing));
+        const auto changes = model.changes();
+        QCOMPARE(changes.size(), 1);
+        QVERIFY(!changes.first().icon && !changes.first().before.preview.isNull());
+        QCOMPARE(changes.first().path, removed);
+        model.add(removed);
+        QVERIFY(model.changes().isEmpty());
+    }
+
+    void reviewOneDensity()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        DrawArea preview;
+        auto &model = file.iconsModel;
+        auto *source = adaptiveIcons(model).last();
+        auto foreground = artwork();
+        QPainter cutout(&foreground);
+        cutout.setCompositionMode(QPainter::CompositionMode_Clear);
+        cutout.fillRect(112, 112, 64, 64, Qt::transparent);
+        cutout.end();
+        QVERIFY(source->replace(foreground));
+        const auto changes = model.changes();
+        QCOMPARE(changes.size(), 1);
+        QVERIFY(changes.first().after.foregroundOnly);
+        ReviewDialog review(file, &preview);
+        auto *density = review.findChild<QComboBox *>("reviewDensity");
+        QCOMPARE(density->count(), 1);
+        QVERIFY(density->currentText().contains("XXXHDPI"));
+        QVERIFY(density->currentText().contains("192 px"));
+        review.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&review));
+        auto *comparison = review.findChild<QSlider *>("reviewComparison");
+        const auto image = comparison->grab().toImage();
+        // The original white background must show through the hole at the centre.
+        const auto scale = image.devicePixelRatio();
+        const int right = (comparison->width() * 3 / 4 - 6) * scale;
+        const int centre = (comparison->height() + comparison->fontMetrics().height() + 8) * scale / 2;
+        QCOMPARE(image.pixelColor(right, centre), QColor(Qt::white));
+        review.findChild<QPushButton *>("reviewLayer")->click();
+        QVERIFY(density->currentText().contains("288 px"));
+        review.reject();
+        QVERIFY(model.revert(source));
+        QVERIFY(model.changes().isEmpty());
+    }
+
     void snapToCentersAndGrid()
     {
         LayerSnap snap;

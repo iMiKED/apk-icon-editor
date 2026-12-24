@@ -2210,4 +2210,83 @@ Frissíted?</translation>
       <translation>Módosítva</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Paraméter</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Módosítás</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Méret</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Módosítások áttekintése</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Módosítások</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Egymás mellett</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Összehasonlítás elválasztóval</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Előtte</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Utána</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Nincs</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Hozzáadva</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Új maszk</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Nincs változás</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Teljes ikon</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Fájl</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Tematikus ikon</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Módosítva</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Rétegek: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Változatlan</translation>
+    </message>
+  </context>
 </TS>

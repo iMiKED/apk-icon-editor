@@ -2210,4 +2210,83 @@ Download?</source>
       <translation>已修改</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>参数</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>更改</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>尺寸</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>查看更改</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>更改</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>并排比较</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>滑动分隔线比较</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>更改前</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>更改后</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>不存在</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>已添加</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>新蒙版</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>没有更改</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>完整图标</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>文件</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>主题图标</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>已更改</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>图层数：%1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>未更改</translation>
+    </message>
+  </context>
 </TS>

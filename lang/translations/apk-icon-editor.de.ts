@@ -2210,4 +2210,83 @@ Herunterladen?</translation>
       <translation>Geändert</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Parameter</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Änderung</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Größe</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Änderungen überprüfen</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Änderungen</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Nebeneinander</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Vergleich mit Trennlinie</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Vorher</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Nachher</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Nicht vorhanden</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Hinzugefügt</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Neue Maske</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Keine Änderungen</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Gesamtes Symbol</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Designsymbol</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Geändert</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Ebenen: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Unverändert</translation>
+    </message>
+  </context>
 </TS>

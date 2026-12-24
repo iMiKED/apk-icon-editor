@@ -7,6 +7,7 @@
 #include "iconexportdialog.h"
 #include "layerbutton.h"
 #include "layereditor.h"
+#include "reviewdialog.h"
 #include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
@@ -1221,6 +1222,8 @@ void MainWindow::init_gui()
 
     actApkOpen = new QAction(this);
     actApkSave = new QAction(this);
+    actReview = new QAction(this);
+    actReview->setObjectName("reviewChanges");
     menuRecent = new QMenu(this);
     actApkExplore = new QAction(this);
     actApkClose = new QAction(this);
@@ -1303,6 +1306,7 @@ void MainWindow::init_gui()
     menuFile->addSeparator();
     menuFile->addAction(actApkExplore);
     menuFile->addSeparator();
+    menuFile->addAction(actReview);
     menuFile->addAction(actApkSave);
     menuFile->addSeparator();
     menuFile->addAction(actApkClose);
@@ -1351,6 +1355,7 @@ void MainWindow::init_gui()
     actApkOpen->setShortcut(QKeySequence::Open);
     actApkExplore->setShortcut(QKeySequence("Ctrl+D"));
     actApkSave->setShortcut(QKeySequence("Ctrl+E"));
+    actReview->setShortcut(QKeySequence("Ctrl+Shift+E"));
     actIconOpen->setShortcut(QKeySequence("Ctrl+R"));
     actIconSave->setShortcut(QKeySequence::Save);
     actExportPreview->setShortcut(QKeySequence::SaveAs);
@@ -1693,7 +1698,14 @@ void MainWindow::init_gui()
     layoutSide->addWidget(checkOneDrive);
     layoutSide->addWidget(checkUpload);
     layoutSide->addWidget(btnStudio);
-    layoutSide->addWidget(btnPack);
+    auto *review = new QToolButton;
+    review->setDefaultAction(actReview);
+    review->setFixedSize(44, btnPack->height());
+    review->setIconSize(QSize(18, 18));
+    auto *packRow = new QHBoxLayout;
+    packRow->addWidget(review);
+    packRow->addWidget(btnPack, 1);
+    layoutSide->addLayout(packRow);
 
     splitter->addWidget(drawArea);
     splitter->addWidget(sidebar);
@@ -1772,6 +1784,14 @@ void MainWindow::init_slots()
     connect(checkUpload, SIGNAL(toggled(bool)), this, SLOT(enableUpload(bool)));
     connect(actApkOpen, SIGNAL(triggered()), this, SLOT(apk_open()));
     connect(actApkSave, SIGNAL(triggered()), this, SLOT(apk_save()));
+    connect(actReview, &QAction::triggered, this, [this]() {
+        if (!apk || layerEditor || resourcePreview || loadingPreview || loadingDisabled) return;
+        // A keyboard shortcut can arrive before the table delegate commits the active cell.
+        if (auto *editor = QApplication::focusWidget(); editor &&
+                (tableTitles->isAncestorOf(editor) || tableManifest->isAncestorOf(editor))) editor->clearFocus();
+        ReviewDialog review(*apk, drawArea, this);
+        if (review.exec() == QDialog::Accepted) apk_save();
+    });
     connect(actApkExplore, SIGNAL(triggered()), this, SLOT(apk_explore()));
     connect(actApkClose, SIGNAL(triggered()), this, SLOT(apk_close()));
     connect(actExit, SIGNAL(triggered()), this, SLOT(close()));
@@ -1877,14 +1897,19 @@ void MainWindow::init_slots()
     connect(actAbout, SIGNAL(triggered()), about, SLOT(exec()));
     connect(actAboutQt, SIGNAL(triggered()), qApp, SLOT(aboutQt()));
     connect(btnPack, SIGNAL(clicked()), this, SLOT(apk_save()));
-    connect(actAddIconLdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Ldpi); });
-    connect(actAddIconMdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Mdpi); });
-    connect(actAddIconHdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Hdpi); });
-    connect(actAddIconTvdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Tvdpi); });
-    connect(actAddIconXhdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Xhdpi); });
-    connect(actAddIconXxhdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Xxhdpi); });
-    connect(actAddIconXxxhdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Xxxhdpi); });
-    connect(actAddIconTv, &QAction::triggered, [=]() { apk->addIcon(Icon::TvBanner); });
+    const auto addIcon = [this](QAction *action, Icon::Type type) {
+        connect(action, &QAction::triggered, this, [this, type]() {
+            if (apk && apk->addIcon(type)) setWindowModified(true);
+        });
+    };
+    addIcon(actAddIconLdpi, Icon::Ldpi);
+    addIcon(actAddIconMdpi, Icon::Mdpi);
+    addIcon(actAddIconHdpi, Icon::Hdpi);
+    addIcon(actAddIconTvdpi, Icon::Tvdpi);
+    addIcon(actAddIconXhdpi, Icon::Xhdpi);
+    addIcon(actAddIconXxhdpi, Icon::Xxhdpi);
+    addIcon(actAddIconXxxhdpi, Icon::Xxxhdpi);
+    addIcon(actAddIconTv, Icon::TvBanner);
     void (QComboBox::*devicesIndexChanged)(int row) = &QComboBox::currentIndexChanged;
     connect(devices, devicesIndexChanged, [=](int row) {
         Device *device = static_cast<Device *>(devices->model()->index(row, 0).internalPointer());
@@ -2101,6 +2126,8 @@ void MainWindow::setLanguage(QString lang)
     menuHelp->setTitle(tr("&Help"));
     actApkOpen->setText(tr("&Open APK"));
     actApkSave->setText(tr("&Export (Pack) APK"));
+    actReview->setText(ReviewDialog::tr("Review Changes") + "...");
+    actReview->setToolTip(ReviewDialog::tr("Review Changes") + " (" + actReview->shortcut().toString(QKeySequence::NativeText) + ")");
     menuRecent->setTitle(tr("&Recent APKs"));
     actApkExplore->setText(tr("Explore APK &Contents"));
     actApkClose->setText(tr("&Close APK"));
@@ -2266,6 +2293,7 @@ void MainWindow::applyTheme(QString theme)
     }
 #endif
     drawArea->syncPaletteBackground();
+    actReview->setIcon(QIcon(layerGlyph("columns-2", qApp->palette().buttonText().color(), 18, devicePixelRatioF())));
 }
 
 void MainWindow::recent_add(QString filename)
@@ -2455,6 +2483,7 @@ void MainWindow::setIconsLoading(bool loading)
     actViewDisabledLaunchers->setEnabled(!loading && !resourcePreview);
     const bool editable = apk && !loading && !resourcePreview;
     actApkSave->setEnabled(editable);
+    actReview->setEnabled(editable);
     btnPack->setEnabled(editable);
     menuIconAdd->setEnabled(editable);
     btnAddIcon->setEnabled(editable);
@@ -2680,7 +2709,7 @@ bool MainWindow::editLayers(IconLayer layer, const QString &path)
     const bool iconsEnabled = iconActions->isEnabled();
     iconActions->setEnabled(false);
     QList<QAction *> suspended;
-    for (auto *action : {actApkOpen, actApkSave, actApkClose, actPacking, actReset,
+    for (auto *action : {actApkOpen, actApkSave, actReview, actApkClose, actPacking, actReset,
                          menuLang->menuAction(), menuTheme->menuAction()}) {
         if (!action->isEnabled()) continue;
         suspended << action;

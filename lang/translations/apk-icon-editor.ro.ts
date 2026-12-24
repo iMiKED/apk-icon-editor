@@ -2210,4 +2210,83 @@ Descarcati?</translation>
       <translation>Modificat</translation>
     </message>
   </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Parameter</source>
+      <translation>Parametru</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Modificare</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Dimensiune</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Revizuiește modificările</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Modificări</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Alăturat</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Comparație cu separator</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Înainte</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>După</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Lipsește</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Adăugat</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Mască nouă</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Nicio modificare</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Pictograma întreagă</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Fișier</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Pictogramă tematică</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Modificat</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Straturi: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Neschimbat</translation>
+    </message>
+  </context>
 </TS>

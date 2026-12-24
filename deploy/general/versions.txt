@@ -2,6 +2,8 @@
 
 
 ## 3.0.9
+* Review pending icon, property and translation changes before packing from File > Review Changes (Ctrl+Shift+E) or the button next to Pack APK.
+* Compare icons side by side or with a draggable divider. Switch between the whole icon and a changed layer, choose a density and see which Legacy images will change.
 * Keep changes to the application name, version and SDK levels in memory until Pack APK.
 * Restore working files after a cancelled or failed pack, including launcher bindings, manifest changes, translated names, version information and old signature files. Keep edits in the window for another attempt.
 * Report conflicting changes to working files instead of silently overwriting them during recovery.

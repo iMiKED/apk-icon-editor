@@ -74,6 +74,14 @@ For compatible Samsung LiveIcon apps, **Current time** controls the hour and min
 
 Tooltips and logs identify supported live layers and possible launcher or theme overrides. For ColorOS, MIUI or incomplete templates, the editor keeps the artwork in the APK instead of guessing the launcher appearance.
 
+## Review changes
+
+Choose **File > Review Changes** (Ctrl+Shift+E on Windows and Linux, Cmd+Shift+E on macOS) or the button next to **Pack APK**. Only pending changes appear. The comparison starts with the APK you opened and resets after each successful pack. Cancelling or failing to pack keeps the changes in the list.
+
+Select an icon to compare both versions side by side or drag the divider across them. For adaptive icons, switch between **Whole icon** and **Layer** and select a changed density. A monochrome edit shows the themed icon. Changed Legacy alternatives appear separately. Select a property or translation to see both full values.
+
+Choose **Close** to continue editing or **Pack APK** to choose an output file. You can still pack directly from the main window.
+
 ## Pack the APK
 
 **Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save. Cancelling or encountering an error leaves the previous file intact and does not start a cloud upload. The editor restores the previous working files for icons and keeps your edits in the window. Resolve any conflicts with files changed outside the editor, then pack again without reopening the original APK.

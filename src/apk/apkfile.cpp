@@ -514,6 +514,7 @@ void Apk::File::acceptPack(const PackCheckpoint &checkpoint)
     manifest->accept(checkpoint.metadata);
     manifestModel.initialize(manifest.get());
     titlesModel.accept();
+    iconsModel.acceptChanges();
 }
 
 bool Apk::File::rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath)
@@ -616,7 +617,6 @@ void Apk::File::removeFiles()
 
 bool Apk::File::addIcon(Icon::Type type)
 {
-    // TODO Mark APK as modified
     if (!iconsModel.hasIcon(type)) {
         if (type != Icon::TvBanner) {
             if (manifest->getApplicationIcon().isEmpty()) {
