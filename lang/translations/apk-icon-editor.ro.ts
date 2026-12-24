@@ -756,6 +756,10 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Renunțați la modificările straturilor?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Nu s-au putut edita toate densitățile. Verifică dacă există măști goale sau uniforme ori resurse protejate la scriere.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Descarcati?</translation>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Editați stratul</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Editează stratul monocrom...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Descarcati?</translation>
       <translation>Adaugă un strat monocrom...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Rezultat</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Mărire</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Micșorare</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Zoom previzualizare</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Potriviți previzualizarea la fereastră</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Fără strat</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Imagine</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>XML încorporat</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Editor de straturi</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Densități: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Anulați ultima acțiune</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Refacere</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Aplicare</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Anulare</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Strat</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Cu temă</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Comparați cu originalul</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Zonă sigură</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Aliniere la ghidaje</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Aliniere la grilă</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Aliniați la liniile centrale orizontală și verticală. Țineți apăsată tasta Alt pentru a deplasa liber.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Aliniați la o grilă cu pasul de 6 dp. Țineți apăsată tasta Alt pentru a deplasa liber.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Densitate previzualizare</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Straturile pictogramei</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Restabiliți stratul</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Rezultat</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Înlocuiți imaginea...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Culoare de fundal</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Imagine...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Eliminați imaginea de fundal</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Introduceți o culoare în formatul #RRGGBB.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Din prim-plan</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Eliminați stratul monocrom</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Canalul alfa al prim-planului</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Dimensiune și poziție</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Resetați dimensiunea și poziția</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Scară</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Decalaj orizontal</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Decalaj vertical</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Decalaj</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Potrivire</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Umplere</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Centrare</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>Stratul monocrom trebuie să conțină zone vizibile și zone transparente.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Modificat</translation>
+    </message>
+  </context>
 </TS>

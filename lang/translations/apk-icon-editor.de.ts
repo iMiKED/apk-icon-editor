@@ -756,6 +756,10 @@ Prüfen Sie die JDK-Installation und die Umgebungsvariablen PATH.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Änderungen an den Ebenen verwerfen?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Nicht alle Pixeldichten konnten bearbeitet werden. Prüfen Sie, ob Masken leer oder einfarbig oder Ressourcen schreibgeschützt sind.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Herunterladen?</translation>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Ebene bearbeiten</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Monochrome Ebene bearbeiten...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Herunterladen?</translation>
       <translation>Monochrome Ebene hinzufügen...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Ergebnis</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Vergrößern</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Verkleinern</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Vorschauzoom</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Vorschau ans Fenster anpassen</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Keine Ebene</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Bild</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>Eingebettetes XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Ebeneneditor</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Dichten: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Rückgängig</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Wiederholen</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Anwenden</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Abbrechen</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Ebene</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Mit Design</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Mit Original vergleichen</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Sicherer Bereich</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>An Hilfslinien einrasten</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Am Raster einrasten</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>An der horizontalen und vertikalen Mittellinie einrasten. Zum freien Verschieben Alt gedrückt halten.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>An einem Raster mit 6 dp Abstand einrasten. Zum freien Verschieben Alt gedrückt halten.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Vorschaudichte</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Symbolebenen</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Ebene wiederherstellen</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Ergebnis</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Bild ersetzen...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Hintergrundfarbe</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Bild...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Hintergrundbild entfernen</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Farbe im Format #RRGGBB eingeben.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Aus Vordergrund</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Monochrome Ebene entfernen</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Alphakanal des Vordergrunds</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Größe und Position</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Größe und Position zurücksetzen</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Skalierung</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Horizontaler Versatz</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Vertikaler Versatz</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Versatz</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Einpassen</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Füllen</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Zentrieren</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>Die monochrome Ebene muss sichtbare und transparente Bereiche enthalten.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Geändert</translation>
+    </message>
+  </context>
 </TS>

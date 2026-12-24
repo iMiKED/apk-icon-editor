@@ -756,6 +756,10 @@ Verifique a sua instalação JDK e o PATH variável.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Descartar as alterações às camadas?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Não foi possível editar todas as densidades. Verifique se há máscaras vazias ou uniformes ou recursos só de leitura.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Baixar?</translation>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Editar camada</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Editar camada monocromática...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Baixar?</translation>
       <translation>Adicionar camada monocromática...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Resultado</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Ampliar</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Reduzir</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Zoom da pré-visualização</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Ajustar a pré-visualização à janela</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Sem camada</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Imagem</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>XML incorporado</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Editor de camadas</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Densidades: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Anular</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Refazer</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Aplicar</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Cancelar</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Camada</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Com tema</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Comparar com o original</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Zona segura</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Ajustar às guias</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Ajustar à grelha</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Ajustar às linhas centrais horizontal e vertical. Mantenha a tecla Alt premida para mover livremente.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Ajustar a uma grelha de 6 dp. Mantenha a tecla Alt premida para mover livremente.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Densidade da pré-visualização</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Camadas do ícone</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Restaurar camada</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Resultado</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Substituir imagem...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Cor de fundo</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Imagem...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Remover imagem de fundo</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Introduza uma cor no formato #RRGGBB.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>A partir do primeiro plano</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Remover camada monocromática</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Canal alfa do primeiro plano</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Tamanho e posição</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Repor tamanho e posição</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Escala</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Deslocamento horizontal</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Deslocamento vertical</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Deslocamento</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Ajustar</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Preencher</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Centrar</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>A camada monocromática tem de conter áreas visíveis e transparentes.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Modificada</translation>
+    </message>
+  </context>
 </TS>

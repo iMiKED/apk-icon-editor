@@ -756,6 +756,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Katman değişiklikleri silinsin mi?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Tüm yoğunluklar düzenlenemedi. Boş veya düz maskeler ve salt okunur kaynaklar olup olmadığını kontrol edin.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Download?</source>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Katmanı düzenle</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Tek renkli katmanı düzenle...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Download?</source>
       <translation>Tek renkli katman ekle...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Orijinal</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Sonuç</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Yakınlaştır</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Uzaklaştır</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Önizleme yakınlaştırması</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Önizlemeyi pencereye sığdır</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Katman yok</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Görsel</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>Gömülü XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Katman düzenleyici</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Yoğunluk sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Geri al</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Yinele</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Uygula</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>İptal</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Katman</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Temalı</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Orijinalle karşılaştır</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Güvenli alan</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Kılavuzlara tuttur</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Izgaraya tuttur</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Yatay ve dikey orta çizgilere tuttur. Serbestçe taşımak için Alt tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>6 dp aralıklı ızgaraya tuttur. Serbestçe taşımak için Alt tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Önizleme yoğunluğu</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Simge katmanları</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Katmanı geri yükle</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Orijinal</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Sonuç</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Görseli değiştir...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Arka plan rengi</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Görsel...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Arka plan görselini kaldır</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>#RRGGBB biçiminde bir renk girin.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Ön plandan oluştur</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Tek renkli katmanı kaldır</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Ön plan alfa kanalı</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Boyut ve konum</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Boyutu ve konumu sıfırla</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Ölçek</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Yatay kaydırma</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Dikey kaydırma</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Kaydırma</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Sığdır</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Doldur</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Ortala</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>Tek renkli katmanda hem görünür hem de saydam alanlar olmalıdır.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Değiştirildi</translation>
+    </message>
+  </context>
 </TS>

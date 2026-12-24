@@ -756,6 +756,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Abandonner les modifications des calques ?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Impossible de modifier toutes les densités. Vérifiez si des masques sont vides ou uniformes ou si des ressources sont en lecture seule.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Télécharger ?</translation>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Modifier le calque</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Modifier le calque monochrome...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Télécharger ?</translation>
       <translation>Ajouter un calque monochrome...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Résultat</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Zoom avant</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Zoom arrière</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Zoom de l’aperçu</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Adapter l’aperçu à la fenêtre</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Aucun calque</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Image</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>XML intégré</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Éditeur de calques</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Densités : %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Annuler</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Rétablir</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Appliquer</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Annuler</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Calque</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>À thème</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Comparer à l’original</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Zone sûre</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Aligner sur les repères</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Aligner sur la grille</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Aligner sur les axes centraux horizontal et vertical. Maintenez Alt enfoncée pour déplacer librement.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Aligner sur une grille de 6 dp. Maintenez Alt enfoncée pour déplacer librement.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Densité de l’aperçu</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Calques de l’icône</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Restaurer le calque</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Original</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Résultat</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Remplacer l’image...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Couleur d’arrière-plan</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Image...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Supprimer l’image d’arrière-plan</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Saisissez une couleur au format #RRGGBB.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>À partir du premier plan</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Supprimer le calque monochrome</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Canal alpha du premier plan</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Taille et position</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Réinitialiser la taille et la position</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Échelle</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Décalage horizontal</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Décalage vertical</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Décalage</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Ajuster</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Remplir</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Centrer</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>Le calque monochrome doit comporter des zones visibles et des zones transparentes.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Modifié</translation>
+    </message>
+  </context>
 </TS>
