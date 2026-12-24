@@ -131,13 +131,145 @@ private slots:
         QVERIFY(QFile::rename(path, path + ".bak"));
         QVERIFY(QDir().mkdir(path));
         QString failed;
-        QVERIFY(!titles.save(&failed));
+        Apk::PackFiles files;
+        QVERIFY(!titles.stage(files, &failed));
         QCOMPARE(failed, path);
         QVERIFY(QDir().rmdir(path));
         QVERIFY(QFile::rename(path + ".bak", path));
-        QVERIFY(titles.save());
+        QVERIFY(titles.stage(files, &failed));
         QVERIFY(readFile(path).contains("Reborn &amp; Co"));
         QVERIFY(readFile(path).contains(">Other</string>"));
+    }
+
+    void metadataRollback()
+    {
+        QTemporaryDir dir;
+        const auto xml = dir.filePath("AndroidManifest.xml");
+        const auto yml = dir.filePath("apktool.yml");
+        const auto name = dir.filePath("res/values/strings.xml");
+        const auto other = dir.filePath("res/values-fr/strings.xml");
+        const auto signature = dir.filePath("META-INF/old.SF");
+        const auto target = dir.filePath("result.apk");
+        const QByteArray manifest = "<manifest xmlns:android='http://schemas.android.com/apk/res/android'>\r\n"
+            "<application android:label='@string/app' android:zygotePreloadNativeLib='abc'>"
+            "<service android:nativeService='true'/></application>\r\n</manifest>";
+        const QByteArray yaml = "sdkInfo:\r\n  minSdkVersion: '21'\r\n  targetSdkVersion: 31\r\n"
+                                "versionInfo:\r\n  versionCode: '18'\r\n  versionName: '0.1'\r\n";
+        const QByteArray title = "<resources><string name='app'>Test</string></resources>";
+        for (const auto &path : {name, other, signature}) QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+        QVERIFY(writeFile(signature, "old"));
+        QVERIFY(writeFile(target, "previous"));
+        QVERIFY(writeFile(xml, manifest));
+        QVERIFY(writeFile(yml, yaml));
+        QVERIFY(writeFile(name, title));
+        QVERIFY(writeFile(other, title));
+        Apk::File file(dir.path());
+        file.setSign(false);
+        file.setZipalign(false);
+        auto &model = file.manifestModel;
+        QCOMPARE(file.titlesModel.rowCount(), 2);
+        file.titlesModel.applyToAll("Reborn & Co");
+        QVERIFY(model.setData(model.index(ManifestModel::ApplicationLabel, 0), "Updated"));
+        QVERIFY(model.setData(model.index(ManifestModel::VersionName, 0), "dev's: #2"));
+        QVERIFY(model.setData(model.index(ManifestModel::VersionCode, 0), 999));
+        QVERIFY(model.setData(model.index(ManifestModel::MinimumSdk, 0), 27));
+        QVERIFY(model.setData(model.index(ManifestModel::TargetSdk, 0), 35));
+        QCOMPARE(readFile(xml), manifest);
+        QCOMPARE(readFile(yml), yaml);
+        QCOMPARE(readFile(name), title);
+        const auto updated = yaml + "extra: keep\r\n";
+        QVERIFY(writeFile(yml, updated));
+        Apk::Packer packer;
+        QSignalSpy errors(&packer, &Apk::Packer::error);
+        QSignalSpy saved(&packer, &Apk::Packer::packed);
+        int attempts = 0;
+        connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
+            if (stage != 40) return;
+            ++attempts;
+            const auto body = readFile(xml);
+            QVERIFY(body.contains("Updated"));
+            QVERIFY(!body.contains("nativeService") && !body.contains("zygotePreloadNativeLib"));
+            const auto data = readFile(yml);
+            QVERIFY(data.contains("versionName: 'dev''s: #2'\r\n"));
+            QVERIFY(data.contains("versionCode: '999'\r\n") && data.contains("extra: keep"));
+            QVERIFY(data.contains("minSdkVersion: '27'") && data.contains("targetSdkVersion: 35"));
+            QVERIFY(readFile(name).contains("Reborn &amp; Co"));
+            QVERIFY(readFile(other).contains("Reborn &amp; Co"));
+            QVERIFY(!QFile::exists(signature));
+            if (attempts == 2) QVERIFY(writeFile(name, "outside change"));
+            packer.cancel();
+        });
+        for (int i = 1; i <= 2; ++i) {
+            packer.pack(&file, dir.path(), target);
+            QCOMPARE(attempts, i);
+            QCOMPARE(errors.size(), i - 1);
+            QVERIFY(saved.isEmpty());
+            QCOMPARE(readFile(xml), manifest);
+            QCOMPARE(readFile(yml), updated);
+            QCOMPARE(readFile(name), i == 1 ? title : QByteArray("outside change"));
+            QCOMPARE(readFile(other), title);
+            QCOMPARE(readFile(signature), "old");
+            QCOMPARE(readFile(target), "previous");
+            QCOMPARE(model.data(model.index(ManifestModel::ApplicationLabel, 0)).toString(), "Updated");
+            QCOMPARE(model.data(model.index(ManifestModel::VersionCode, 0)).toInt(), 999);
+            QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Reborn & Co");
+        }
+        QVERIFY(errors.last().last().toString().contains("strings.xml"));
+
+        // A conflict in the second locale must undo the first locale as well.
+        const auto second = dir.filePath("res/" + file.titlesModel.index(1, TitlesModel::Path).data().toString());
+        QVERIFY(second == name || second == other);
+        const auto first = second == name ? other : name;
+        QVERIFY(writeFile(first, title));
+        const auto foreign = QByteArray(title).replace("Test", "external");
+        QVERIFY(writeFile(second, foreign));
+        packer.pack(&file, dir.path(), target);
+        QCOMPARE(errors.size(), 2);
+        QCOMPARE(attempts, 2);
+        QCOMPARE(readFile(first), title);
+        QCOMPARE(readFile(second), foreign);
+        QCOMPARE(readFile(xml), manifest);
+        QCOMPARE(readFile(yml), updated);
+        QCOMPARE(readFile(signature), "old");
+        QVERIFY(writeFile(second, title));
+        const auto competing = QByteArray(yaml).replace("'18'", "'19'");
+        QVERIFY(writeFile(yml, competing));
+        packer.pack(&file, dir.path(), target);
+        QCOMPARE(errors.size(), 3);
+        QVERIFY(errors.last().last().toString().contains("apktool.yml"));
+        QCOMPARE(readFile(yml), competing);
+        QCOMPARE(readFile(xml), manifest);
+        QCOMPARE(readFile(signature), "old");
+    }
+
+    void preserveExternalSdkAcrossPacks()
+    {
+        QTemporaryDir dir;
+        const auto xml = dir.filePath("AndroidManifest.xml");
+        const auto yml = dir.filePath("apktool.yml");
+        const QByteArray yaml = "sdkInfo:\n  targetSdkVersion: 33\nversionInfo:\n  versionName: '1.0'\n";
+        QVERIFY(writeFile(xml, "<manifest><application/></manifest>"));
+        QVERIFY(writeFile(yml, yaml));
+        Apk::File file(dir.path());
+        auto &model = file.manifestModel;
+        const auto version = model.index(ManifestModel::VersionName, 0);
+        const auto sdk = model.index(ManifestModel::TargetSdk, 0);
+        QCOMPARE(sdk.data().toInt(), 33);
+        QVERIFY(model.setData(version, "2.0"));
+        QVERIFY(writeFile(yml, QByteArray(yaml).replace("33", "35")));
+        Apk::File::PackCheckpoint first;
+        QVERIFY(file.stageVersion(first.metadata));
+        file.acceptPack(first);
+        QCOMPARE(sdk.data().toInt(), 35);
+        QCOMPARE(version.data().toString(), "2.0");
+        const auto accepted = readFile(yml);
+        QVERIFY(accepted.contains("targetSdkVersion: 35"));
+        QVERIFY(model.setData(version, "3.0"));
+        Apk::File::PackCheckpoint retry;
+        QVERIFY(file.stageVersion(retry.metadata));
+        QCOMPARE(readFile(yml), QByteArray(accepted).replace("2.0", "3.0"));
+        QVERIFY(retry.metadata.rollback().isEmpty());
+        QCOMPARE(readFile(yml), accepted);
     }
 
     void disabledIconReadsSavedBitmap()
@@ -323,6 +455,8 @@ private slots:
         Apk::File file(dir.path());
         auto *icon = file.iconsModel.first();
         QVERIFY(icon && icon->isXmlDrawableIcon());
+        const auto before = readFile(manifest);
+        QVERIFY(file.manifestModel.setData(file.manifestModel.index(ManifestModel::ApplicationLabel, 0), "New"));
         QPixmap imported(192, 192);
         imported.fill(Qt::blue);
         QVERIFY(file.iconsModel.replaceDrawable(icon, imported));
@@ -339,12 +473,66 @@ private slots:
             packer.pack(&file, dir.path(), dir.filePath("unused.apk"));
             QCOMPARE(attempts, i);
             QVERIFY(errors.isEmpty());
-            QVERIFY(readFile(manifest).contains("@drawable/main"));
+            QCOMPARE(readFile(manifest), before);
             QVERIFY(!readFile(manifest).contains(icon->drawableReplacement().toUtf8()));
             QVERIFY(icon->isModified());
         }
         QVERIFY(file.saveIcons());
         QVERIFY(readFile(manifest).contains(icon->drawableReplacement().toUtf8()));
+    }
+
+    void apktoolFailureAndRetry()
+    {
+        const auto input = qEnvironmentVariable("FUTUBA_APK");
+        const auto jar = qEnvironmentVariable("APKTOOL_JAR");
+        if (input.isEmpty() || jar.isEmpty()) QSKIP("Set FUTUBA_APK and APKTOOL_JAR");
+        QTemporaryDir dir;
+        const auto root = dir.filePath("decoded");
+        QProcess tool;
+        tool.start(Apk::getJavaPath(JRE), {"-jar", jar, "d", input, "-s", "-o", root, "-p", dir.filePath("framework")});
+        QVERIFY(tool.waitForFinished(120000) && tool.exitCode() == 0);
+        const auto xml = root + "/AndroidManifest.xml";
+        const auto yaml = root + "/apktool.yml";
+        const auto beforeYaml = readFile(yaml);
+        const auto target = dir.filePath("result.apk");
+        QVERIFY(writeFile(target, "previous"));
+        // Trigger Apktool's temporary @string expansion, then a link error.
+        auto valid = readFile(xml);
+        valid.replace("android:scheme=\"https\"", "android:scheme=\"@string/app_name\"");
+        QVERIFY(valid.contains("android:scheme=\"@string/app_name\""));
+        auto invalid = valid;
+        invalid.replace("<application ", "<application android:description=\"@string/aie_missing_title\" ");
+        QVERIFY(writeFile(xml, invalid));
+        Apk::File file(root);
+        file.setApktool(jar);
+        file.setSign(false);
+        file.setZipalign(false);
+        const auto version = file.manifestModel.index(ManifestModel::VersionName, 0);
+        QVERIFY(file.manifestModel.setData(version, "3.0.9-retry"));
+        Apk::Packer packer;
+        QSignalSpy errors(&packer, &Apk::Packer::error);
+        QSignalSpy saved(&packer, &Apk::Packer::packed);
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        QCOMPARE(errors.size(), 1);
+        QVERIFY2(errors.first().last().toString().contains("aie_missing_title"), qPrintable(errors.first().last().toString()));
+        QCOMPARE(readFile(xml), invalid);
+        QVERIFY(!QFileInfo::exists(xml + ".orig"));
+        QCOMPARE(readFile(yaml), beforeYaml);
+        QCOMPARE(readFile(target), "previous");
+        QCOMPARE(version.data().toString(), "3.0.9-retry");
+
+        // The retry must clean up an unsupported attribute, then rebuild.
+        valid.replace("<application ", "<application android:aieUnknownAndroidFlag=\"true\" ");
+        QVERIFY(writeFile(xml, valid));
+        errors.clear();
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
+        if (!errors.isEmpty()) QFAIL(qPrintable(errors.first().last().toString()));
+        QCOMPARE(saved.size(), 1);
+        QVERIFY(!readFile(xml).contains("aieUnknownAndroidFlag"));
+        QVERIFY(readFile(yaml).contains("3.0.9-retry"));
+        QVERIFY(Apk::OutputFile::isPackage(target));
     }
 
     void adaptiveRetryAndReopen()
@@ -377,6 +565,21 @@ private slots:
         QVERIFY(source && source->isAdaptiveIcon());
         const auto family = model.xmlFamily(source);
         QCOMPARE(family.size(), 7);
+        const auto yaml = root + "/apktool.yml";
+        const auto beforeYaml = readFile(yaml);
+        auto &properties = file.manifestModel;
+        const auto version = properties.index(ManifestModel::VersionName, 0);
+        const auto code = properties.index(ManifestModel::VersionCode, 0);
+        const auto newCode = code.data().toInt() + 1;
+        QVERIFY(properties.setData(version, "3.0.9-test"));
+        QVERIFY(properties.setData(code, newCode));
+        QVERIFY(file.titlesModel.rowCount() > 0);
+        const auto path = root + "/res/" + file.titlesModel.index(0, TitlesModel::Path).data().toString();
+        const auto beforeTitle = readFile(path);
+        QVERIFY(!beforeTitle.isEmpty());
+        file.titlesModel.applyToAll("Reborn Test");
+        QCOMPARE(readFile(yaml), beforeYaml);
+        QCOMPARE(readFile(path), beforeTitle);
         const auto &layer = source->getAdaptiveDescriptor();
         const auto xml = readFile(layer.xmlPath);
         QImage imported(192, 192, QImage::Format_ARGB32);
@@ -397,6 +600,10 @@ private slots:
         QCOMPARE(stages.last().first().toInt(), 80);
         QCOMPARE(readFile(target), "previous");
         QCOMPARE(readFile(layer.xmlPath), xml);
+        QCOMPARE(readFile(yaml), beforeYaml);
+        QCOMPARE(readFile(path), beforeTitle);
+        QCOMPARE(version.data().toString(), "3.0.9-test");
+        QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Reborn Test");
         for (auto *icon : family) {
             const auto &item = icon->getAdaptiveDescriptor();
             QVERIFY(!QFile::exists(item.fullForegroundPath) && !QFile::exists(item.fullBackgroundPath));
@@ -415,6 +622,9 @@ private slots:
         QVERIFY(changed != xml && !mask.isEmpty());
         QVERIFY(decode(target, dir.filePath("reopened")));
         Apk::File reopened(dir.filePath("reopened"));
+        QCOMPARE(reopened.manifestModel.index(ManifestModel::VersionName, 0).data().toString(), "3.0.9-test");
+        QCOMPARE(reopened.manifestModel.index(ManifestModel::VersionCode, 0).data().toInt(), newCode);
+        QCOMPARE(reopened.titlesModel.index(0, 0).data().toString(), "Reborn Test");
         const auto after = reopened.iconsModel.xmlFamily(reopened.iconsModel.first());
         QCOMPARE(after.size(), family.size());
         for (int i = 0; i < family.size(); ++i) {
@@ -422,6 +632,11 @@ private slots:
             QCOMPARE(after[i]->themedMask(), family[i]->themedMask());
         }
         // A cancelled second pack must return to the last successful state, not the initial APK.
+        const auto savedYaml = readFile(yaml);
+        const auto savedTitle = readFile(path);
+        QVERIFY(savedYaml != beforeYaml && savedTitle != beforeTitle);
+        QVERIFY(properties.setData(version, "3.0.9-next"));
+        file.titlesModel.applyToAll("Second Test");
         QVERIFY(model.revertMonochrome(source));
         saved.clear();
         stages.clear();
@@ -433,6 +648,10 @@ private slots:
         disconnect(cancel);
         QVERIFY(errors.isEmpty() && saved.isEmpty());
         QCOMPARE(readFile(target), packed);
+        QCOMPARE(readFile(yaml), savedYaml);
+        QCOMPARE(readFile(path), savedTitle);
+        QCOMPARE(version.data().toString(), "3.0.9-next");
+        QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Second Test");
         QCOMPARE(readFile(layer.xmlPath), changed);
         QCOMPARE(readFile(layer.customMonochromePath), mask);
         QVERIFY(!source->hasMonochromeEdit() && source->hasReplacementBackground());
@@ -442,6 +661,8 @@ private slots:
         QVERIFY(!QFile::exists(layer.customMonochromePath));
         QVERIFY(decode(target, dir.filePath("retried")));
         Apk::File retried(dir.filePath("retried"));
+        QCOMPARE(retried.manifestModel.index(ManifestModel::VersionName, 0).data().toString(), "3.0.9-next");
+        QCOMPARE(retried.titlesModel.index(0, 0).data().toString(), "Second Test");
         QCOMPARE(retried.iconsModel.first()->themedMask(), source->themedMask());
         QCOMPARE(retried.iconsModel.first()->getPixmap().toImage(), source->getPixmap().toImage());
     }

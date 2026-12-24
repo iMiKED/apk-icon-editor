@@ -116,6 +116,14 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Не удалось сохранить свойства APK. Проверьте, не изменились ли файлы вне редактора.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Не удалось восстановить некоторые рабочие файлы.</translation>
+    </message>
+    <message>
       <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
       <translation>Ошибка на этапе «%1». APK не сохранён. Выберите apksigner в окне «Переупаковка» и повторите попытку.</translation>
     </message>

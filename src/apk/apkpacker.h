@@ -22,10 +22,6 @@ namespace Apk {
         void pack(Apk::File *file, const QString &temp, const QString &destination);
         void cancel();
 
-        void saveAppTitle(QString contents, QString title) const;
-        void saveAppVersion(QString contents, QString code, QString name) const;
-        bool saveStrings(QList<Apk::String> strings) const;
-
     private:
         enum Step { Build, Align, Sign, VerifySignature, VerifyAlignment };
         void runNext();
@@ -33,12 +29,15 @@ namespace Apk {
         void writeNext();
         void fail(const QString &message, const QString &details);
         QString reset();
-        bool removeMissingAndroidManifestAttributes(const QString &manifestPath, const QString &errorText) const;
-        bool removeAndroidManifestAttributes(const QString &manifestPath, const QStringList &names, const QString &reason) const;
+        bool removeMissingAndroidManifestAttributes(const QString &errorText);
+        bool cleanManifest(const QStringList &names, const QString &reason, bool requireMatch);
+        QString finishManifestBuild();
 
         Apk::File *apk = nullptr;
-        QPointer<IconsModel> stagedIcons;
-        File::IconCheckpoint checkpoint;
+        QPointer<IconsModel> staged;
+        File::PackCheckpoint checkpoint;
+        QString manifestPath, signatureDir;
+        bool building = false;
         QString outputPath, frameworks, packagePath, nextPath, stepName;
         QList<Step> steps;
         std::unique_ptr<QTemporaryDir> work;

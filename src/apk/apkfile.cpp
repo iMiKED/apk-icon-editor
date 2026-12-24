@@ -451,7 +451,7 @@ void Apk::File::Preparation::readCalendar()
     }
 }
 
-bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
+bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)
 {
     if (failedPath) failedPath->clear();
     // Redirect only the selected launcher attribute, never the shared source XML.
@@ -489,21 +489,17 @@ bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
             changes.append({ tag, {}, "android:roundIcon", applied ? ref : original, replace ? ref : original });
         }
     }
+    PackFiles metadata;
     const auto saveManifest = [&]() {
-        if (manifest->saveLauncherIcons(changes)) return true;
+        if (manifest->stageManifest(changes, metadata)) return true;
         if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
         return false;
     };
     const auto previous = iconsModel.savedState();
     if (!iconsModel.save(modified, failedPath, saveManifest)) return false;
     if (checkpoint) {
-        *checkpoint = { previous, appliedDrawableRefs, {} };
-        for (auto change : std::as_const(changes)) {
-            if (change.from == change.to) continue;
-            change.from.swap(change.to);
-            checkpoint->undo.append(change);
-        }
-    }
+        *checkpoint = { previous, appliedDrawableRefs, std::move(metadata) };
+    } else manifest->accept(metadata);
     if (pending) pending->resources.reset();
     appliedDrawableRefs = modified;
     for (const auto &change : changes) {
@@ -513,15 +509,17 @@ bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
     return true;
 }
 
-bool Apk::File::rollbackIcons(const IconCheckpoint &checkpoint, QString *failedPath)
+void Apk::File::acceptPack(const PackCheckpoint &checkpoint)
 {
-    // Keep unsaved UI edits for retry. Undo only our launcher attributes, not other manifest edits.
-    const auto restoreManifest = [&]() {
-        if (manifest->saveLauncherIcons(checkpoint.undo)) return true;
-        if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
-        return false;
-    };
-    if (!iconsModel.restoreFiles(checkpoint.files, failedPath, restoreManifest)) return false;
+    manifest->accept(checkpoint.metadata);
+    manifestModel.initialize(manifest.get());
+    titlesModel.accept();
+}
+
+bool Apk::File::rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath)
+{
+    // The complete manifest (including bindings) is part of the metadata journal.
+    if (!iconsModel.restoreFiles(checkpoint.files, failedPath, [] { return true; })) return false;
     appliedDrawableRefs = checkpoint.refs;
     if (pending) pending->resources.reset();
     return true;
@@ -606,11 +604,6 @@ void Apk::File::Preparation::readDisabled()
     }
     disabledLaunchers.clear();
     qDebug() << "Disabled launchers (ms):" << timer.elapsed();
-}
-
-bool Apk::File::saveTitles(QString *failedPath)
-{
-    return titlesModel.save(failedPath);
 }
 
 void Apk::File::removeFiles()

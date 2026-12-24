@@ -116,6 +116,14 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Impossibile salvare le proprietà dell’APK. Verifica se i file sono stati modificati al di fuori dell’editor.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Impossibile ripristinare alcuni file di lavoro.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>Salvando le icone nel formato PNG...</translation>

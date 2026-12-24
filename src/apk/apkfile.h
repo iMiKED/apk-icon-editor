@@ -4,6 +4,7 @@
 #include "apk.h"
 #include "iconsmodel.h"
 #include "manifestmodel.h"
+#include "packfiles.h"
 #include "titlesmodel.h"
 #include "device.h"
 #include "resourceref.h"
@@ -26,14 +27,15 @@ namespace Apk {
         explicit File(Prepared data);
         ~File();
 
-        struct IconCheckpoint {
+        struct PackCheckpoint {
             IconFiles::History files;
             QSet<QString> refs;
-            QList<Manifest::IconChange> undo;
+            PackFiles metadata;
         };
-        bool saveIcons(QString *failedPath = nullptr, IconCheckpoint *checkpoint = nullptr);
-        bool rollbackIcons(const IconCheckpoint &checkpoint, QString *failedPath);
-        bool saveTitles(QString *failedPath = nullptr);
+        bool saveIcons(QString *failedPath = nullptr, PackCheckpoint *checkpoint = nullptr);
+        bool stageVersion(PackFiles &files) { return manifest->stageVersion(files); }
+        bool rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath);
+        void acceptPack(const PackCheckpoint &checkpoint);
         void removeFiles();
 
         bool addIcon(Icon::Type type);

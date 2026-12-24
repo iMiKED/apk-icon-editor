@@ -44,7 +44,7 @@ If APK Icon Editor Reborn saves you time, you can support the fork author:
 - Compare resources by Android API, day or night, language and layout direction. See why a resource was selected.
 - Export icons, previews or individual layers as PNGs, with drawable XML where available. Save a batch to a folder or ZIP.
 - Resize artwork using Android and Android TV / Google TV presets.
-- Edit app names, translations and version information. Repack, sign, align and verify APKs.
+- Edit app names, translations, versions and SDK levels. Repack, sign, align and verify APKs. Retry after an error or cancellation without re-entering your edits.
 - Upload repacked APKs to Dropbox, Google Drive or OneDrive.
 
 Icons that rely on split APKs are read-only. You can also preview other resource configurations without changing the APK. Export works in either case.

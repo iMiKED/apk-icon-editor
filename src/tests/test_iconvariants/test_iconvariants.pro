@@ -6,6 +6,7 @@ TARGET = test_iconvariants
 RESOURCES += ../../../res/resources.qrc
 INCLUDEPATH += ../../apk ../../core ../../dialogs ../../widgets
 SOURCES += test_iconvariants.cpp \
+    ../../apk/packfiles.cpp \
     ../../apk/layeredit.cpp \
     ../../widgets/layercanvas.cpp ../../dialogs/layereditor.cpp \
     ../../dialogs/iconexportdialog.cpp \

@@ -4,7 +4,6 @@
 #include <QDir>
 #include <QRegularExpression>
 #include <QStandardPaths>
-#include <QTextStream>
 #include <QtXml/QDomDocument>
 
 using Apk::Packer;
@@ -59,23 +58,33 @@ void Packer::pack(Apk::File *file, const QString &temp, const QString &destinati
         fail(tr("Could not save icon changes."), Path::display(failedPath));
         return;
     }
-    stagedIcons = &apk->iconsModel;
+    staged = &apk->iconsModel;
 
     const QString contents = apk->getContentsPath();
-    QDir metadata(contents + "/META-INF");
-    if (metadata.exists() && !metadata.removeRecursively()) {
-        fail(tr("Could not remove old signature files."), Path::display(metadata.path()));
-        return;
+    manifestPath = contents + "/AndroidManifest.xml";
+    const QFileInfo metadata(contents + "/META-INF");
+    if (metadata.exists() || metadata.isSymLink()) {
+        if (metadata.isSymLink() || !metadata.isDir()
+                || !QDir().rename(metadata.filePath(), work->filePath("META-INF"))) {
+            fail(tr("Could not remove old signature files."), Path::display(metadata.filePath()));
+            return;
+        }
+        signatureDir = metadata.filePath();
     }
     emit loading(30, tr("Saving string resources..."));
     if (cancelled) return;
-    if (!apk->saveTitles(&failedPath)) {
+    if (!apk->stageVersion(checkpoint.metadata)) {
+        fail(tr("Could not save APK properties. Check for external changes."), Path::display(contents + "/apktool.yml"));
+        return;
+    }
+    if (!apk->titlesModel.stage(checkpoint.metadata, &failedPath)) {
         fail(tr("Could not save string resources."), Path::display(failedPath));
         return;
     }
-    removeAndroidManifestAttributes(contents + "/AndroidManifest.xml",
-                                    { "zygotePreloadNativeLib", "nativeService" },
-                                    "pre-build compatibility cleanup");
+    if (!cleanManifest({"zygotePreloadNativeLib", "nativeService"}, "pre-build compatibility cleanup", false)) {
+        fail(tr("Could not save APK properties. Check for external changes."), Path::display(manifestPath));
+        return;
+    }
 
     // v2/v3 signatures must be applied after alignment. Check the final bytes
     // for both signing workflows, never an intermediate package.
@@ -93,25 +102,43 @@ QString Packer::reset()
     writeTimer.stop();
     process.setProcessEnvironment(QProcessEnvironment());
     output.reset();
-    work.reset();
     steps.clear();
     packagePath.clear();
+    QStringList conflicts;
     // Cancellation may finish asynchronously after the APK window has closed.
-    QString failedPath;
-    if (stagedIcons && !apk->rollbackIcons(checkpoint, &failedPath))
-        qCritical().noquote() << "Could not roll back packed icons:" << Path::display(failedPath);
-    stagedIcons.clear();
+    if (staged) {
+        const auto backup = finishManifestBuild();
+        if (!backup.isEmpty()) conflicts << backup;
+        conflicts << checkpoint.metadata.rollback();
+        QString failedPath;
+        if (!apk->rollbackIcons(checkpoint, &failedPath)) conflicts << failedPath;
+        if (!signatureDir.isEmpty() && !QDir().rename(work->filePath("META-INF"), signatureDir)) {
+            // A new directory may have appeared while Apktool was running.
+            work->setAutoRemove(false);
+            conflicts << signatureDir << work->filePath("META-INF");
+        }
+    }
+    staged.clear();
+    signatureDir.clear();
+    building = false;
+    work.reset();
     checkpoint = {};
     apk = nullptr;
-    return failedPath;
+    conflicts.removeDuplicates();
+    if (conflicts.isEmpty()) return {};
+    for (auto &path : conflicts) path = Path::display(path);
+    const auto details = conflicts.join('\n');
+    qCritical().noquote() << "Could not restore working files:" << details;
+    if (cancelled) emit error(tr("Some working files could not be restored."), details);
+    return details;
 }
 
 void Packer::fail(const QString &message, const QString &details)
 {
     qWarning().noquote() << message << Path::display(outputPath);
     const auto conflict = reset();
-    emit error(message, conflict.isEmpty() ? details : details + "\n" + tr("Could not save icon changes.")
-               + "\n" + Path::display(conflict));
+    emit error(message, conflict.isEmpty() ? details : details + "\n" + tr("Some working files could not be restored.")
+               + "\n" + conflict);
 }
 
 void Packer::cancel()
@@ -123,87 +150,18 @@ void Packer::cancel()
     else process.kill();
 }
 
-void Packer::saveAppTitle(QString contents, QString title) const
-{
-    QFile f(contents + "/AndroidManifest.xml");
-    if (f.open(QFile::ReadWrite | QFile::Text)) {
-        QTextStream in(&f);
-        QString xml = in.readAll();
-        f.resize(0);
-
-        QDomDocument dom;
-        dom.setContent(xml);
-        dom.firstChildElement("manifest")
-           .firstChildElement("application")
-           .setAttribute("android:label", title);
-
-        QTextStream out(&f);
-        dom.save(out, 4);
-        f.close();
-    }
-}
-
-void Packer::saveAppVersion(QString contents, QString code, QString name) const
-{
-    QFile f(contents + "/apktool.yml");
-    if (f.open(QFile::ReadWrite | QFile::Text)) {
-        QString yml = f.readAll();
-        QRegularExpression rxCode, rxName;
-        rxCode.setPattern("versionCode: [^\n]+");
-        rxName.setPattern("versionName: [^\n]+");
-        yml.replace(rxCode, QString("versionCode: '%1'").arg(code));
-        yml.replace(rxName, QString("versionName: %1").arg(QString("'%1'").arg(name)));
-        f.resize(0);
-        QTextStream out(&f);
-        out << yml;
-        f.close();
-    }
-}
-
-bool Packer::saveStrings(QList<Apk::String> strings) const
-{
-    bool result = true;
-
-    for (int i = 0; i < strings.size(); ++i) {
-
-        const QString KEY = strings[i].getKey();
-        const QString VALUE = strings[i].getValue();
-        const QString FILENAME = strings[i].getFilename();
-
-        QFileInfo fi(FILENAME);
-        qDebug() << qPrintable(QString("String in '%1/%2': %3 = '%4'")
-                               .arg(fi.dir().dirName(),
-                                    fi.fileName(),
-                                    strings[i].getKey(),
-                                    strings[i].getValue()));
-
-        QFile f(FILENAME);
-        if (f.open(QFile::ReadWrite | QFile::Text)) {
-            const QString LINE = QString("<string name=\"%1\">%2</string>").arg(KEY);
-            QTextStream in(&f);
-            QString xml = in.readAll();
-            QRegularExpression rx;
-            rx.setPattern(LINE.arg(".*"));
-            xml.replace(rx, QString(LINE).arg(VALUE));
-            f.resize(0);
-            QTextStream out(&f);
-            out << xml;
-            f.close();
-        }
-        else {
-            result = false;
-        }
-    }
-
-    return result;
-}
-
 void Packer::runNext()
 {
     if (steps.isEmpty()) {
+        emit loading(95, tr("Saving APK..."));
+        if (cancelled) return;
+        const auto conflict = checkpoint.metadata.conflict();
+        if (!conflict.isEmpty()) {
+            fail(tr("Could not save APK properties. Check for external changes."), Path::display(conflict));
+            return;
+        }
         output.reset(new OutputFile(packagePath, outputPath));
         writeTimer.start(0);
-        emit loading(95, tr("Saving APK..."));
         return;
     }
 
@@ -282,6 +240,16 @@ void Packer::runNext()
     qDebug().noquote() << "Packing:" << stepName;
     emit loading(progress, label);
     if (cancelled) return;
+    if (steps.first() == Build) {
+        const QFileInfo backup(manifestPath + ".orig");
+        const auto conflict = checkpoint.metadata.conflict();
+        if (!conflict.isEmpty() || backup.exists() || backup.isSymLink()) {
+            fail(tr("Could not save APK properties. Check for external changes."),
+                 Path::display(conflict.isEmpty() ? backup.filePath() : conflict));
+            return;
+        }
+        building = true;
+    }
     process.setProcessEnvironment(environment);
     process.start(program, args);
 }
@@ -294,11 +262,16 @@ void Packer::toolFinished(int code, QProcess::ExitStatus status)
         reset();
         return;
     }
+    const auto backup = finishManifestBuild();
+    if (!backup.isEmpty()) {
+        fail(tr("Could not save APK properties. Check for external changes."), Path::display(backup));
+        return;
+    }
     if (status != QProcess::NormalExit || code != 0) {
         const QString errorText = QString::fromUtf8(stderrBytes.isEmpty() ? stdoutBytes : stderrBytes)
                                       .replace("\r\n", "\n").trimmed();
         if (steps.first() == Build && status == QProcess::NormalExit && !retriedMissingManifestAttributes
-                && removeMissingAndroidManifestAttributes(apk->getContentsPath() + "/AndroidManifest.xml", errorText)) {
+                && removeMissingAndroidManifestAttributes(errorText)) {
             retriedMissingManifestAttributes = true;
             qDebug() << "Retrying Apktool build after removing unsupported Android manifest attributes.";
             runNext();
@@ -340,14 +313,15 @@ void Packer::writeNext()
 
     auto *saved = apk;
     saved->setFilePath(outputPath);
-    stagedIcons.clear();
+    saved->acceptPack(checkpoint);
+    staged.clear();
     reset();
     emit loading(100, tr("APK successfully packed!"));
     qDebug() << "Done.\n";
     emit packed(saved, tr("APK successfully packed!"));
 }
 
-bool Packer::removeMissingAndroidManifestAttributes(const QString &manifestPath, const QString &errorText) const
+bool Packer::removeMissingAndroidManifestAttributes(const QString &errorText)
 {
     QRegularExpression rx("attribute android:([A-Za-z0-9_]+) not found");
     QRegularExpressionMatchIterator matches = rx.globalMatch(errorText);
@@ -358,73 +332,43 @@ bool Packer::removeMissingAndroidManifestAttributes(const QString &manifestPath,
             names.append(name);
         }
     }
-    return removeAndroidManifestAttributes(manifestPath, names, "aapt2 missing-attribute retry");
+    return cleanManifest(names, "aapt2 missing-attribute retry", true);
 }
 
-bool Packer::removeAndroidManifestAttributes(const QString &manifestPath, const QStringList &names, const QString &reason) const
+bool Packer::cleanManifest(const QStringList &names, const QString &reason, bool requireMatch)
 {
-    if (names.isEmpty()) {
-        return false;
-    }
-
-    QFile textFile(manifestPath);
-    if (textFile.open(QFile::ReadOnly | QFile::Text)) {
-        QString xmlText = QString::fromUtf8(textFile.readAll());
-        textFile.close();
-
-        int removed = 0;
-        foreach (const QString &name, names) {
-            QRegularExpression attrRx(QString("\\s+(?:[A-Za-z_][A-Za-z0-9_.-]*:)?%1=\"[^\"]*\"").arg(QRegularExpression::escape(name)));
-            QRegularExpressionMatchIterator it = attrRx.globalMatch(xmlText);
-            while (it.hasNext()) {
-                it.next();
-                ++removed;
-            }
-            xmlText.replace(attrRx, QString());
-        }
-
-        if (removed > 0 && textFile.open(QFile::WriteOnly | QFile::Text | QFile::Truncate)) {
-            QTextStream out(&textFile);
-            out << xmlText;
-            qDebug().noquote() << QString("Removed unsupported Android manifest attributes (%1): %2").arg(reason, names.join(", "));
-            return true;
-        }
-    }
-
-    QFile file(manifestPath);
-    if (!file.open(QFile::ReadOnly | QFile::Text)) {
-        return false;
-    }
+    if (names.isEmpty()) return false;
+    QByteArray bytes;
+    if (!checkpoint.metadata.read(manifestPath, bytes)) return false;
     QDomDocument doc;
-    if (!doc.setContent(file.readAll())) {
-        return false;
-    }
-    file.close();
+    if (!doc.setContent(bytes)) return false;
 
-    int removed = 0;
-    QDomNodeList nodes = doc.elementsByTagName("*");
-    for (int i = 0; i < nodes.count(); ++i) {
-        QDomElement element = nodes.at(i).toElement();
-        QDomNamedNodeMap attrs = element.attributes();
-        for (int j = attrs.count() - 1; j >= 0; --j) {
-            const QDomAttr attr = attrs.item(j).toAttr();
-            const QString localName = attr.name().section(':', -1);
-            if (names.contains(localName)) {
-                element.removeAttribute(attr.name());
-                ++removed;
-            }
+    bool changed = false;
+    QList<QDomElement> nodes { doc.documentElement() };
+    while (!nodes.isEmpty()) {
+        auto element = nodes.takeLast();
+        for (auto child = element.firstChildElement(); !child.isNull(); child = child.nextSiblingElement())
+            nodes.append(child);
+        for (const auto &name : names) {
+            const auto key = "android:" + name;
+            if (!element.hasAttribute(key)) continue;
+            element.removeAttribute(key);
+            changed = true;
         }
     }
-    if (!removed) {
-        return false;
-    }
-
-    if (!file.open(QFile::WriteOnly | QFile::Text | QFile::Truncate)) {
-        return false;
-    }
-    QTextStream out(&file);
-    doc.save(out, 4);
-
+    if (!changed) return !requireMatch;
+    if (!checkpoint.metadata.replace(manifestPath, bytes, doc.toByteArray(4))) return false;
     qDebug().noquote() << QString("Removed unsupported Android manifest attributes (%1): %2").arg(reason, names.join(", "));
     return true;
+}
+
+QString Packer::finishManifestBuild()
+{
+    if (!building) return {};
+    building = false;
+    // Apktool normally moves this back itself. A failed link can leave the
+    // backup behind. Only remove a backup created by this invocation.
+    const QString path = manifestPath + ".orig";
+    if (!QFileInfo::exists(path)) return {};
+    return checkpoint.metadata.recoverManifest(manifestPath) ? QString() : path;
 }

@@ -1,4 +1,5 @@
 #include "manifest.h"
+#include "packfiles.h"
 #include <QTextStream>
 #include <QHash>
 #include <QSet>
@@ -42,6 +43,13 @@ static QString attributeValue(const QDomElement &node, const QString &name, cons
     return attr.isNull() ? fallback : attr.value();
 }
 
+static QString versionString(QString value)
+{
+    if (value.size() >= 2 && value.front() == '\'' && value.back() == '\'')
+        return value.mid(1, value.size() - 2).replace("''", "'");
+    return value;
+}
+
 Manifest::Manifest(const QString &xmlPath, const QString &ymlPath)
 {
     this->xmlPath = xmlPath;
@@ -56,6 +64,7 @@ Manifest::Manifest(const QString &xmlPath, const QString &ymlPath)
         xml.setContent(stream.readAll());
 
         parseApplication();
+        label = applicationLabel.value();
 
 #ifdef QT_DEBUG
         qDebug() << "Parsed app label:   " << applicationLabel.value();
@@ -69,20 +78,16 @@ Manifest::Manifest(const QString &xmlPath, const QString &ymlPath)
     regexTargetSdk.setPatternOptions(QRegularExpression::MultilineOption);
     regexVersionCode.setPatternOptions(QRegularExpression::MultilineOption);
     regexVersionName.setPatternOptions(QRegularExpression::MultilineOption);
-    regexMinSdk.setPattern("(^\\s*minSdkVersion:\\s*'?)\\d+('?$)");
-    regexTargetSdk.setPattern("(^\\s*targetSdkVersion:\\s*'?)\\d+('?$)");
-    regexVersionCode.setPattern("(^\\s*versionCode:\\s*'?)\\d+('?$)");
-    regexVersionName.setPattern("(?<=^  versionName: ).+(?=$)");
+    regexMinSdk.setPattern("^[ \\t]*minSdkVersion:[ \\t]*'?(\\d+)'?[ \\t]*\\r?$");
+    regexTargetSdk.setPattern("^[ \\t]*targetSdkVersion:[ \\t]*'?(\\d+)'?[ \\t]*\\r?$");
+    regexVersionCode.setPattern("^[ \\t]*versionCode:[ \\t]*'?(\\d+)'?[ \\t]*\\r?$");
+    regexVersionName.setPattern("^[ \\t]*versionName:[ \\t]*([^\\r\\n]*)\\r?$");
 
     QFile ymlFile(ymlPath);
     if (ymlFile.open(QFile::ReadOnly | QFile::Text)) {
         QTextStream stream(&ymlFile);
         setUtf8Encoding(stream);
-        yml = stream.readAll();
-        minSdk = regexMinSdk.match(yml).captured(0).split(':').last().remove('\'').trimmed().toInt();
-        targetSdk = regexTargetSdk.match(yml).captured(0).split(':').last().remove('\'').trimmed().toInt();
-        versionCode = regexVersionCode.match(yml).captured(0).split(':').last().remove('\'').trimmed().toInt();
-        versionName = regexVersionName.match(yml).captured();
+        parseVersion(stream.readAll());
 #ifdef QT_DEBUG
         qDebug() << "Parsed minumum SDK: " << minSdk;
         qDebug() << "Parsed target SDK:  " << targetSdk;
@@ -94,6 +99,15 @@ Manifest::Manifest(const QString &xmlPath, const QString &ymlPath)
 
 Manifest::~Manifest()
 {
+}
+
+void Manifest::parseVersion(const QString &yaml)
+{
+    savedYml = yaml;
+    minSdk = regexMinSdk.match(savedYml).captured(1).toInt();
+    targetSdk = regexTargetSdk.match(savedYml).captured(1).toInt();
+    versionCode = regexVersionCode.match(savedYml).captured(1).toInt();
+    versionName = versionString(regexVersionName.match(savedYml).captured(1));
 }
 
 static ClockMetadata clockMetadata(const QDomElement &app)
@@ -194,17 +208,25 @@ void Manifest::parseApplication()
     calendarArrays.removeDuplicates();
 }
 
-bool Manifest::saveLauncherIcons(const QList<IconChange> &changes)
+bool Manifest::stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files)
 {
-    if (changes.isEmpty()) return true;
-
     // The decoded manifest can also be edited outside the Properties tab.
-    QFile input(xmlPath);
+    QByteArray input;
+    if (!files.read(xmlPath, input)) return false;
+    if (changes.isEmpty() && label == applicationLabel.value())
+        return files.replace(xmlPath, input, input);
     QDomDocument doc;
-    if (!input.open(QFile::ReadOnly) || !doc.setContent(input.readAll())) return false;
-    input.close();
-    const QDomElement app = doc.firstChildElement("manifest").firstChildElement("application");
+    if (!doc.setContent(input)) return false;
+    auto app = doc.firstChildElement("manifest").firstChildElement("application");
+    if (app.isNull()) return false;
     bool changed = false;
+    if (label != applicationLabel.value()) {
+        auto attr = attributeByName(app, "android:label");
+        if (attr.value() != applicationLabel.value() || attr.isNull() != applicationLabel.isNull()) return false;
+        if (attr.isNull()) app.setAttribute("android:label", label);
+        else attr.setValue(label);
+        changed = true;
+    }
     for (const IconChange &change : changes) {
         QDomElement target;
         if (change.tag == "application") {
@@ -227,13 +249,20 @@ bool Manifest::saveLauncherIcons(const QList<IconChange> &changes)
             changed = true;
         }
     }
-    if (!changed) return true;
-    QSaveFile output(xmlPath);
-    const QByteArray bytes = doc.toByteArray(4);
-    if (!output.open(QFile::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) return false;
-    xml = doc;
-    parseApplication();
-    return true;
+    return files.replace(xmlPath, input, changed ? doc.toByteArray(4) : input);
+}
+
+void Manifest::accept(const Apk::PackFiles &files)
+{
+    const auto bytes = files.applied(xmlPath);
+    if (!bytes.isEmpty() && xml.setContent(bytes)) {
+        parseApplication();
+        label = applicationLabel.value();
+    }
+    const auto yaml = files.applied(ymlPath);
+    // Adopt external edits to untouched fields too. Otherwise the next pack
+    // would treat stale values in Properties as fresh edits.
+    if (!yaml.isEmpty()) parseVersion(QString::fromUtf8(yaml));
 }
 
 QString Manifest::getApplicationIcon() const
@@ -253,7 +282,7 @@ QString Manifest::getApplicationBanner() const
 
 QString Manifest::getApplicationLabel() const
 {
-    return applicationLabel.value();
+    return label;
 }
 
 QSet<QString> Manifest::sharedLauncherRefs() const
@@ -329,39 +358,27 @@ void Manifest::setApplicationIcon(const QString &value)
 
 void Manifest::setApplicationLabel(const QString &value)
 {
-    applicationLabel.setValue(value);
-    saveXml();
+    label = value;
 }
 
 void Manifest::setMinSdk(int value)
 {
-    value = qMax(0, value);
-    minSdk = value;
-    yml.replace(regexMinSdk, QString("\\1%1\\2").arg(value));
-    saveYml();
+    minSdk = qMax(0, value);
 }
 
 void Manifest::setTargetSdk(int value)
 {
-    value = qMax(1, value);
-    targetSdk = value;
-    yml.replace(regexTargetSdk, QString("\\1%1\\2").arg(value));
-    saveYml();
+    targetSdk = qMax(1, value);
 }
 
 void Manifest::setVersionCode(int value)
 {
-    value = qMax(0, value);
-    versionCode = value;
-    yml.replace(regexVersionCode, QString("\\1%1\\2").arg(value));
-    saveYml();
+    versionCode = qMax(0, value);
 }
 
 void Manifest::setVersionName(const QString &value)
 {
     versionName = value;
-    yml.replace(regexVersionName, value);
-    saveYml();
 }
 
 bool Manifest::addApplicationIcon()
@@ -420,30 +437,36 @@ bool Manifest::addApplicationBanner()
 
 bool Manifest::saveXml()
 {
-    QFile xmlFile(xmlPath);
-    if (xmlFile.open(QFile::WriteOnly | QFile::Text | QFile::Truncate)) {
-        QTextStream stream(&xmlFile);
-        setUtf8Encoding(stream);
-        xml.save(stream, 4);
-        return true;
-    } else {
-        qWarning() << "Error: Could not save AndroidManifest.xml";
-        return false;
-    }
+    QSaveFile output(xmlPath);
+    const auto bytes = xml.toByteArray(4);
+    return output.open(QFile::WriteOnly) && output.write(bytes) == bytes.size() && output.commit();
 }
 
-bool Manifest::saveYml()
+bool Manifest::stageVersion(Apk::PackFiles &files)
 {
-    QFile ymlFile(ymlPath);
-    if (ymlFile.open(QFile::WriteOnly | QFile::Text | QFile::Truncate)) {
-        QTextStream stream(&ymlFile);
-        setUtf8Encoding(stream);
-        stream << yml;
+    // Patch individual scalars in the current file, not a stale copy of the
+    // whole YAML. Reject a competing edit to the very same field.
+    QString yaml;
+    QByteArray input;
+    const auto patch = [&](const QRegularExpression &pattern, const QString &value, bool name = false) {
+        const auto original = pattern.match(savedYml).captured(1);
+        if (name ? versionString(original) == value : original.toInt() == value.toInt()) return true;
+        if (value.contains('\n') || value.contains('\r')) return false;
+        if (yaml.isNull()) {
+            if (!files.read(ymlPath, input)) return false;
+            yaml = QString::fromUtf8(input);
+        }
+        const auto match = pattern.match(yaml);
+        if (!match.hasMatch() || match.captured(1) != original) return false;
+        const auto scalar = name ? "'" + QString(value).replace("'", "''") + "'" : value;
+        yaml.replace(match.capturedStart(1), match.capturedLength(1), scalar);
         return true;
-    } else {
-        qWarning() << "Error: Could not save apktool.yml";
-        return false;
-    }
+    };
+    return patch(regexMinSdk, QString::number(minSdk))
+        && patch(regexTargetSdk, QString::number(targetSdk))
+        && patch(regexVersionCode, QString::number(versionCode))
+        && patch(regexVersionName, versionName, true)
+        && (yaml.isNull() || files.replace(ymlPath, input, yaml.toUtf8()));
 }
 
 QDomElement Manifest::findIntentByCategory(QDomElement activity, QString category)

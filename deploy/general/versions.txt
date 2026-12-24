@@ -1,6 +1,12 @@
 # Version History
 
 
+## 3.0.9
+* Keep changes to the application name, version and SDK levels in memory until Pack APK.
+* Restore working files after a cancelled or failed pack, including launcher bindings, manifest changes, translated names, version information and old signature files. Keep edits in the window for another attempt.
+* Report conflicting changes to working files instead of silently overwriting them during recovery.
+
+
 ## 3.0.8
 * Edit the foreground, background and monochrome mask of an adaptive icon independently. Replace images, choose a background color or create a themed mask from foreground transparency.
 * Drag, scale, fit, fill or center artwork. Set exact offsets in dp, undo and redo changes, or restore a single layer.

@@ -116,6 +116,14 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>APK özellikleri kaydedilemedi. Dosyaların düzenleyici dışında değiştirilip değiştirilmediğini kontrol edin.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Bazı çalışma dosyaları geri yüklenemedi.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>PNG simgeleri kaydediliyor...</translation>

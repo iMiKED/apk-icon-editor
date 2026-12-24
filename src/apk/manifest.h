@@ -9,6 +9,8 @@
 #include <QRegularExpression>
 #include <QSet>
 
+namespace Apk { class PackFiles; }
+
 class Manifest {
 
 public:
@@ -56,12 +58,14 @@ public:
 
     bool addApplicationIcon();
     bool addApplicationBanner();
-    bool saveLauncherIcons(const QList<IconChange> &changes);
+    bool stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files);
+    bool stageVersion(Apk::PackFiles &files);
+    void accept(const Apk::PackFiles &files);
 
 private:
     void parseApplication();
+    void parseVersion(const QString &yaml);
     bool saveXml();
-    bool saveYml();
 
     QDomElement findIntentByCategory(QDomElement activity, QString category);
 
@@ -69,7 +73,8 @@ private:
     QString ymlPath;
 
     QDomDocument xml;
-    QString yml;
+    QString savedYml;
+    QString label;
 
     QDomAttr applicationIcon;
     QDomAttr applicationRoundIcon;
@@ -82,9 +87,9 @@ private:
     OemIcon oem = OemIcon::None;
     QList<QDomAttr> activityBanners;
 
-    int minSdk;
-    int targetSdk;
-    int versionCode;
+    int minSdk = 0;
+    int targetSdk = 0;
+    int versionCode = 0;
     QString versionName;
 
     QRegularExpression regexMinSdk;

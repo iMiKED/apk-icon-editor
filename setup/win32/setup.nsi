@@ -6,7 +6,7 @@
 !define COMPANYNAME "Alexander Gorishnyak / iMiKED"
 !define VERSIONMAJOR 3
 !define VERSIONMINOR 0
-!define VERSIONPATCH 8
+!define VERSIONPATCH 9
 !define VERSION "${VERSIONMAJOR}.${VERSIONMINOR}.${VERSIONPATCH}"
 !define VERSIONDISPLAY "${VERSION}"
 !define ABOUTURL "https://github.com/iMiKED/apk-icon-editor"

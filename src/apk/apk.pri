@@ -4,6 +4,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/apkfile.cpp \
            $$PWD/apkoutput.cpp \
            $$PWD/apkpacker.cpp \
+           $$PWD/packfiles.cpp \
            $$PWD/apkunpacker.cpp \
            $$PWD/apkmanager.cpp \
            $$PWD/androidvectorrenderer.cpp \
@@ -30,6 +31,7 @@ HEADERS += $$PWD/apk.h \
            $$PWD/apkfile.h \
            $$PWD/apkoutput.h \
            $$PWD/apkpacker.h \
+           $$PWD/packfiles.h \
            $$PWD/apkunpacker.h \
            $$PWD/apkmanager.h \
            $$PWD/androidvectorrenderer.h \

@@ -24,15 +24,20 @@ void TitlesModel::applyToAll(const QString &value)
     emit dataChanged(index(0, 0), index(rowCount() - 1, columnCount() - 1));
 }
 
-bool TitlesModel::save(QString *failedPath) const
+bool TitlesModel::stage(Apk::PackFiles &files, QString *failedPath) const
 {
     foreach (String *title, titles) {
-        if (title->wasModified() && !title->save()) {
+        if (title->wasModified() && !title->stage(files)) {
             if (failedPath) *failedPath = title->getFilePath();
             return false;
         }
     }
     return true;
+}
+
+void TitlesModel::accept()
+{
+    for (auto *title : std::as_const(titles)) title->accept();
 }
 
 bool TitlesModel::setData(const QModelIndex &index, const QVariant &value, int role)

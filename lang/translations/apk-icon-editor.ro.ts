@@ -116,6 +116,14 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Nu s-au putut salva proprietățile APK-ului. Verificați dacă fișierele au fost modificate în afara editorului.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Unele fișiere de lucru nu au putut fi restaurate.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>Salvare icoane PNG...</translation>
