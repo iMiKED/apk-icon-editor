@@ -342,12 +342,26 @@ private slots:
         }
         canvas->setZoom(100);
         QVERIFY(!editor.changed());
-        const auto scroll = [canvas](int delta, Qt::KeyboardModifiers modifiers = Qt::AltModifier) {
+        const auto wheel = [canvas](QPoint delta, Qt::KeyboardModifiers modifiers) {
             const auto pt = canvas->rect().center();
-            QWheelEvent event(pt, canvas->mapToGlobal(pt), {}, QPoint(0, delta), Qt::NoButton,
+            QWheelEvent event(pt, canvas->mapToGlobal(pt), {}, delta, Qt::NoButton,
                               modifiers, Qt::NoScrollPhase, false);
             QApplication::sendEvent(canvas, &event);
         };
+        const auto scroll = [&](int delta, Qt::KeyboardModifiers modifiers = Qt::AltModifier) {
+            wheel(QPoint(0, delta), modifiers);
+        };
+        wheel(QPoint(120, 0), Qt::NoModifier);
+        QCOMPARE(canvas->zoomPercent(), 100);
+        QCOMPARE(scale->value(), 100.);
+#ifdef Q_OS_WIN
+        // The Windows platform plugin puts a vertical wheel tick on X when Alt is down.
+        wheel(QPoint(120, 0), Qt::AltModifier);
+        QCOMPARE(scale->value(), 101.);
+        wheel(QPoint(-120, 0), Qt::AltModifier);
+        QCOMPARE(scale->value(), 100.);
+        QCOMPARE(canvas->zoomPercent(), 100);
+#endif
         scroll(60, Qt::NoModifier);
         scroll(60);
         QCOMPARE(scale->value(), 100.);

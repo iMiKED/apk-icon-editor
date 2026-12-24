@@ -371,8 +371,12 @@ void LayerCanvas::mouseReleaseEvent(QMouseEvent *e)
 
 void LayerCanvas::wheelEvent(QWheelEvent *e)
 {
-    const int delta = e->angleDelta().y();
     const bool scale = e->modifiers().testFlag(Qt::AltModifier);
+    int delta = e->angleDelta().y();
+#ifdef Q_OS_WIN
+    // Qt's Windows plugin maps vertical wheel input to X while Alt is held.
+    if (scale && !delta) delta = e->angleDelta().x();
+#endif
     if (e->phase() == Qt::ScrollBegin || scale != wheelScalesLayer) wheelRemainder = 0;
     wheelScalesLayer = scale;
     if (moving || panning || sliding || !delta) return e->ignore();
