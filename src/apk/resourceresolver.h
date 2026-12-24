@@ -88,7 +88,11 @@ public:
     ResourceDiagnostics takeDiagnostics() const;
     void unresolved(const QString &reference, const QString &detail = {}) const;
     ResourceDiagnostics bitmapDiagnostics(const ResourceRef &ref, const QString &path, Icon::Type type) const;
-    void setTheme(const QString &style) { theme = style; }
+    void setTheme(const QString &style) {
+        if (style != theme) previewIndex.reset();
+        theme = style;
+    }
+    std::shared_ptr<const ResourceResolver> previewResources() const;
     QString styledAttribute(const QDomElement &node, const QString &name, Icon::Type type) const;
     Value resolveBest(const ResourceRef &ref, Icon::Type preferredType) const;
     Value resolveXml(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
@@ -101,6 +105,8 @@ public:
     static QString qualifierForType(Icon::Type type);
 
 private:
+    struct PreviewIndex {};
+    ResourceResolver(const ResourceResolver &source, PreviewIndex);
     struct Style {
         QString filePath;
         QStringList qualifiers;
@@ -142,6 +148,7 @@ private:
     QSet<QString> locales;
     QHash<QString, int> localeRanks;
     QString theme;
+    mutable std::weak_ptr<const ResourceResolver> previewIndex;
     QStringList styleFiles;
     mutable bool stylesLoaded = false;
     mutable QHash<QString, QList<Style>> styles;

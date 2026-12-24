@@ -3,7 +3,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFrame>
-#include <QGridLayout>
+#include <QBoxLayout>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -121,7 +121,7 @@ public:
         setFrameStyle(QFrame::Box | QFrame::Plain);
         setForegroundRole(QPalette::Mid);
         setStyleSheet("QToolButton { padding: 2px; color: palette(text); background: palette(base);"
-                      " border: 1px solid palette(mid); border-radius: 3px; }"
+                      " border: 1px solid transparent; border-radius: 3px; }"
                       "QToolButton:hover, QToolButton:focus { background: palette(alternate-base);"
                       " border-color: palette(highlight); } QToolButton:pressed { background: palette(highlight); }");
     }
@@ -244,11 +244,15 @@ void LayerButton::showLayers()
 
     auto *popup = new LayerPopup(this);
     popup->setAccessibleName(accessibleName());
-    auto *grid = new QGridLayout(popup);
-    grid->setContentsMargins(5, 5, 5, 5);
-    grid->setHorizontalSpacing(4);
-    grid->setVerticalSpacing(2);
-    grid->setColumnStretch(0, 1);
+    auto *list = new QVBoxLayout(popup);
+    list->setContentsMargins(5, 5, 5, 5);
+    list->setSpacing(2);
+    const auto addRow = [&]() {
+        auto *line = new QHBoxLayout;
+        line->setSpacing(4);
+        list->addLayout(line);
+        return line;
+    };
     QWidget *focus = nullptr;
     for (auto layer : {IconLayer::Composite, IconLayer::Foreground, IconLayer::Background, IconLayer::Monochrome}) {
         const auto source = icon->layerSource(layer);
@@ -263,30 +267,12 @@ void LayerButton::showLayers()
             popup->close();
             emit layerSelected(layer);
         });
-        const int row = grid->rowCount();
-        grid->addWidget(choice, row, 0);
+        auto *line = addRow();
+        line->addWidget(choice, 1);
         popup->rows.append(QList<QAbstractButton *>{choice});
         choice->installEventFilter(popup);
 
-        if (!icon->isReadOnly()) {
-            auto *edit = new QToolButton(popup);
-            edit->setObjectName("edit-" + key);
-            edit->setFixedSize(32, 32);
-            edit->setFocusPolicy(Qt::StrongFocus);
-            edit->setIcon(layerGlyph("pencil", palette().text().color(), 16, devicePixelRatioF()));
-            edit->setToolTip(tr("Edit layer") + ": " + choice->text());
-            edit->setAccessibleName(edit->toolTip());
-            connect(edit, &QToolButton::clicked, this, [this, popup, layer]() {
-                popup->close();
-                emit editRequested(layer);
-            });
-            grid->addWidget(edit, row, 1);
-            popup->rows.last().append(edit);
-            edit->installEventFilter(popup);
-        }
-
-        for (bool xml : {true, false}) {
-            if (xml && !source.hasXml()) continue;
+        const auto addSave = [&](bool xml) {
             auto *save = new QToolButton(popup);
             save->setFocusPolicy(Qt::StrongFocus);
             save->setObjectName((xml ? "xml-" : "png-") + key);
@@ -314,15 +300,33 @@ void LayerButton::showLayers()
                 else
                     popup->deleteLater();
             });
-            grid->addWidget(save, row, xml ? 2 : 3);
+            line->addWidget(save);
             popup->rows.last().append(save);
             save->installEventFilter(popup);
+        };
+        if (source.hasXml()) addSave(true);
+        if (!icon->isReadOnly()) {
+            auto *edit = new QToolButton(popup);
+            edit->setObjectName("edit-" + key);
+            edit->setFixedSize(32, 32);
+            edit->setFocusPolicy(Qt::StrongFocus);
+            edit->setIcon(layerGlyph("pencil", palette().text().color(), 16, devicePixelRatioF()));
+            edit->setToolTip(tr("Edit layer") + ": " + choice->text());
+            edit->setAccessibleName(edit->toolTip());
+            connect(edit, &QToolButton::clicked, this, [this, popup, layer]() {
+                popup->close();
+                emit editRequested(layer);
+            });
+            line->addWidget(edit);
+            popup->rows.last().append(edit);
+            edit->installEventFilter(popup);
         }
+        addSave(false);
         if (layer == IconLayer::Composite) {
             auto *rule = new QFrame(popup);
             rule->setFrameShape(QFrame::HLine);
             rule->setForegroundRole(QPalette::Mid);
-            grid->addWidget(rule, row + 1, 0, 1, 4);
+            list->addWidget(rule);
         }
     }
     if (!focus) {
@@ -343,8 +347,8 @@ void LayerButton::showLayers()
             popup->close();
             emit editRequested(IconLayer::Monochrome);
         });
-        const int row = grid->rowCount();
-        grid->addWidget(edit, row, 0, 1, icon->hasMonochromeEdit() ? 3 : 4);
+        auto *line = addRow();
+        line->addWidget(edit, 1);
         popup->rows.append({edit});
         edit->installEventFilter(popup);
         if (icon->hasMonochromeEdit()) {
@@ -361,7 +365,7 @@ void LayerButton::showLayers()
                 popup->close();
                 emit revertMonochromeRequested();
             });
-            grid->addWidget(undo, row, 3);
+            line->addWidget(undo);
             popup->rows.last().append(undo);
             undo->installEventFilter(popup);
         }

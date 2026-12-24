@@ -46,6 +46,15 @@ void LayerEdit::fit(const QImage &source, bool background, bool fill)
     offset = QPointF(qBound(-108., offset.x(), 108.), qBound(-108., offset.y(), 108.));
 }
 
+QRectF LayerEdit::targetRect(QSize source, const QRectF &layer) const
+{
+    const int side = qMax(source.width(), source.height());
+    if (side <= 0) return {};
+    QRectF result(QPointF(), QSizeF(source) * (scale * layer.width() / (100. * side)));
+    result.moveCenter(layer.center() + offset * (layer.width() / 108.));
+    return result;
+}
+
 LayerSource LayerEdit::render(const LayerSource &original, IconLayer layer, QSize launcherSize) const
 {
     if (!changed()) return original;
@@ -59,13 +68,9 @@ LayerSource LayerEdit::render(const LayerSource &original, IconLayer layer, QSiz
         const auto &src = kind == Original ? original.image : image;
         if (src.isNull() || !std::isfinite(scale) || scale < 10 || scale > 300
                 || !(qAbs(offset.x()) <= 108 && qAbs(offset.y()) <= 108)) return {};
-        const auto side = qMax(src.width(), src.height());
-        const QSizeF target = QSizeF(src.size()) * (scale * size.width() / (100. * side));
-        QRectF rect(QPointF(), target);
-        rect.moveCenter(QRectF(canvas.rect()).center() + offset * (size.width() / 108.));
         QPainter painter(&canvas);
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        painter.drawImage(rect, src, src.rect());
+        painter.drawImage(targetRect(src.size(), canvas.rect()), src, src.rect());
     }
     LayerSource result;
     result.kind = LayerSource::Replacement;

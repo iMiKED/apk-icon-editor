@@ -22,10 +22,39 @@
 #include <QScrollArea>
 #include <QShortcut>
 #include <QSlider>
+#include <QSpinBox>
+#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
+
+class DensityCombo : public QComboBox
+{
+public:
+    DensityCombo()
+    {
+        setAttribute(Qt::WA_Hover);
+        setObjectName("layerDensity");
+        setView(new QListView(this));
+        setMinimumHeight(30);
+        setSizeAdjustPolicy(AdjustToContents);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.fillRect(rect(), palette().base());
+        p.setPen(hasFocus() || underMouse() ? palette().highlight().color() : palette().mid().color());
+        p.drawRect(rect().adjusted(0, 0, -1, -1));
+        p.setPen(palette().text().color());
+        const auto text = QStyle::visualRect(layoutDirection(), rect(), rect().adjusted(8, 0, -25, 0));
+        p.drawText(text, Qt::AlignLeading | Qt::AlignVCenter, currentText());
+        const auto arrow = QStyle::visualRect(layoutDirection(), rect(), QRect(width() - 23, (height() - 16) / 2, 16, 16));
+        p.drawPixmap(arrow.topLeft(), layerGlyph("chevron-down", palette().text().color(), 16, devicePixelRatioF()));
+    }
+};
 
 QLabel *heading(const QString &title)
 {
@@ -103,7 +132,10 @@ QToolButton *LayerEditor::tool(const QString &key, const QString &hint)
     value->setToolTip(hint);
     value->setFixedSize(29, 29);
     value->setStyleSheet("QToolButton {padding: 2px;}");
-    value->setIcon(glyph(key));
+    QIcon mark(glyph(key));
+    mark.addPixmap(layerGlyph(key, palette().highlightedText().color(), 16, devicePixelRatioF()),
+                   QIcon::Normal, QIcon::On);
+    value->setIcon(mark);
     return value;
 }
 
@@ -167,9 +199,16 @@ LayerEditor::LayerEditor(const QList<Icon *> &family, const QList<Icon *> &legac
 
     auto *columns = row();
     columns->setSpacing(12);
-    auto *left = new QVBoxLayout;
-    left->setSpacing(6);
-    columns->addLayout(left, 1);
+    auto *stage = new QFrame;
+    stage->setObjectName("layerStage");
+    const bool dark = palette().window().color().lightness() < 128;
+    stage->setStyleSheet(QString("QFrame#layerStage {background: palette(alternate-base);"
+                                " border: 1px solid %1; border-radius: 3px;}")
+                         .arg(dark ? "#55555a" : "palette(mid)"));
+    auto *left = new QVBoxLayout(stage);
+    left->setContentsMargins(0, 0, 0, 0);
+    left->setSpacing(0);
+    columns->addWidget(stage, 1);
     canvas = new LayerCanvas(this);
     canvas->shape = preview->shape();
     buildCanvas(left);
@@ -222,17 +261,65 @@ LayerEditor::LayerEditor(const QList<Icon *> &family, const QList<Icon *> &legac
 void LayerEditor::buildCanvas(QVBoxLayout *layout)
 {
     auto *bar = row();
+    bar->setContentsMargins(10, 7, 10, 7);
+    bar->setSpacing(2);
     views = new QButtonGroup(this);
+    auto *switches = row();
+    switches->setSpacing(0);
+    bar->addLayout(switches);
     const QStringList modes = {Icon::layerName(IconLayer::Composite), tr("Layer"), tr("Themed")};
     for (int i = 0; i < modes.size(); ++i) {
         auto *b = button(modes[i]);
         b->setObjectName("viewMode" + QString::number(i));
+        b->setStyleSheet("QPushButton {border-radius: 0; padding: 4px 9px;}"
+                         "QPushButton:!checked {background: palette(button); border: 1px solid palette(mid);}"
+                         "QPushButton:hover {border-color: palette(highlight);}");
+        b->setMinimumHeight(30);
         b->setCheckable(true);
-        bar->addWidget(b);
+        switches->addWidget(b);
         views->addButton(b, i);
     }
     connect(views, &QButtonGroup::idClicked, this, [this](int id) { setMode(LayerCanvas::View(id)); });
     bar->addStretch();
+    auto *out = tool("minus", tr("Zoom out"));
+    auto *in = tool("plus", tr("Zoom in"));
+    auto *fit = tool("scan", tr("Fit preview to window"));
+    fit->setCheckable(true);
+    auto *level = new QSpinBox;
+    level->setObjectName("canvasZoom");
+    level->setRange(1, LayerCanvas::maxZoom);
+    level->setSuffix("%");
+    level->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    level->setAlignment(Qt::AlignCenter);
+    level->setKeyboardTracking(false);
+    level->setAccessibleName(tr("Preview zoom"));
+    level->setToolTip(tr("Preview zoom"));
+    level->setFixedSize(qMax(63, fontMetrics().horizontalAdvance("6400%") + 16), 28);
+    level->setStyleSheet("QSpinBox { background: palette(base); color: palette(text);"
+                         " border: 1px solid palette(mid); padding: 1px; }"
+                         "QSpinBox:focus {border: 1px solid palette(highlight);}");
+    connect(level, &QSpinBox::valueChanged, canvas, &LayerCanvas::setZoom);
+    connect(canvas, &LayerCanvas::zoomChanged, this, [level, fit, in, out](int percent, bool automatic) {
+        const QSignalBlocker block(level);
+        level->setValue(percent);
+        fit->setChecked(automatic);
+        in->setEnabled(percent < level->maximum());
+        out->setEnabled(percent > level->minimum());
+    });
+    connect(out, &QToolButton::clicked, canvas, [this] { canvas->zoomBy(-1); });
+    connect(in, &QToolButton::clicked, canvas, [this] { canvas->zoomBy(1); });
+    connect(fit, &QToolButton::clicked, canvas, &LayerCanvas::fitView);
+    new QShortcut(QKeySequence::ZoomIn, this, [this] { canvas->zoomBy(1); });
+    new QShortcut(QKeySequence::ZoomOut, this, [this] { canvas->zoomBy(-1); });
+    new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] { canvas->fitView(); });
+    new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_1), this, [this] { canvas->setZoom(100); });
+    bar->addWidget(out);
+    bar->addWidget(level);
+    bar->addWidget(in);
+    bar->addSpacing(4);
+    bar->addWidget(fit);
+    layout->addLayout(bar);
+
     compare = tool("columns-2", tr("Compare with original"));
     compare->setCheckable(true);
     connect(compare, &QToolButton::clicked, this, [this](bool on) {
@@ -241,8 +328,9 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
         canvas->divider = .5;
         refresh();
     });
-    bar->addWidget(compare);
-    layout->addLayout(bar);
+    auto *overlay = new QVBoxLayout(canvas);
+    overlay->setContentsMargins(9, 9, 9, 9);
+    overlay->addWidget(compare, 0, Qt::AlignBottom | Qt::AlignRight);
     layout->addWidget(canvas, 1);
     connect(canvas, &LayerCanvas::gestureStarted, this, &LayerEditor::beginGesture);
     connect(canvas, &LayerCanvas::gestureEnded, this, &LayerEditor::endGesture);
@@ -251,11 +339,8 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
         edit.offset = {qBound(-108., position.x(), 108.), qBound(-108., position.y(), 108.)};
         change(edit);
     });
-    connect(canvas, &LayerCanvas::zoom, this, [this](int steps) {
-        percent->setValue(percent->value() + steps);
-    });
-
     auto *snapping = row();
+    snapping->setContentsMargins(11, 6, 11, 1);
     auto *safe = new QCheckBox(tr("Safe zone"));
     auto *guides = new QCheckBox(tr("Snap to guides"));
     auto *grid = new QCheckBox(tr("Snap to grid"));
@@ -276,29 +361,27 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
     layout->addLayout(snapping);
 
     auto *footer = row();
-    footer->setSpacing(2);
+    footer->setContentsMargins(10, 5, 10, 7);
+    footer->setSpacing(3);
     shapes = new QButtonGroup(this);
     const QStringList titles = {"No Mask", "Circle", "Rounded Square", "Squircle", "Teardrop", "Hexagon", "Octagon"};
+    const QStringList glyphs = {"square", "circle", "square-round-corner", "squircle", "droplet", "hexagon", "octagon"};
     for (int i = 0; i < titles.size(); ++i) {
         auto *b = new QToolButton;
-        b->setFixedSize(27, 28);
-        b->setStyleSheet("QToolButton {padding: 1px;}");
+        b->setObjectName("mask-" + glyphs[i]);
+        b->setFixedSize(32, 32);
+        b->setStyleSheet("QToolButton {padding: 0; background: transparent; border: 1px solid transparent; border-radius: 2px;}"
+                         "QToolButton:hover, QToolButton:focus {border-color: palette(mid); background: palette(button);}"
+                         "QToolButton:checked {background: palette(highlight); border-color: palette(link);}");
         b->setCheckable(true);
         b->setChecked(i == canvas->shape);
         b->setToolTip(QApplication::translate("MainWindow", titles[i].toLatin1().constData()));
         b->setAccessibleName(b->toolTip());
-        QPixmap shape(36, 36);
-        shape.fill(Qt::transparent);
-        QPainter p(&shape);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.translate(3, 3);
-        p.scale(30, 30);
-        auto path = DrawArea::maskPath(DrawArea::PreviewShape(i));
-        if (i == 0) path.addRect(0, 0, 1, 1);
-        p.strokePath(path, QPen(palette().buttonText().color(), .085));
-        p.end();
-        b->setIcon(shape);
-        b->setIconSize(QSize(18,18));
+        QIcon mark(glyph(glyphs[i], 21));
+        mark.addPixmap(layerGlyph(glyphs[i], palette().highlightedText().color(), 21, devicePixelRatioF()),
+                       QIcon::Normal, QIcon::On);
+        b->setIcon(mark);
+        b->setIconSize(QSize(21, 21));
         shapes->addButton(b, i);
         footer->addWidget(b);
     }
@@ -307,15 +390,17 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
         refresh();
     });
     footer->addStretch();
-    density = new QComboBox;
-    density->setObjectName("layerDensity");
-    density->setView(new QListView(density));
+    density = new DensityCombo;
     density->setToolTip(tr("Preview density"));
     for (auto *member : variants) {
         const auto size = member->launcherSize();
         density->addItem(ResourceResolver::qualifierForType(member->getType()).toUpper()
                          + QStringLiteral(" \u00b7 %1 \u00d7 %2").arg(size.width()).arg(size.height()));
     }
+    int labelWidth = 0;
+    for (int i = 0; i < density->count(); ++i)
+        labelWidth = qMax(labelWidth, fontMetrics().horizontalAdvance(density->itemText(i)));
+    density->setFixedWidth(qMax(154, labelWidth + 36));
     density->setCurrentIndex(variants.indexOf(icon));
     connect(density, &QComboBox::currentIndexChanged, this, [this](int i) {
         if (i < 0) return;
@@ -513,14 +598,14 @@ void LayerEditor::buildControls(QVBoxLayout *layout)
     auto *form = new QGridLayout(geometryControls);
     form->setContentsMargins(0, 0, 0, 0);
     form->setSpacing(6);
-    zoom = new QSlider(Qt::Horizontal);
-    zoom->setRange(10, 300);
-    zoom->setAccessibleName(tr("Scale"));
+    scaleSlider = new QSlider(Qt::Horizontal);
+    scaleSlider->setRange(10, 300);
+    scaleSlider->setAccessibleName(tr("Scale"));
     percent = number("layerScale", tr("Scale"), true);
     dx = number("layerX", tr("Horizontal offset"), false);
     dy = number("layerY", tr("Vertical offset"), false);
     form->addWidget(new QLabel(tr("Scale")), 0, 0);
-    form->addWidget(zoom, 0, 1, 1, 3);
+    form->addWidget(scaleSlider, 0, 1, 1, 3);
     form->addWidget(percent, 0, 4, 1, 2);
     form->addWidget(new QLabel(tr("Offset")), 1, 0);
     form->addWidget(new QLabel("X"), 1, 1);
@@ -530,9 +615,9 @@ void LayerEditor::buildControls(QVBoxLayout *layout)
     form->addWidget(new QLabel("dp"), 1, 5);
     form->setColumnStretch(2, 1);
     form->setColumnStretch(4, 1);
-    connect(zoom, &QSlider::sliderPressed, this, &LayerEditor::beginGesture);
-    connect(zoom, &QSlider::sliderReleased, this, &LayerEditor::endGesture);
-    connect(zoom, &QSlider::valueChanged, this, [this](int value) {
+    connect(scaleSlider, &QSlider::sliderPressed, this, &LayerEditor::beginGesture);
+    connect(scaleSlider, &QSlider::sliderReleased, this, &LayerEditor::endGesture);
+    connect(scaleSlider, &QSlider::valueChanged, this, [this](int value) {
         if (!refreshing) percent->setValue(value);
     });
     for (auto *spin : {percent, dx, dy}) {
@@ -749,7 +834,7 @@ void LayerEditor::refresh()
     resetPosition(defaults);
     reset->setEnabled(!(defaults == edit));
     percent->setValue(edit.scale);
-    zoom->setValue(qRound(edit.scale));
+    scaleSlider->setValue(qRound(edit.scale));
     dx->setValue(edit.offset.x());
     dy->setValue(edit.offset.y());
     if (bg) {
@@ -778,7 +863,8 @@ void LayerEditor::refresh()
                             : theme ? themed({}) : original;
     const auto rhs = single ? QPixmap::fromImage(active.pngImage()) : theme ? mask : current;
     if (lhs.isNull()) canvas->compare = false;
-    canvas->display(lhs, rhs, edit.offset, exists && !colorOnly && (single || mono == theme));
+    canvas->display(*icon, selected, draft, paletteColors, lhs, rhs,
+                    exists && !colorOnly && (single || mono == theme));
     compare->setChecked(canvas->compare);
     compare->setEnabled(!lhs.isNull());
     const auto thumbnail = [&](QPushButton *b, const QPixmap &art, bool checked) {

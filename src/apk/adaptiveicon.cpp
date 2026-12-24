@@ -367,6 +367,15 @@ ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resol
     return bitmap.found ? bitmap : resolver.resolveColor(ref, type);
 }
 
+QImage AdaptiveIcon::previewLayer(const LayerSource &source, const ResourceResolver &resolver, Icon::Type type, int side)
+{
+    const QSize size(side, side);
+    if (source.kind == LayerSource::Xml) return renderDrawableXml(resolver, source.path, type, size);
+    QDomDocument doc;
+    if (!doc.setContent(source.inlineXml)) return {};
+    return renderDrawableElement(resolver, doc.documentElement(), type, size);
+}
+
 QImage AdaptiveIcon::renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size)
 {
     // XML drawables can reference their own resource, directly or via another layer.
@@ -466,6 +475,7 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
         QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
         canvas.fill(Qt::transparent);
         QPainter painter(&canvas);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
         QDomElement item = node.firstChildElement("item");
         while (!item.isNull()) {
             const QImage layer = renderDrawableElement(resolver, item, type, size);

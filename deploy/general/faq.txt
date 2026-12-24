@@ -10,6 +10,11 @@
 
 ---------------
 
+[Q] How do I zoom in without resizing a layer?
+[A] Use the mouse wheel over the canvas or change the zoom percentage above it. Drag with the middle button to pan. Ctrl+1 shows actual pixels and Ctrl+0 fits the preview to the window. Use Scale in the right panel to resize the artwork itself.
+
+---------------
+
 [Q] How do I inspect or export individual layers?
 [A] Select an adaptive icon and open Layers in the upper-right corner of the preview. Click a thumbnail to view the full layer, or its disk button to save a PNG. Ctrl+S saves the current selection. The XML button is available for drawable XML sources only. To save several layers, choose Icon > Export All Icons > Layers, select the densities and choose a folder or ZIP archive. Enable Include layer XML to save available XML files too.
 

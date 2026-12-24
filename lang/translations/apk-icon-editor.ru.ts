@@ -2022,6 +2022,22 @@ Download?</source>
   <context>
     <name>LayerEditor</name>
     <message>
+      <source>Zoom in</source>
+      <translation>Приблизить</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Отдалить</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Масштаб предпросмотра</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Вписать предпросмотр в окно</translation>
+    </message>
+    <message>
       <source>No layer</source>
       <translation>Нет слоя</translation>
     </message>

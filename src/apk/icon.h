@@ -14,6 +14,7 @@
 #include <QStringList>
 
 class IconFiles;
+class ResourceResolver;
 
 struct AdaptiveBackground {
     QColor color;
@@ -74,6 +75,7 @@ struct LayerEdit {
     bool changed() const { return kind != Original || scale != 100 || !offset.isNull(); }
     bool operator==(const LayerEdit &other) const;
     void fit(const QImage &source, bool background, bool fill);
+    QRectF targetRect(QSize source, const QRectF &layer) const;
     LayerSource render(const LayerSource &original, IconLayer layer, QSize launcherSize) const;
 };
 
@@ -89,6 +91,7 @@ struct LayerEdits {
 struct AdaptiveIconDescriptor {
     // Keep visual sources separate from the paths eligible for bitmap write-back.
     QMap<IconLayer, LayerSource> layers;
+    std::shared_ptr<const ResourceResolver> previewResources;
     QByteArray originalXml;
     QString resourceRef;
     QString xmlPath;

@@ -32,6 +32,17 @@
         <file>gfx/actions/contrast.svg</file>
         <file>gfx/actions/trash-2.svg</file>
         <file>gfx/actions/focus.svg</file>
+        <file>gfx/actions/square.svg</file>
+        <file>gfx/actions/circle.svg</file>
+        <file>gfx/actions/square-round-corner.svg</file>
+        <file>gfx/actions/squircle.svg</file>
+        <file>gfx/actions/droplet.svg</file>
+        <file>gfx/actions/hexagon.svg</file>
+        <file>gfx/actions/octagon.svg</file>
+        <file>gfx/actions/plus.svg</file>
+        <file>gfx/actions/minus.svg</file>
+        <file>gfx/actions/scan.svg</file>
+        <file>gfx/actions/chevron-down.svg</file>
         <file>gfx/actions/maximize.svg</file>
         <file>gfx/actions/minimize.svg</file>
         <file>gfx/actions/image.svg</file>

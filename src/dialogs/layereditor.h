@@ -86,7 +86,7 @@ private:
     QWidget *imageLine, *backgroundLine, *maskLine, *geometryControls, *colorControls;
     QLineEdit *hex;
     QDoubleSpinBox *percent, *dx, *dy;
-    QSlider *zoom;
+    QSlider *scaleSlider;
 };
 
 #endif

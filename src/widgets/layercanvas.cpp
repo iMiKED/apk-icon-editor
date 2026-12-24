@@ -1,4 +1,5 @@
 #include "layercanvas.h"
+#include "adaptiveicon.h"
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -25,10 +26,75 @@ LayerCanvas::LayerCanvas(QWidget *parent) : QWidget(parent)
     setMinimumSize(180, 160);
 }
 
+int LayerCanvas::nativeSide() const
+{
+    return qMax(1, (original ? before : after).width());
+}
+
 QRectF LayerCanvas::artworkRect() const
 {
-    const int side = qMax(1, qMin(width() - 36, height() - 66));
-    return QRectF((width() - side) / 2., (height() - side) / 2., side, side);
+    const qreal ratio = devicePixelRatioF();
+    const qreal side = zoom ? nativeSide() * zoom / (100. * ratio)
+                            : qMax(1, qMin(width() - 36, height() - 66));
+    // Keep pixel centres aligned at actual size, even on a fractional-DPI monitor.
+    const auto align = [ratio](qreal x) { return qRound(x * ratio) / ratio; };
+    return QRectF(align((width() - side) / 2. + pan.x()), align((height() - side) / 2. + pan.y()), side, side);
+}
+
+QRectF LayerCanvas::visibleBox() const
+{
+    return artworkRect().intersected(rect());
+}
+
+int LayerCanvas::zoomPercent() const
+{
+    return zoom ? zoom : qMax(1, qRound(artworkRect().width() * devicePixelRatioF() * 100 / nativeSide()));
+}
+
+void LayerCanvas::updateView()
+{
+    const auto side = artworkRect().width();
+    const auto limit = [side](qreal value, int extent) {
+        const auto half = qMax(0., (side - extent) / 2.);
+        return qBound(-half, value, half);
+    };
+    pan = {limit(pan.x(), width()), limit(pan.y(), height())};
+    if (!before.isNull() || !after.isNull()) emit zoomChanged(zoomPercent(), zoom == 0);
+    update();
+}
+
+void LayerCanvas::resizeEvent(QResizeEvent *)
+{
+    updateView();
+}
+
+void LayerCanvas::fitView()
+{
+    zoom = 0;
+    pan = {};
+    updateView();
+}
+
+void LayerCanvas::setZoom(int percent)
+{
+    zoomAt(percent, QRectF(rect()).center());
+}
+
+void LayerCanvas::zoomBy(int steps)
+{
+    const auto value = zoomPercent();
+    const auto next = qRound(value * std::pow(1.25, steps));
+    setZoom(next == value ? value + steps : next);
+}
+
+void LayerCanvas::zoomAt(int percent, QPointF point)
+{
+    if (moving || sliding || panning) return;
+    const auto previous = artworkRect();
+    zoom = qBound(1, percent, maxZoom);
+    const auto factor = artworkRect().width() / previous.width();
+    pan = point - QRectF(rect()).center() + (previous.center() - point) * factor;
+    updateView();
 }
 
 static QPainterPath shapePath(const QRectF &rect, DrawArea::PreviewShape shape)
@@ -50,15 +116,70 @@ QPixmap LayerCanvas::masked(const QPixmap &image, DrawArea::PreviewShape shape)
     return result;
 }
 
-void LayerCanvas::display(const QPixmap &a, const QPixmap &b, QPointF offset, bool canMove)
+void LayerCanvas::display(const Icon &icon, IconLayer layer, const LayerEdits &edits, const MonochromeColors &palette,
+                          const QPixmap &a, const QPixmap &b, bool canMove)
 {
+    const auto &descriptor = icon.getAdaptiveDescriptor();
+    if (!sources.isSharedWith(descriptor.layers) || density != icon.getType()) {
+        rendered.clear();
+        resources = descriptor.previewResources;
+        sources = descriptor.layers;
+        density = icon.getType();
+    }
+    selected = layer;
+    draft = edits;
+    colors = palette;
     before = a;
     after = b;
-    current = offset;
+    current = draft.at(selected).offset;
     movable = canMove && !original && !compare;
-    setCursor(compare ? Qt::SplitHCursor : moving ? Qt::ClosedHandCursor
+    updateCursor();
+    updateView();
+}
+
+void LayerCanvas::updateCursor()
+{
+    setCursor(panning || moving ? Qt::ClosedHandCursor : compare ? Qt::SplitHCursor
               : movable ? Qt::OpenHandCursor : Qt::ArrowCursor);
-    update();
+}
+
+void LayerCanvas::paintLayer(QPainter &p, IconLayer layer, const LayerEdit &edit, const QRectF &bounds)
+{
+    if (edit.kind == LayerEdit::Removed) return;
+    if (layer == IconLayer::Background && edit.color.isValid()) p.fillRect(bounds, edit.color);
+    if (edit.kind == LayerEdit::Solid) return;
+    const auto source = sources.value(layer);
+    auto image = edit.kind == LayerEdit::Image ? edit.image : source.image;
+    if (image.isNull()) return;
+    auto target = edit.changed() ? edit.targetRect(image.size(), bounds) : bounds;
+    if (!target.intersects(rect())) return;
+
+    // Draw the full 108 dp resource directly. The launcher's small, cropped
+    // bitmap is only a reference for 1:1, reduction and the inspector tiles.
+    if (edit.kind == LayerEdit::Original && source.hasXml() && resources) {
+        const auto ratio = devicePixelRatioF();
+        const int side = qBound(1, qRound(target.width() * ratio), 2048);
+        const auto key = qMakePair(layer, side);
+        if (const auto cached = rendered.object(key)) {
+            image = *cached;
+        } else {
+            auto result = AdaptiveIcon::previewLayer(source, *resources, density, side);
+            if (!result.isNull()) image = result;
+            rendered.insert(key, new QImage(image), 1 + int(image.sizeInBytes() / 1024));
+        }
+        // Avoid a second interpolation when placing a freshly rendered XML layer.
+        if (image.width() == side && target.width() * ratio <= 2048) {
+            target = QRectF(QPointF((target.topLeft() * ratio).toPoint()) / ratio, QSizeF(image.size()) / ratio);
+        }
+    }
+    if (layer == IconLayer::Monochrome) {
+        const QColor ink = view == Themed ? colors.foreground : QColor(Qt::black);
+        image = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        QPainter tint(&image);
+        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        tint.fillRect(image.rect(), ink);
+    }
+    p.drawImage(target, image, image.rect());
 }
 
 void LayerCanvas::paintEvent(QPaintEvent *)
@@ -74,55 +195,74 @@ void LayerCanvas::paintEvent(QPaintEvent *)
         for (int x = y % 24; x < width(); x += 24) p.fillRect(x, y, 12, 12, tile);
     if (view == Single) p.fillRect(box, QBrush(DrawArea::transparencyGrid(10)));
     p.setRenderHints(QPainter::SmoothPixmapTransform | QPainter::Antialiasing);
-    const auto boundary = box.left() + divider * box.width();
+    const auto visible = visibleBox();
+    const auto boundary = visible.left() + divider * visible.width();
     const auto paint = [&](const QPixmap &img, bool left) {
         if (img.isNull()) return;
         p.save();
+        p.setClipRect(box);
         if (compare) {
-            QRectF part = box;
+            QRectF part = visible;
             if (left) part.setRight(boundary); else part.setLeft(boundary);
             p.setClipRect(part);
         }
         if (view != Single && shape != DrawArea::PreviewShapeNone)
             p.setClipPath(shapePath(box, shape), Qt::IntersectClip);
-        p.drawPixmap(box, img, img.rect());
+        if (box.width() * devicePixelRatioF() <= img.width() + .01 || sources.isEmpty()) {
+            p.drawPixmap(box, img, img.rect());
+        } else {
+            const auto full = box.adjusted(-18*unit, -18*unit, 18*unit, 18*unit);
+            if (view == Single) {
+                paintLayer(p, selected, left ? LayerEdit{} : draft.at(selected), box);
+            } else if (view == Themed) {
+                p.fillRect(box, colors.background);
+                paintLayer(p, IconLayer::Monochrome, left ? LayerEdit{} : draft.monochrome, full);
+            } else {
+                paintLayer(p, IconLayer::Background, left ? LayerEdit{} : draft.background, full);
+                paintLayer(p, IconLayer::Foreground, left ? LayerEdit{} : draft.foreground, full);
+            }
+        }
         p.restore();
     };
     if (original || compare) paint(before, true);
     if (!original) paint(after, false);
 
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, false);
+    const auto cross = [&](const QRectF &bounds, QPointF point, bool vertical, bool horizontal) {
+        if (vertical) p.drawLine(QPointF(point.x(), bounds.top()), QPointF(point.x(), bounds.bottom()));
+        if (horizontal) p.drawLine(QPointF(bounds.left(), point.y()), QPointF(bounds.right(), point.y()));
+    };
     if (grid) {
+        p.setPen(QPen(QColor(119, 142, 159, 76), 0));
         const int half = view == Single ? 54 : 36;
         for (int pos = -half; pos <= half; pos += grid) {
             const qreal d = pos * unit;
-            for (int pass = 0; pass < 2; ++pass) {
-                p.setPen(pass ? QColor(255,255,255,80) : QColor(0,0,0,65));
-                const auto point = center + QPointF(d+pass, d+pass);
-                p.drawLine(QPointF(point.x(), box.top()), QPointF(point.x(), box.bottom()));
-                p.drawLine(QPointF(box.left(), point.y()), QPointF(box.right(), point.y()));
-            }
+            cross(box, center + QPointF(d, d), true, true);
         }
     }
+    if (moving) {
+        p.setPen(QPen(QColor(30, 176, 236, 195), 0));
+        cross(rect(), center, snap.vertical, snap.horizontal);
+    }
+    p.restore();
     if (safe) {
         QPainterPath path;
         path.addEllipse(center, 33 * unit, 33 * unit);
         if (view == Single) path.addRect(box.adjusted(18*unit, 18*unit, -18*unit, -18*unit));
-        p.strokePath(path, QPen(QColor(0,0,0,160), 1.5));
-        p.strokePath(path, QPen(QColor(185,246,255), 1.5, Qt::DashLine));
+        p.strokePath(path, QPen(QColor(46, 167, 213, 150), 0, Qt::DashLine));
     }
-    if (moving) {
-        for (auto pen : {QPen(QColor(0,0,0,155), 3), QPen(QColor(57,218,255), 1.5)}) {
-            p.setPen(pen);
-            if (snap.vertical) p.drawLine(QPointF(center.x(), 0), QPointF(center.x(), height()));
-            if (snap.horizontal) p.drawLine(QPointF(0, center.y()), QPointF(width(), center.y()));
-        }
-    }
-    p.setPen(palette().text().color());
     const auto inner = rect().adjusted(9, 7, -9, -7);
-    if (compare || original) p.drawText(inner, Qt::AlignLeft | Qt::AlignTop, tr("Original"));
+    const auto caption = [&](Qt::Alignment flags, const QString &text) {
+        const auto area = p.boundingRect(inner, flags, text).adjusted(-4, -2, 4, 2);
+        if (box.intersects(area)) p.fillRect(area, palette().base());
+        p.setPen(palette().text().color());
+        p.drawText(inner, flags, text);
+    };
+    if (compare || original) caption(Qt::AlignLeft | Qt::AlignTop, tr("Original"));
     if (compare) {
-        p.drawText(inner, Qt::AlignRight | Qt::AlignTop, tr("Result"));
-        const QPointF handle(boundary, center.y());
+        caption(Qt::AlignRight | Qt::AlignTop, tr("Result"));
+        const QPointF handle(boundary, visible.center().y());
         p.setPen(QPen(Qt::white, 2));
         p.drawLine(QPointF(boundary, box.top()), QPointF(boundary, box.bottom()));
         p.setBrush(Qt::white);
@@ -134,14 +274,19 @@ void LayerCanvas::paintEvent(QPaintEvent *)
         }
     }
     const auto size = (original ? before : after).size();
-    p.setPen(palette().text().color());
-    p.drawText(inner, Qt::AlignBottom | Qt::AlignLeft,
-               QStringLiteral("%1 \u00d7 %2 px").arg(size.width()).arg(size.height())
-               + (safe ? QStringLiteral("   \u00b7   \u00d8 66 dp") : QString()));
+    caption(Qt::AlignBottom | Qt::AlignLeft, QStringLiteral("%1 \u00d7 %2 px").arg(size.width()).arg(size.height())
+            + (safe ? QStringLiteral("   \u00b7   \u00d8 66 dp") : QString()));
 }
 
 void LayerCanvas::mousePressEvent(QMouseEvent *e)
 {
+    if (panning || moving || sliding) return;
+    if (e->button() == Qt::MiddleButton) {
+        panning = true;
+        anchor = e->position() - pan;
+        updateCursor();
+        return;
+    }
     if (e->button() != Qt::LeftButton || !artworkRect().contains(e->position())) return;
     if (compare) {
         sliding = true;
@@ -157,8 +302,11 @@ void LayerCanvas::mousePressEvent(QMouseEvent *e)
 
 void LayerCanvas::drag(const QPointF &pos, Qt::KeyboardModifiers modifiers)
 {
-    const auto box = artworkRect();
-    if (sliding) {
+    const auto box = sliding ? visibleBox() : artworkRect();
+    if (panning) {
+        pan = pos - anchor;
+        updateView();
+    } else if (sliding) {
         divider = qBound(0., (pos.x() - box.left()) / box.width(), 1.);
         update();
     } else if (moving) {
@@ -188,6 +336,12 @@ void LayerCanvas::finish()
 
 void LayerCanvas::mouseReleaseEvent(QMouseEvent *e)
 {
+    if (panning && e->button() == Qt::MiddleButton) {
+        drag(e->position(), e->modifiers());
+        panning = false;
+        updateCursor();
+        return;
+    }
     if (e->button() != Qt::LeftButton) return;
     if (sliding || (moving && (e->position() != anchor || current != start)))
         drag(e->position(), e->modifiers());
@@ -196,14 +350,17 @@ void LayerCanvas::mouseReleaseEvent(QMouseEvent *e)
 
 void LayerCanvas::wheelEvent(QWheelEvent *e)
 {
-    if (!movable || moving || !e->angleDelta().y()) return e->ignore();
-    emit zoom(e->angleDelta().y() > 0 ? 2 : -2);
+    if (moving || panning || sliding || !e->angleDelta().y()) return e->ignore();
+    const auto steps = qBound(-8., e->angleDelta().y() / 120., 8.);
+    const auto value = zoomPercent();
+    const auto next = qRound(value * std::pow(1.25, steps));
+    zoomAt(next == value ? value + (steps > 0 ? 1 : -1) : next, e->position());
     e->accept();
 }
 
 void LayerCanvas::keyPressEvent(QKeyEvent *e)
 {
-    if (moving || sliding) return;
+    if (moving || sliding || panning) return;
     const auto step = e->modifiers().testFlag(Qt::ShiftModifier) ? 5. : 0.5;
     QPointF delta;
     switch (e->key()) {

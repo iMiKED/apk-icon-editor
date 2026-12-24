@@ -2010,6 +2010,22 @@ Download?</source>
 <context>
     <name>LayerEditor</name>
     <message>
+      <source>Zoom in</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>No layer</source>
       <translation type="unfinished"></translation>
     </message>

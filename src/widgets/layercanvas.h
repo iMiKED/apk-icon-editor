@@ -2,6 +2,7 @@
 #define LAYERCANVAS_H
 
 #include "drawarea.h"
+#include <QCache>
 
 struct LayerSnap {
     bool vertical = false;
@@ -25,18 +26,25 @@ public:
     bool compare = false;
     bool original = false;
     qreal divider = 0.5;
-    void display(const QPixmap &before, const QPixmap &after, QPointF offset, bool movable);
+    void display(const Icon &icon, IconLayer layer, const LayerEdits &edits, const MonochromeColors &colors,
+                 const QPixmap &before, const QPixmap &after, bool movable);
     static QPixmap masked(const QPixmap &image, DrawArea::PreviewShape shape);
     QRectF artworkRect() const;
+    int zoomPercent() const;
+    void setZoom(int percent);
+    void zoomBy(int steps);
+    void fitView();
+    static constexpr int maxZoom = 6400;
 
 signals:
     void moved(QPointF position);
-    void zoom(int steps);
+    void zoomChanged(int percent, bool fit);
     void gestureStarted();
     void gestureEnded();
 
 protected:
     void paintEvent(QPaintEvent *) override;
+    void resizeEvent(QResizeEvent *) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
@@ -45,11 +53,27 @@ protected:
 
 private:
     QPixmap before, after;
+    QMap<IconLayer, LayerSource> sources;
+    std::shared_ptr<const ResourceResolver> resources;
+    QCache<QPair<IconLayer, int>, QImage> rendered{34 * 1024}; // Two 2048 px layers.
+    Icon::Type density = Icon::Unknown;
+    IconLayer selected = IconLayer::Foreground;
+    LayerEdits draft;
+    MonochromeColors colors;
+    int zoom = 0; // Zero tracks the available viewport.
+    QPointF pan;
+    bool panning = false;
     bool movable = false;
     bool moving = false;
     bool sliding = false;
     QPointF current, start, anchor;
     LayerSnap snap;
+    int nativeSide() const;
+    QRectF visibleBox() const;
+    void updateView();
+    void zoomAt(int percent, QPointF point);
+    void updateCursor();
+    void paintLayer(QPainter &painter, IconLayer layer, const LayerEdit &edit, const QRectF &bounds);
     void drag(const QPointF &pos, Qt::KeyboardModifiers modifiers);
     void finish();
 };

@@ -3,6 +3,7 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QProgressBar>
@@ -12,6 +13,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScopeGuard>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QProcess>
 #include <QTreeView>
@@ -145,6 +147,34 @@ private slots:
         QVERIFY(!snap.vertical && !snap.horizontal);
     }
 
+    void canvasZoomKeepsSourceDetail()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        // A 0.2 dp stripe is subpixel at 192 px, but two pixels wide at 375%.
+        const auto path = dir.filePath("res/drawable/foreground.xml");
+        write(path, read(path).replace("M0,0 L108,0 L108,108 L0,108 Z", "M54,0 H54.2 V108 H54 Z"));
+        Apk::File file(dir.path());
+        auto *icon = adaptiveIcons(file.iconsModel).last();
+        const auto original = icon->originalPreview();
+        QCOMPARE(original.size(), QSize(192, 192));
+        LayerCanvas canvas(nullptr);
+        canvas.shape = DrawArea::PreviewShapeNone;
+        canvas.resize(580, 540);
+        canvas.display(*icon, IconLayer::Foreground, {}, {}, original, original, true);
+        canvas.show();
+        canvas.setZoom(375);
+        const auto ratio = canvas.devicePixelRatioF();
+        const auto center = (canvas.artworkRect().center() * ratio).toPoint();
+        const auto image = canvas.grab().toImage();
+        QVERIFY(image.pixelColor(center).green() < 15);
+        QVERIFY(image.pixelColor(center + QPoint(1, 0)).green() < 15);
+        QVERIFY(image.pixelColor(center + QPoint(2, 0)).green() > 240);
+        canvas.setZoom(100);
+        QCOMPARE(qRound(canvas.artworkRect().width() * ratio), 192);
+        QVERIFY(!icon->isModified());
+    }
+
     void layerEditorGestures()
     {
         QTemporaryDir dir;
@@ -167,6 +197,36 @@ private slots:
         auto *compare = editor.findChild<QToolButton *>("columns-2");
         QVERIFY(grid && undo && redo && compare);
         const auto start = canvas->artworkRect().center().toPoint();
+        auto *level = editor.findChild<QSpinBox *>("canvasZoom");
+        auto *fit = editor.findChild<QToolButton *>("scan");
+        auto *plus = editor.findChild<QToolButton *>("plus");
+        QVERIFY(level && fit && plus && fit->isChecked());
+        const auto fitted = canvas->artworkRect();
+        plus->click();
+        QVERIFY(!fit->isChecked() && fitted.width() < canvas->artworkRect().width());
+        level->setValue(1200);
+        QCOMPARE(canvas->zoomPercent(), 1200);
+        QTest::mousePress(canvas, Qt::MiddleButton, {}, start);
+        QTest::mouseRelease(canvas, Qt::MiddleButton, {}, start + QPoint(35, 18));
+        QVERIFY(canvas->artworkRect().center().x() > start.x());
+        QWheelEvent wheel(start, canvas->mapToGlobal(start), {}, QPoint(0, -120),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(canvas, &wheel);
+        QCOMPARE(level->value(), 960);
+        auto *density = editor.findChild<QComboBox *>("layerDensity");
+        QVERIFY(density && density->count() == family.size());
+        density->setCurrentIndex(0);
+        QCOMPARE(level->value(), 960);
+        QCOMPARE(qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()),
+                 qRound(family.first()->launcherSize().width() * 9.6));
+        density->setCurrentIndex(density->count() - 1);
+        level->setValue(1);
+        plus->click();
+        QVERIFY(level->value() > 1);
+        fit->click();
+        QCOMPARE(canvas->artworkRect(), fitted);
+        QVERIFY(!editor.changed() && !undo->isEnabled());
+        QCOMPARE(editor.edits().foreground.scale, 100.);
         const int unit = qRound(canvas->artworkRect().width() / 12.);
         grid->click();
         QCOMPARE(canvas->grid, 6);
@@ -341,6 +401,9 @@ private slots:
         QVERIFY(!action("choose-monochrome"));
         QVERIFY(!action("revertMonochrome"));
         QVERIFY(action("png-foreground") && action("xml-foreground"));
+        QCOMPARE(action("edit-combined")->x(), action("edit-foreground")->x());
+        QCOMPARE(action("png-background")->x(), action("png-foreground")->x());
+        QVERIFY(action("edit-background")->x() - action("choose-background")->geometry().right() <= 6);
         for (auto *item : {action("png-combined"), action("png-foreground"), action("xml-foreground")}) {
             QTest::mouseClick(item, Qt::LeftButton);
             QCOMPARE(area.layer(), IconLayer::Background);
@@ -361,9 +424,9 @@ private slots:
         QVERIFY(menu);
         QTRY_COMPARE(menu->focusWidget(), action("choose-foreground"));
         QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
-        QCOMPARE(menu->focusWidget(), action("edit-foreground"));
-        QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
         QCOMPARE(menu->focusWidget(), action("xml-foreground"));
+        QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
+        QCOMPARE(menu->focusWidget(), action("edit-foreground"));
         QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
         QCOMPARE(menu->focusWidget(), action("png-foreground"));
         QTest::keyClick(menu->focusWidget(), Qt::Key_Home);

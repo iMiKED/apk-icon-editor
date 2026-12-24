@@ -140,6 +140,23 @@ ResourceResolver::ResourceResolver(const QString &contentsPath, const QStringLis
     if (!QThread::currentThread()->isInterruptionRequested()) loadResourceTableAliases();
 }
 
+// Share the indexed Qt containers, but not the decoder thread's mutable
+// image, XML or diagnostic caches. The editor must not rescan the APK.
+ResourceResolver::ResourceResolver(const ResourceResolver &source, PreviewIndex)
+    : contentsPath(source.contentsPath), contentsPaths(source.contentsPaths), direction(source.direction),
+      configuration(source.configuration), localeRanks(source.localeRanks), theme(source.theme),
+      styleFiles(source.styleFiles), stylesLoaded(source.stylesLoaded), styles(source.styles),
+      paths(source.paths), colors(source.colors), aliases(source.aliases), tableFiles(source.tableFiles)
+{}
+
+std::shared_ptr<const ResourceResolver> ResourceResolver::previewResources() const
+{
+    if (auto existing = previewIndex.lock()) return existing;
+    std::shared_ptr<const ResourceResolver> index(new ResourceResolver(*this, PreviewIndex{}));
+    previewIndex = index;
+    return index;
+}
+
 QList<ResourceResolver::Candidate> ResourceResolver::candidates(const ResourceRef &ref, Icon::Type preferredType) const
 {
     if (!ref.isAttribute() && !ref.isValid() && !ref.original().startsWith('#')
