@@ -57,7 +57,7 @@ private:
     QSize launcherSize;
     QMap<IconLayer, LayerSource> sources;
     std::shared_ptr<const ResourceResolver> resources;
-    QCache<QPair<IconLayer, int>, QImage> rendered{34 * 1024}; // Two 2048 px layers.
+    QCache<QPair<int, int>, QImage> rendered{34 * 1024}; // Two 2048 px layers.
     Icon::Type density = Icon::Unknown;
     IconLayer selected = IconLayer::Foreground;
     LayerEdits draft;

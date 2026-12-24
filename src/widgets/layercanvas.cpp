@@ -169,7 +169,8 @@ void LayerCanvas::paintLayer(QPainter &p, IconLayer layer, const LayerEdit &edit
     if (edit.kind == LayerEdit::Original && source.hasXml() && resources) {
         const auto ratio = devicePixelRatioF();
         const int side = qBound(1, qRound(target.width() * ratio), 2048);
-        const auto key = qMakePair(layer, side);
+        // Qt 6.4 cannot hash a scoped enum inside a QPair.
+        const auto key = qMakePair(int(layer), side);
         if (const auto cached = rendered.object(key)) {
             image = *cached;
         } else {
