@@ -80,7 +80,11 @@ Choose **File > Review Changes** (Ctrl+Shift+E on Windows and Linux, Cmd+Shift+E
 
 Select an icon to compare both versions side by side or drag the divider across them. For adaptive icons, switch between **Whole icon** and **Layer** and select a changed density. A monochrome edit shows the themed icon. Changed Legacy alternatives appear separately. Select a property or translation to see both full values.
 
-Choose **Close** to continue editing or **Pack APK** to choose an output file. You can still pack directly from the main window.
+Use the arrow at the end of a row to restore a single layer, bitmap, property or translation. A layer includes all densities using that XML. **Restore icon** restores the changed layers of the selected adaptive icon. Linked Legacy copies follow the color artwork, but independently edited copies stay intact. The Legacy row restores the listed bitmap changes separately.
+
+The arrow on a group heading restores that group. **Restore all** covers the entire list. Restoring an icon, a group or the whole list requires confirmation. These commands return to the last successful pack, or the opened APK if you have not packed yet. **Revert Original** in the main window always uses the opened APK.
+
+While the review is open, use **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z), even when the list is empty. On macOS use Cmd instead of Ctrl. **Close** keeps the result and ends this undo history. Choose **Pack APK** to select an output file, or pack directly from the main window.
 
 ## Pack the APK
 

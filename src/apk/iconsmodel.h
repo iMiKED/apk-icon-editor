@@ -16,6 +16,8 @@ public:
     ~IconsModel();
 
     void add(const QString &filename, Icon::Type type = Icon::Unknown, Icon::Scope scope = Icon::ScopeApplication, Icon::EntryRole entryRole = Icon::EntryApplicationIcon);
+    bool addBitmap(const QString &path, Icon::Type type, const QImage &image);
+    bool hasAddition(bool banner) const;
     void addIcons(const QList<Icon *> &items); ///< Takes ownership of all items in the batch.
     struct Appearance {
         QPixmap preview;
@@ -36,6 +38,14 @@ public:
         IconLayer layer = IconLayer::Composite;
     };
     QList<Change> changes() const;
+    class ReviewState {
+        friend class IconsModel;
+        QMap<Icon *, Icon::EditState> edits;
+        QMap<Icon *, Icon::EditState> linked, pendingLegacy;
+        QMap<Icon *, QByteArray> hidden;
+    };
+    ReviewState restoreChanges(const QList<Change> &changes, bool allIcons = false);
+    void exchange(ReviewState &state);
     void acceptChanges();
     const ResourceDiagnostics &resourceIssues() const { return issues; }
     void addResourceIssues(const ResourceDiagnostics &value) { issues.append(value); }
@@ -67,11 +77,19 @@ public:
 private:
     static Appearance appearance(const Icon *icon);
     Appearance baseline(const Icon *icon) const;
-    QMap<const Icon *, Appearance> packed;
+    struct SavedIcon {
+        Appearance appearance;
+        Icon::EditState state;
+    };
+    Icon::EditState savedEdit(const Icon *icon) const;
+    void restoreLayers(Icon *icon, const QSet<IconLayer> &targets);
+    QMap<const Icon *, SavedIcon> packed;
     QSet<const Icon *> added;
-    QMap<QString, Change> removed;
+    QMap<Icon *, QByteArray> removed;
+    void hide(Icon *icon, const QByteArray &bytes);
     ResourceDiagnostics issues;
     QMap<Icon *, Icon::EditState> legacyBeforeReplacement;
+    QMap<Icon *, Icon::EditState> pendingLegacy, packedLegacy;
     bool replaceLegacy(Icon *icon, const QPixmap &image);
     IconFiles::History savedFiles;
     void sortIcons();

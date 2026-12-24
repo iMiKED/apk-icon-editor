@@ -2213,6 +2213,46 @@ Baixar?</translation>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Restaurar</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Reverter todas as alterações em «%1»?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Restaurar grupo: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Restaurar valor original: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Recuperar alterações</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Restaurar tudo</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Restaurar ícone</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Reverter todas as alterações?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Restaurar todas as camadas deste ícone?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Alterações a reverter: %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Parâmetro</translation>
     </message>

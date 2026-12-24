@@ -39,7 +39,7 @@ namespace Apk {
         void removeFiles();
 
         bool addIcon(Icon::Type type);
-        void removeIcon(Icon *icon);
+        bool removeIcon(Icon *icon);
         bool hasPendingDisabledLaunchers() const { return bool(pending); }
         Prepared disabledRequest() const;
         static void prepareDisabled(const Prepared &request);

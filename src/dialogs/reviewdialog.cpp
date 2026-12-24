@@ -9,21 +9,27 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QHeaderView>
 #include <QLabel>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScreen>
+#include <QScrollBar>
+#include <QShortcut>
 #include <QSlider>
 #include <QStackedWidget>
 #include <QStyledItemDelegate>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <algorithm>
+#include <numeric>
 
 namespace {
 
 const QString dot = QStringLiteral(" \u00b7 ");
-enum RowRole { EntryIndex = Qt::UserRole, OldValue, NewValue };
+enum RowRole { EntryIndex = Qt::UserRole, OldValue, NewValue, Category };
 
 QPixmap transparencyGrid(int cell, const QPalette &palette)
 {
@@ -110,6 +116,10 @@ public:
         line.setAlpha(30);
         p->setPen(line);
         p->drawLine(opt.rect.bottomLeft(), opt.rect.bottomRight());
+        if (index.column() == 1) {
+            p->restore();
+            return;
+        }
         p->setPen(fg);
         const auto text = [&](QRect rect, const QString &s, bool bold = false, int alignment = Qt::AlignLeft) {
             QFont f = opt.font;
@@ -118,7 +128,7 @@ public:
             p->drawText(rect, alignment | Qt::AlignVCenter,
                         p->fontMetrics().elidedText(s.simplified(), Qt::ElideRight, rect.width()));
         };
-        auto r = opt.rect.adjusted(group ? 32 : 28, 0, -12, 0);
+        auto r = opt.rect.adjusted(group ? 32 : 28, 0, -5, 0);
         const auto thumb = index.data(Qt::DecorationRole).value<QPixmap>();
         if (group) {
             p->save();
@@ -238,7 +248,7 @@ protected:
 
 };
 
-void ReviewDialog::collect(const Apk::File &file)
+void ReviewDialog::collect()
 {
     const QDir root(file.getContentsPath());
     const auto changes = file.iconsModel.changes();
@@ -268,12 +278,36 @@ void ReviewDialog::collect(const Apk::File &file)
         it->variants.append(change);
     }
 
+    const auto addRestore = [this](QTreeWidgetItem *item, const QString &label) {
+        auto *button = new QToolButton;
+        button->setObjectName(item->parent() ? "reviewRestore" : "reviewRestoreGroup");
+        button->setFocusPolicy(Qt::NoFocus);
+        button->setAutoRaise(true);
+        button->setToolTip(Qt::convertFromPlainText(label));
+        button->setAccessibleName(label);
+        button->setIcon(layerGlyph("rotate-ccw", palette().text().color(), 15, devicePixelRatioF()));
+        button->setIconSize({15, 15});
+        tree->setItemWidget(item, 1, button);
+        connect(button, &QToolButton::clicked, this, [this, item]() {
+            if (item->parent()) {
+                restore({item->data(0, EntryIndex).toInt()});
+            } else {
+                QList<int> rows;
+                for (int i = 0; i < item->childCount(); ++i)
+                    rows.append(item->child(i)->data(0, EntryIndex).toInt());
+                restore(rows, tr("Revert all changes in %1?").arg(item->data(0, Category).toString()),
+                        !entries.at(rows.first()).variants.isEmpty());
+            }
+        });
+    };
     QTreeWidgetItem *group = nullptr;
     const auto append = [&](const QString &category, int i) {
         if (!group) {
             group = new QTreeWidgetItem(tree);
             group->setFlags(Qt::ItemIsEnabled);
+            group->setData(0, Category, category);
             group->setExpanded(true);
+            addRestore(group, tr("Restore group: %1").arg(category));
         }
         const auto &entry = entries.at(i);
         auto *item = new QTreeWidgetItem(group, {entry.title});
@@ -289,6 +323,7 @@ void ReviewDialog::collect(const Apk::File &file)
                 item->setData(0, Qt::DecorationRole, thumb.scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         }
         item->setToolTip(0, Qt::convertFromPlainText(entry.title + "\n" + entry.path + "\n" + entry.after));
+        addRestore(item, tr("Restore original value: %1").arg(entry.title));
         group->setText(0, category + QString("  (%1)").arg(group->childCount()));
     };
     for (int i = 0; i < entries.size(); ++i) {
@@ -304,18 +339,18 @@ void ReviewDialog::collect(const Apk::File &file)
     }
 
     group = nullptr;
-    const auto &model = file.manifestModel;
+    auto &model = file.manifestModel;
     const QStringList keys = {"versionCode", "versionName", "minSdkVersion", "targetSdkVersion", "android:label"};
     for (int i = 0; i < model.rowCount(); ++i) {
         const auto old = model.savedValue(ManifestModel::ManifestRow(i));
         const auto value = model.index(i, 0).data();
         if (old == value) continue;
         const auto path = i == ManifestModel::ApplicationLabel ? "AndroidManifest.xml" : "apktool.yml";
-        entries.append({model.headerData(i, Qt::Vertical).toString(), old.toString(), value.toString(), keys.at(i), path, {}});
+        entries.append({model.headerData(i, Qt::Vertical).toString(), old.toString(), value.toString(), keys.at(i), path, {}, &model, i});
         append(QApplication::translate("MainWindow", "Properties"), entries.size() - 1);
     }
     group = nullptr;
-    const auto &titles = file.titlesModel;
+    auto &titles = file.titlesModel;
     for (int i = 0; i < titles.rowCount(); ++i) {
         const auto &title = titles.title(i);
         if (!title.wasModified()) continue;
@@ -324,13 +359,13 @@ void ReviewDialog::collect(const Apk::File &file)
         auto language = titles.index(i, TitlesModel::Language).data().toString();
         if (dir == "values") language = QApplication::translate("MainWindow", "Default");
         else if (language.isEmpty() || language == "C") language = dir.mid(7);
-        entries.append({language, title.original(), title.getValue(), title.resource(), QDir::toNativeSeparators("res/" + path), {}});
+        entries.append({language, title.original(), title.getValue(), title.resource(), QDir::toNativeSeparators("res/" + path), {}, &titles, i});
         append(QApplication::translate("MainWindow", "Translations"), entries.size() - 1);
     }
 }
 
-ReviewDialog::ReviewDialog(const Apk::File &file, const DrawArea *preview, QWidget *parent)
-    : QDialog(parent), preview(preview)
+ReviewDialog::ReviewDialog(Apk::File &file, const DrawArea *preview, QWidget *parent)
+    : QDialog(parent), file(file), preview(preview)
 {
     setWindowTitle(tr("Review Changes") + dot + QFileInfo(file.getFilePath()).fileName());
     setWindowFlag(Qt::WindowMaximizeButtonHint);
@@ -339,6 +374,9 @@ ReviewDialog::ReviewDialog(const Apk::File &file, const DrawArea *preview, QWidg
         "QTreeWidget#reviewTree, QFrame#reviewDetails {border:1px solid %1; background:palette(base);}"
         "QFrame#reviewHeader, QStackedWidget#reviewPages {background:palette(alternate-base);border-bottom:1px solid %1;}"
         "QToolButton {padding:2px;}"
+        "QTreeWidget QToolButton {border:none;background:transparent;}"
+        "QTreeWidget QToolButton:hover {background:rgba(128,128,128,55);}"
+        "QTreeWidget QToolButton:pressed {background:rgba(128,128,128,95);}"
         "QPushButton:checked, QToolButton:checked, QPushButton#reviewPack:enabled {"
         "background:palette(highlight);color:palette(highlighted-text);border:1px solid %1;border-radius:3px;}"
         "QPushButton#reviewPack:hover:enabled {border-color:palette(highlighted-text);}")
@@ -349,6 +387,11 @@ ReviewDialog::ReviewDialog(const Apk::File &file, const DrawArea *preview, QWidg
     layout->setSpacing(12);
     tree = new QTreeWidget;
     tree->setObjectName("reviewTree");
+    tree->setColumnCount(2);
+    tree->header()->setStretchLastSection(false);
+    tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    tree->header()->setSectionResizeMode(1, QHeaderView::Fixed);
+    tree->setColumnWidth(1, 38);
     tree->setHeaderHidden(true);
     tree->setIndentation(0);
     tree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -357,51 +400,228 @@ ReviewDialog::ReviewDialog(const Apk::File &file, const DrawArea *preview, QWidg
     tree->setExpandsOnDoubleClick(false);
     tree->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     tree->setAccessibleName(tr("Changes"));
-    collect(file);
-
-    auto *count = new QLabel(tr("Changes") + "  " + QString::number(entries.size()));
+    auto *head = new QHBoxLayout;
+    count = new QLabel;
     auto font = count->font();
     font.setWeight(QFont::DemiBold);
     font.setPointSizeF(font.pointSizeF() + 2);
     count->setFont(font);
-    layout->addWidget(count);
+    head->addWidget(count, 1);
+    for (bool forward : {false, true}) {
+        auto *button = new QToolButton;
+        (forward ? redo : undo) = button;
+        button->setObjectName(forward ? "reviewRedo" : "reviewUndo");
+        button->setFixedSize(29, 28);
+        const auto name = QApplication::translate("LayerEditor", forward ? "Redo" : "Undo");
+        const QKeySequence key(forward ? "Ctrl+Y" : "Ctrl+Z");
+        button->setAccessibleName(name);
+        button->setToolTip(name + " (" + key.toString(QKeySequence::NativeText) + ")");
+        button->setIcon(layerGlyph(forward ? "redo-2" : "undo-2", palette().buttonText().color(), 16, devicePixelRatioF()));
+        connect(button, &QToolButton::clicked, this, [this, forward] { replay(forward); });
+        auto *shortcut = new QShortcut(key, this);
+        if (forward) shortcut->setKeys({key, QKeySequence("Ctrl+Shift+Z")});
+        connect(shortcut, &QShortcut::activated, button, &QToolButton::click);
+        head->addWidget(button);
+    }
+    layout->addLayout(head);
     auto *body = new QHBoxLayout;
     body->setSpacing(12);
     layout->addLayout(body, 1);
     body->addWidget(tree, 8);
-    if (entries.isEmpty()) {
-        tree->hide();
-        auto *empty = new QLabel(tr("No changes"));
-        empty->setAlignment(Qt::AlignCenter);
-        empty->setFont(font);
-        body->addWidget(empty);
-    } else {
-        body->addWidget(buildDetails(), 7);
-        connect(tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item) {
-            if (!item->parent()) item->setExpanded(!item->isExpanded());
-            else if (selected && !selected->variants.isEmpty() && selected->variants.first().layer != IconLayer::Composite)
-                (layer->isChecked() ? whole : layer)->click();
-        });
-        connect(tree, &QTreeWidget::currentItemChanged, this, &ReviewDialog::select);
-        tree->setCurrentItem(tree->topLevelItem(0)->child(0));
-        tree->setFocus();
-    }
+    details = buildDetails();
+    body->addWidget(details, 7);
+    empty = new QWidget;
+    auto *emptyLayout = new QVBoxLayout(empty);
+    auto *message = new QLabel(tr("No changes"));
+    message->setFont(font);
+    emptyLayout->addStretch();
+    emptyLayout->addWidget(message, 0, Qt::AlignCenter);
+    bringBack = new QPushButton(tr("Bring back changes"));
+    bringBack->setObjectName("reviewBringBack");
+    bringBack->setMinimumHeight(30);
+    bringBack->setAutoDefault(false);
+    emptyLayout->addWidget(bringBack, 0, Qt::AlignCenter);
+    emptyLayout->addStretch();
+    connect(bringBack, &QPushButton::clicked, undo, &QToolButton::click);
+    body->addWidget(empty);
+    connect(tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item, int column) {
+        if (column != 0) return;
+        if (!item->parent()) item->setExpanded(!item->isExpanded());
+        else if (selected && !selected->variants.isEmpty() && selected->variants.first().layer != IconLayer::Composite)
+            (layer->isChecked() ? whole : layer)->click();
+    });
+    connect(tree, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item, QTreeWidgetItem *previous) {
+        if (previous) {
+            if (auto *button = qobject_cast<QToolButton *>(tree->itemWidget(previous, 1)))
+                button->setIcon(layerGlyph("rotate-ccw", tree->palette().text().color(), 15, devicePixelRatioF()));
+        }
+        select(item);
+    });
+    auto *remove = new QShortcut(QKeySequence::Delete, tree);
+    remove->setContext(Qt::WidgetShortcut);
+    connect(remove, &QShortcut::activated, this, [this]() {
+        auto *item = tree->currentItem();
+        if (item && item->parent()) restore({item->data(0, EntryIndex).toInt()});
+    });
 
     auto *buttons = new QHBoxLayout;
+    restoreAll = new QPushButton(tr("Restore all"));
+    restoreAll->setObjectName("reviewRestoreAll");
+    restoreBranch = new QPushButton(tr("Restore icon"));
+    restoreBranch->setObjectName("reviewRestoreBranch");
+    for (auto *button : {restoreAll, restoreBranch}) {
+        button->setMinimumSize(104, 30);
+        button->setAutoDefault(false);
+        buttons->addWidget(button);
+    }
+    connect(restoreAll, &QPushButton::clicked, this, [this]() {
+        QList<int> rows(entries.size());
+        std::iota(rows.begin(), rows.end(), 0);
+        restore(rows, tr("Revert all changes?"), true);
+    });
+    connect(restoreBranch, &QPushButton::clicked, this, [this]() {
+        restore(branch(), tr("Restore all layers of this icon?"));
+    });
     buttons->addStretch();
     auto *close = new QPushButton(QApplication::translate("ResourceDialog", "Close"));
-    auto *pack = new QPushButton(QApplication::translate("MainWindow", "Pack APK"));
+    pack = new QPushButton(QApplication::translate("MainWindow", "Pack APK"));
     pack->setObjectName("reviewPack");
     for (auto *button : {close, pack}) {
         button->setMinimumSize(button == pack ? 122 : 100, 30);
         button->setAutoDefault(false);
         buttons->addWidget(button);
     }
-    pack->setEnabled(!entries.isEmpty());
     connect(close, &QPushButton::clicked, this, &QDialog::reject);
     connect(pack, &QPushButton::clicked, this, &QDialog::accept);
     layout->addLayout(buttons);
+    refresh(0, false);
     resize(QSize(943, 580).boundedTo(screen()->availableGeometry().size() - QSize(30, 70)));
+}
+
+QList<int> ReviewDialog::branch() const
+{
+    QList<int> rows;
+    if (!selected || selected->variants.isEmpty()) return rows;
+    const auto *icon = selected->variants.first().icon;
+    if (!icon || !icon->isAdaptiveIcon()) return rows;
+    for (int i = 0; i < entries.size(); ++i) {
+        const auto &variants = entries.at(i).variants;
+        if (!variants.isEmpty() && icon->sameXmlFamily(variants.first().icon)) rows.append(i);
+    }
+    return rows;
+}
+
+void ReviewDialog::refresh(int index, bool isolated, const Entry *keep)
+{
+    const QSignalBlocker blocker(tree);
+    const auto scroll = tree->verticalScrollBar()->value();
+    QSet<QString> collapsed;
+    for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+        auto *group = tree->topLevelItem(i);
+        if (!group->isExpanded()) collapsed.insert(group->data(0, Category).toString());
+    }
+    selected = nullptr;
+    tree->clear();
+    entries.clear();
+    collect();
+    count->setText(tr("Changes") + "  " + QString::number(entries.size()));
+    undo->setEnabled(!undoStack.isEmpty());
+    redo->setEnabled(!redoStack.isEmpty());
+    empty->setVisible(!hasChanges());
+    tree->setVisible(hasChanges());
+    details->setVisible(hasChanges());
+    restoreAll->setEnabled(hasChanges());
+    pack->setEnabled(hasChanges());
+    bringBack->setVisible(!undoStack.isEmpty());
+    restoreBranch->hide();
+    if (!hasChanges()) {
+        if (!undoStack.isEmpty()) bringBack->setFocus();
+        return;
+    }
+
+    // Keep an unrelated comparison selected even if the rows above disappeared.
+    if (keep) {
+        for (int i = 0; i < entries.size(); ++i) {
+            const auto &entry = entries.at(i);
+            if (entry.model != keep->model || entry.row != keep->row) continue;
+            if (!entry.model) {
+                const auto &a = entry.variants.first(), &b = keep->variants.first();
+                if (a.icon != b.icon || a.path != b.path || a.layer != b.layer) continue;
+            }
+            index = i;
+            break;
+        }
+    }
+    index = qBound(0, index, int(entries.size()) - 1);
+    QTreeWidgetItem *next = nullptr;
+    for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+        auto *group = tree->topLevelItem(i);
+        group->setExpanded(!collapsed.contains(group->data(0, Category).toString()));
+        for (int j = 0; j < group->childCount(); ++j)
+            if (group->child(j)->data(0, EntryIndex).toInt() == index) next = group->child(j);
+    }
+    next->parent()->setExpanded(true);
+    tree->setCurrentItem(next);
+    select(next);
+    if (isolated && !layer->isHidden() && !selected->variants.isEmpty()) layer->click();
+    tree->verticalScrollBar()->setValue(scroll);
+    tree->scrollToItem(next);
+    tree->setFocus();
+}
+
+void ReviewDialog::restore(const QList<int> &rows, const QString &question, bool allIcons)
+{
+    if (rows.isEmpty() || !selected) return;
+    if (!question.isEmpty()) {
+        QMessageBox confirm(QMessageBox::Question, tr("Review Changes"),
+                            question + "\n" + tr("Changes to revert: %1").arg(rows.size()),
+                            QMessageBox::Yes | QMessageBox::Cancel, this);
+        confirm.setTextFormat(Qt::PlainText);
+        confirm.setDefaultButton(QMessageBox::Cancel);
+        confirm.button(QMessageBox::Yes)->setText(tr("Restore"));
+        confirm.button(QMessageBox::Cancel)->setText(QApplication::translate("LayerEditor", "Cancel"));
+        if (confirm.exec() != QMessageBox::Yes) return;
+    }
+    const auto keep = *selected;
+    Restoration action;
+    action.selection = int(selected - entries.constData());
+    action.isolated = layer->isChecked();
+    QList<IconsModel::Change> icons;
+    for (int i : rows) {
+        const auto &entry = entries.at(i);
+        if (entry.model) {
+            const auto field = entry.model->index(entry.row, 0);
+            action.fields.append({entry.model, entry.row, field.data()});
+            entry.model->setData(field, entry.model == &file.manifestModel
+                ? file.manifestModel.savedValue(ManifestModel::ManifestRow(entry.row)) : QVariant(entry.before));
+        } else {
+            icons.append(entry.variants);
+        }
+    }
+    action.icons = file.iconsModel.restoreChanges(icons, allIcons);
+    undoStack.append(action);
+    redoStack.clear();
+    refresh(action.selection, action.isolated, &keep);
+}
+
+void ReviewDialog::replay(bool forward)
+{
+    auto &from = forward ? redoStack : undoStack;
+    if (from.isEmpty()) return;
+    auto action = from.takeLast();
+    file.iconsModel.exchange(action.icons);
+    for (auto &field : action.fields) {
+        const auto index = field.model->index(field.row, 0);
+        const auto old = index.data();
+        field.model->setData(index, field.value);
+        field.value = old;
+    }
+    const auto index = action.selection;
+    const auto isolated = action.isolated;
+    action.selection = selected ? int(selected - entries.constData()) : 0;
+    action.isolated = layer->isChecked();
+    (forward ? undoStack : redoStack).append(std::move(action));
+    refresh(index, isolated);
 }
 
 QWidget *ReviewDialog::buildDetails()
@@ -525,6 +745,9 @@ void ReviewDialog::select(QTreeWidgetItem *item)
 {
     if (!item || !item->parent()) return;
     selected = &entries.at(item->data(0, EntryIndex).toInt());
+    restoreBranch->setVisible(branch().size() > 1);
+    auto *restore = qobject_cast<QToolButton *>(tree->itemWidget(item, 1));
+    if (restore) restore->setIcon(layerGlyph("rotate-ccw", tree->palette().highlightedText().color(), 15, devicePixelRatioF()));
     const bool artwork = !selected->variants.isEmpty();
     displayModes->setVisible(artwork);
     pages->setCurrentIndex(artwork ? 0 : 1);

@@ -56,13 +56,12 @@ public:
     void setVersionCode(int value);
     void setVersionName(const QString &value);
 
-    bool addApplicationIcon();
-    bool addApplicationBanner();
-    bool stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files);
+    bool stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files, bool addIcon, bool addBanner);
     bool stageVersion(Apk::PackFiles &files);
     void accept(const Apk::PackFiles &files);
 
 private:
+    bool addApplicationBanner(QDomElement application);
     void parseApplication();
     void parseVersion(const QString &yaml);
     bool saveXml();

@@ -208,18 +208,27 @@ void Manifest::parseApplication()
     calendarArrays.removeDuplicates();
 }
 
-bool Manifest::stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files)
+bool Manifest::stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files, bool addIcon, bool addBanner)
 {
     // The decoded manifest can also be edited outside the Properties tab.
     QByteArray input;
     if (!files.read(xmlPath, input)) return false;
-    if (changes.isEmpty() && label == applicationLabel.value())
+    if (!addIcon && !addBanner && changes.isEmpty() && label == applicationLabel.value())
         return files.replace(xmlPath, input, input);
     QDomDocument doc;
     if (!doc.setContent(input)) return false;
     auto app = doc.firstChildElement("manifest").firstChildElement("application");
     if (app.isNull()) return false;
     bool changed = false;
+    if (addIcon) {
+        if (!attributeValue(app, "android:icon").isEmpty()) return false;
+        app.setAttribute("android:icon", "@drawable/icon_custom");
+        changed = true;
+    }
+    if (addBanner) {
+        if (attributeValue(app, "android:banner") != getApplicationBanner() || !addApplicationBanner(app)) return false;
+        changed = true;
+    }
     if (label != applicationLabel.value()) {
         auto attr = attributeByName(app, "android:label");
         if (attr.value() != applicationLabel.value() || attr.isNull() != applicationLabel.isNull()) return false;
@@ -368,7 +377,9 @@ void Manifest::setMinSdk(int value)
 
 void Manifest::setTargetSdk(int value)
 {
-    targetSdk = qMax(1, value);
+    // An absent SDK is represented as zero. Review must be able to restore it.
+    const bool absent = regexTargetSdk.match(savedYml).captured(1).toInt() == 0;
+    targetSdk = qMax(absent ? 0 : 1, value);
 }
 
 void Manifest::setVersionCode(int value)
@@ -381,22 +392,8 @@ void Manifest::setVersionName(const QString &value)
     versionName = value;
 }
 
-bool Manifest::addApplicationIcon()
+bool Manifest::addApplicationBanner(QDomElement application)
 {
-    if (!applicationIcon.value().isEmpty()) {
-        return false;
-    }
-    QDomElement application = xml.firstChildElement("manifest").firstChildElement("application");
-    application.setAttribute("android:icon", "@drawable/icon_custom");
-    applicationIcon = application.attributeNode("android:icon");
-    return saveXml();
-}
-
-bool Manifest::addApplicationBanner()
-{
-    // TODO Refactor:
-
-    QDomElement application = xml.firstChildElement("manifest").firstChildElement("application");
     QDomElement intent;
 
     QDomElement activity = application.firstChildElement("activity");
@@ -421,17 +418,13 @@ bool Manifest::addApplicationBanner()
         }
     }
 
-    if (!intent.isNull()) {
-        // Add intent:
-        QDomElement tvlauncher = xml.createElement("category");
-        tvlauncher.setTagName("category");
+    if (intent.isNull()) return false;
+    if (findIntentByCategory(intent.parentNode().toElement(), "LEANBACK_LAUNCHER").isNull()) {
+        QDomElement tvlauncher = application.ownerDocument().createElement("category");
         tvlauncher.setAttribute("android:name", "android.intent.category.LEANBACK_LAUNCHER");
         intent.appendChild(tvlauncher);
-        // Add application attribute:
-        application.setAttribute("android:banner", "@drawable/banner_custom");
-        applicationBanner = attributeByName(application, "android:banner");
-        return saveXml();
     }
+    application.setAttribute("android:banner", "@drawable/banner_custom");
     return true;
 }
 

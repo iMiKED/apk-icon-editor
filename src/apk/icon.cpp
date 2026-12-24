@@ -309,7 +309,8 @@ bool Icon::revert()
 
 Icon::EditState Icon::editState() const
 {
-    return { pixmap, modified, linkedLegacy, isColorize, isFlipX, isFlipY, angle, color, depth, blur, corners };
+    return { pixmap, modified, linkedLegacy, isColorize, isFlipX, isFlipY, angle, color, depth, blur, corners,
+             pixmapFx, edits, replacementBackground, replacementLayers, previewSize, monochromeEdited, replacementMonochrome };
 }
 
 void Icon::restoreEditState(const EditState &state)
@@ -322,7 +323,14 @@ void Icon::restoreEditState(const EditState &state)
     depth = state.depth;
     blur = state.blur;
     corners = state.corners;
-    setPixmap(state.image);
+    pixmap = state.image;
+    pixmapFx = state.rendered;
+    edits = state.edits;
+    replacementBackground = state.background;
+    replacementLayers = state.layers;
+    previewSize = state.previewSize;
+    monochromeEdited = state.monochromeEdited;
+    replacementMonochrome = state.monochrome;
     modified = state.modified;
     linkedLegacy = state.linkedLegacy;
     emit updated();

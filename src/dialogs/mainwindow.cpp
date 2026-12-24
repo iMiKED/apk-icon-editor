@@ -1790,7 +1790,9 @@ void MainWindow::init_slots()
         if (auto *editor = QApplication::focusWidget(); editor &&
                 (tableTitles->isAncestorOf(editor) || tableManifest->isAncestorOf(editor))) editor->clearFocus();
         ReviewDialog review(*apk, drawArea, this);
-        if (review.exec() == QDialog::Accepted) apk_save();
+        const auto result = review.exec();
+        setWindowModified(review.hasChanges());
+        if (result == QDialog::Accepted) apk_save();
     });
     connect(actApkExplore, SIGNAL(triggered()), this, SLOT(apk_explore()));
     connect(actApkClose, SIGNAL(triggered()), this, SLOT(apk_close()));
@@ -3469,8 +3471,9 @@ void MainWindow::removeIcon()
     if (resourcePreview) return;
     Icon *icon = drawArea->getIcon();
     if (icon && QMessageBox::question(this, QString(), tr("Are you sure you want to delete this icon?")) == QMessageBox::Yes) {
-        apk->removeIcon(icon);
-        setWindowModified(true);
+        if (apk->removeIcon(icon)) setWindowModified(true);
+        else error(tr("Remove Icon"), QApplication::translate("Cloud", "Could not open local file."),
+                   Path::display(icon->getFilename()));
     }
 }
 

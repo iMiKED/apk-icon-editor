@@ -2213,6 +2213,46 @@ Frissíted?</translation>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Visszaállítás</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Visszavonja a(z) „%1” csoport összes módosítását?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Csoport visszaállítása: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Eredeti érték visszaállítása: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Módosítások visszahozása</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Összes visszaállítása</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Ikon visszaállítása</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Visszavonja az összes módosítást?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Visszaállítja az ikon összes rétegét?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Visszavonandó módosítások: %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Paraméter</translation>
     </message>

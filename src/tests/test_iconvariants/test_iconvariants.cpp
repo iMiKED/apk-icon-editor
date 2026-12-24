@@ -8,6 +8,7 @@
 #include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QProgressBar>
 #include <QFileDialog>
 #include <QLabel>
@@ -269,6 +270,327 @@ private slots:
         QCOMPARE(changes.first().path, removed);
         model.add(removed);
         QVERIFY(model.changes().isEmpty());
+    }
+
+    void reviewRestoreLayers()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        auto *source = adaptiveIcons(model).last();
+        const auto legacy = model.legacyAlternatives(source);
+        const auto xml = source->getAdaptiveXmlPath();
+        const auto originalXml = read(xml);
+        QVERIFY(legacy.first()->replace(artwork()));
+        legacy.first()->setAngle(90);
+        const auto manual = legacy.first()->getPixmap().toImage();
+        LayerEdits edit;
+        edit.foreground.scale = 48;
+        edit.foreground.offset = {2, -3};
+        edit.background.kind = LayerEdit::Solid;
+        edit.background.color = QColor("#195c98");
+        edit.monochrome.kind = LayerEdit::Image;
+        edit.monochrome.image = artwork().toImage();
+        QVERIFY(model.applyLayers(source, edit, true));
+        QVERIFY(legacy.last()->replace(solid(Qt::yellow)));
+        const auto current = source->getPixmap().toImage();
+        const auto mask = source->themedMask();
+        const auto first = model.changes().first();
+        QCOMPARE(first.layer, IconLayer::Foreground);
+        auto step = model.restoreChanges({first});
+        for (auto *icon : adaptiveIcons(model)) {
+            QVERIFY(!icon->layerEdits().foreground.changed());
+            QCOMPARE(icon->layerEdits().background.color, edit.background.color);
+        }
+        QCOMPARE(source->themedMask(), mask);
+        QVERIFY(legacy.first()->isLinkedLegacy());
+        QCOMPARE(legacy.last()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::yellow));
+        QCOMPARE(read(xml), originalXml);
+        const auto remaining = source->getPixmap().toImage();
+        QVERIFY(current != remaining);
+        model.exchange(step);
+        QCOMPARE(source->getPixmap().toImage(), current);
+        QVERIFY(source->layerEdits() == edit);
+        model.exchange(step);
+        QCOMPARE(source->getPixmap().toImage(), remaining);
+        auto bg = model.restoreChanges({model.changes().first()});
+        QCOMPARE(source->getPixmap().toImage(), source->originalPreview().toImage());
+        QCOMPARE(legacy.first()->getPixmap().toImage(), manual);
+        QCOMPARE(legacy.first()->getAngle(), 90);
+        QVERIFY(!legacy.first()->isLinkedLegacy());
+        QCOMPARE(source->themedMask(), mask);
+        model.exchange(bg);
+        QVERIFY(legacy.first()->isLinkedLegacy());
+        QVERIFY(file.saveIcons());
+        QVERIFY(read(xml).contains("@drawable/foreground"));
+        QVERIFY(read(xml).contains(QFileInfo(source->getAdaptiveDescriptor().fullBackgroundPath).baseName().toUtf8()));
+        QVERIFY(read(xml).contains("monochrome"));
+    }
+
+    void reviewRestoreMatchingLegacy()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        auto *source = adaptiveIcons(model).last();
+        auto *legacy = model.legacyAlternatives(source).last();
+        const auto original = legacy->getPixmap();
+        QVERIFY(legacy->replace(artwork()));
+        QVERIFY(model.replaceAdaptive(source, original, {}, true));
+        QVERIFY(legacy->isLinkedLegacy());
+        auto all = model.restoreChanges(model.changes(), true);
+        QVERIFY(model.changes().isEmpty());
+        QCOMPARE(legacy->getPixmap().toImage(), original.toImage());
+        model.exchange(all);
+        QVERIFY(legacy->isLinkedLegacy());
+        model.restoreChanges({model.changes().first()});
+        QCOMPARE(legacy->getPixmap().toImage(), artwork().toImage());
+    }
+
+    void reviewRestoreCheckpoint()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        auto *icon = adaptiveIcons(model).last();
+        LayerEdits layers;
+        layers.foreground.kind = LayerEdit::Image;
+        layers.foreground.image = artwork().toImage();
+        layers.foreground.scale = 71;
+        layers.background.kind = LayerEdit::Solid;
+        layers.background.color = Qt::cyan;
+        QVERIFY(model.applyLayers(icon, layers, true));
+        Apk::File::PackCheckpoint checkpoint;
+        QVERIFY(file.saveIcons(nullptr, &checkpoint));
+        file.acceptPack(checkpoint);
+        const auto committed = icon->getPixmap().toImage();
+        const auto xml = read(icon->getAdaptiveXmlPath());
+        const auto oldLegacy = model.legacyAlternatives(icon).last()->getPixmap().toImage();
+        auto next = layers;
+        next.foreground.scale = 133;
+        next.background.color = Qt::yellow;
+        QVERIFY(model.applyLayers(icon, next, true));
+        model.restoreChanges({model.changes().first()});
+        QVERIFY(icon->layerEdits().foreground == layers.foreground);
+        QCOMPARE(icon->layerEdits().background.color, next.background.color);
+        model.restoreChanges({model.changes().first()});
+        QCOMPARE(icon->getPixmap().toImage(), committed);
+        QCOMPARE(model.legacyAlternatives(icon).last()->getPixmap().toImage(), oldLegacy);
+        QVERIFY(model.changes().isEmpty());
+        QVERIFY(model.revert(icon));
+        QVERIFY(!model.changes().isEmpty());
+        auto step = model.restoreChanges(model.changes());
+        QVERIFY(model.changes().isEmpty());
+        model.exchange(step);
+        QVERIFY(!icon->isModified());
+        model.exchange(step);
+        QCOMPARE(icon->getPixmap().toImage(), committed);
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(icon->getAdaptiveXmlPath()), xml);
+    }
+
+    void reviewRestoreBitmaps()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path(), false);
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        IconsProxy proxy;
+        proxy.setSourceModel(&model);
+        QAbstractItemModelTester tester(&model);
+        QAbstractItemModelTester proxyTester(&proxy);
+        auto *icon = model.first();
+        const auto removed = icon->getFilename();
+        const auto bytes = read(removed);
+        const auto added = dir.filePath("res/mipmap-hdpi/launcher.png");
+        file.removeIcon(icon);
+        QVERIFY(file.addIcon(Icon::Hdpi));
+        QVERIFY(!QFile::exists(added));
+        QCOMPARE(read(removed), bytes);
+        QCOMPARE(model.changes().size(), 2);
+        auto restore = model.restoreChanges(model.changes());
+        QVERIFY(model.changes().isEmpty());
+        QCOMPARE(model.first(), icon);
+        model.exchange(restore);
+        QCOMPARE(model.changes().size(), 2);
+        QVERIFY(!QFile::exists(added));
+        QCOMPARE(read(removed), bytes);
+        write(removed, "external change");
+        QString failed;
+        QVERIFY(!file.saveIcons(&failed));
+        QCOMPARE(failed, removed);
+        QCOMPARE(read(removed), "external change");
+        write(removed, bytes);
+        Apk::File::PackCheckpoint attempt;
+        QVERIFY(file.saveIcons(&failed, &attempt));
+        QVERIFY(!QFile::exists(removed));
+        QVERIFY(QFile::exists(added));
+        QVERIFY(file.rollbackIcons(attempt, &failed));
+        QCOMPARE(read(removed), bytes);
+        QVERIFY(!QFile::exists(added));
+        QVERIFY(file.saveIcons(&failed, &attempt));
+        file.acceptPack(attempt);
+        QVERIFY(model.changes().isEmpty());
+        QVERIFY(file.saveIcons());
+        QVERIFY(!QFile::exists(removed));
+        QVERIFY(QFile::exists(added));
+        QVERIFY(model.first()->replace(artwork()));
+        QVERIFY(file.saveIcons());
+    }
+
+    void reviewRestoreSingleDensityCheckpoint()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        const auto family = adaptiveIcons(model);
+        auto *source = family.last();
+        QVERIFY(source->replace(artwork()));
+        source->setAngle(90);
+        const auto saved = source->layerSource(IconLayer::Foreground).image;
+        Apk::File::PackCheckpoint checkpoint;
+        QVERIFY(file.saveIcons(nullptr, &checkpoint));
+        file.acceptPack(checkpoint);
+
+        LayerEdits layers;
+        layers.foreground.scale = 75;
+        layers.background.kind = LayerEdit::Solid;
+        layers.background.color = Qt::yellow;
+        QVERIFY(model.applyLayers(source, layers, false));
+        auto step = model.restoreChanges({model.changes().first()});
+        QCOMPARE(source->layerSource(IconLayer::Foreground).image, saved);
+        QCOMPARE(source->getAngle(), 90);
+        for (auto *icon : family) QCOMPARE(icon->layerEdits().background.color, layers.background.color);
+        model.exchange(step);
+        QCOMPARE(source->getAngle(), 0);
+        model.exchange(step);
+        QVERIFY(file.saveIcons());
+        Apk::File reopened(dir.path());
+        const auto result = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(result.size(), family.size());
+        for (int i = 0; i < family.size(); ++i)
+            QCOMPARE(result[i]->getPixmap().toImage(), family[i]->getPixmap().toImage());
+    }
+
+    void reviewRestoreNewLauncher()
+    {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("AndroidManifest.xml");
+        const QByteArray original = "<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application>"
+            "<activity android:name='Main'><intent-filter><category android:name='android.intent.category.LAUNCHER'/>"
+            "</intent-filter></activity></application></manifest>";
+        write(path, original);
+        Apk::File file(dir.path());
+        QVERIFY(file.addIcon(Icon::Hdpi));
+        QVERIFY(file.addIcon(Icon::TvBanner));
+        auto &model = file.iconsModel;
+        QCOMPARE(model.changes().size(), 2);
+        QCOMPARE(read(path), original);
+        auto step = model.restoreChanges(model.changes());
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(path), original);
+        model.exchange(step);
+        Apk::File::PackCheckpoint attempt;
+        QVERIFY(file.saveIcons(nullptr, &attempt));
+        QVERIFY(read(path).contains("@drawable/icon_custom"));
+        QVERIFY(read(path).contains("@drawable/banner_custom"));
+        QVERIFY(read(path).contains("LEANBACK_LAUNCHER"));
+        QVERIFY(attempt.metadata.rollback().isEmpty());
+        QVERIFY(file.rollbackIcons(attempt, nullptr));
+        QCOMPARE(read(path), original);
+    }
+
+    void reviewRestoreHistory()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        auto *source = adaptiveIcons(model).last();
+        QVERIFY(model.replaceAdaptive(source, artwork(), {Qt::cyan, {}}, true));
+        const auto version = file.manifestModel.index(ManifestModel::VersionName, 0);
+        QVERIFY(file.manifestModel.setData(version, "1.5"));
+        const auto sdk = file.manifestModel.index(ManifestModel::TargetSdk, 0);
+        QVERIFY(file.manifestModel.setData(sdk, 33));
+        file.titlesModel.add(dir.filePath("res/values/strings.xml"), "app", "First");
+        file.titlesModel.add(dir.filePath("res/values-de/strings.xml"), "app", "Second");
+        file.titlesModel.applyToAll("Review");
+        DrawArea area;
+        ReviewDialog review(file, &area);
+        review.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&review));
+        auto *tree = review.findChild<QTreeWidget *>("reviewTree");
+        const auto click = [&](int group, int row = -1) {
+            auto *item = tree->topLevelItem(group);
+            if (row >= 0) item = item->child(row);
+            auto *button = qobject_cast<QToolButton *>(tree->itemWidget(item, 1));
+            QVERIFY(button && button->isVisible());
+            QTest::mouseClick(button, Qt::LeftButton);
+        };
+        const auto confirm = [](bool yes) {
+            QTimer::singleShot(0, [yes]() {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                QVERIFY(box);
+                box->button(yes ? QMessageBox::Yes : QMessageBox::Cancel)->click();
+            });
+        };
+        auto *undo = review.findChild<QToolButton *>("reviewUndo");
+        auto *redo = review.findChild<QToolButton *>("reviewRedo");
+        auto *all = review.findChild<QPushButton *>("reviewRestoreAll");
+        auto *branch = review.findChild<QPushButton *>("reviewRestoreBranch");
+        QVERIFY(!undo->isEnabled() && !redo->isEnabled() && branch->isVisible());
+        click(2, 0);
+        QCOMPARE(file.titlesModel.title(0).getValue(), "First");
+        QCOMPARE(file.titlesModel.title(1).getValue(), "Review");
+        QTest::keyClick(tree, Qt::Key_Z, Qt::ControlModifier);
+        QCOMPARE(file.titlesModel.title(0).getValue(), "Review");
+        QTest::keyClick(tree, Qt::Key_Y, Qt::ControlModifier);
+        QCOMPARE(file.titlesModel.title(0).getValue(), "First");
+        undo->click();
+        confirm(false);
+        click(1);
+        QCOMPARE(version.data().toString(), "1.5");
+        QVERIFY(redo->isEnabled());
+        confirm(true);
+        click(1);
+        QVERIFY(!redo->isEnabled());
+        QCOMPARE(sdk.data().toInt(), 0);
+        QVERIFY(version.data().toString().isEmpty());
+        undo->click();
+        QCOMPARE(version.data().toString(), "1.5");
+        QCOMPARE(sdk.data().toInt(), 33);
+        tree->setCurrentItem(tree->topLevelItem(0)->child(0));
+        confirm(true);
+        branch->click();
+        QVERIFY(model.changes().isEmpty());
+        QVERIFY(review.hasChanges());
+        undo->click();
+        QVERIFY(source->hasReplacementBackground());
+        click(0, 1);
+        QVERIFY(!source->hasReplacementBackground());
+        QVERIFY(source->layerEdits().foreground.changed());
+        QVERIFY(!source->layerEdits().background.changed());
+        confirm(true);
+        all->click();
+        QVERIFY(!review.hasChanges());
+        QVERIFY(!all->isEnabled() && !review.findChild<QPushButton *>("reviewPack")->isEnabled());
+        auto *bringBack = review.findChild<QPushButton *>("reviewBringBack");
+        QVERIFY(bringBack->isVisible());
+        bringBack->click();
+        QVERIFY(review.hasChanges());
+        QVERIFY(!source->layerEdits().background.changed());
+        QCOMPARE(file.titlesModel.title(0).getValue(), "Review");
+        QVERIFY(redo->isEnabled());
+        review.activateWindow();
+        QTRY_VERIFY(review.isActiveWindow());
+        QTest::keyClick(tree, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+        QVERIFY(!review.hasChanges());
+        QVERIFY(model.changes().isEmpty());
+        QCOMPARE(file.titlesModel.title(1).getValue(), "Second");
     }
 
     void reviewOneDensity()
@@ -3572,6 +3894,14 @@ private slots:
         const auto original = read(xml);
         QVERIFY(file.iconsModel.replaceAdaptive(source, artwork(), {}, false, {220, 220},
                                                  {MonochromeEdit::Image, artwork().toImage()}));
+        const auto selection = file.iconsModel.changes().first();
+        QCOMPARE(selection.layer, IconLayer::Foreground);
+        auto step = file.iconsModel.restoreChanges({selection});
+        for (const auto *icon : icons) {
+            QVERIFY(icon->hasMonochromeEdit());
+            QVERIFY(!icon->layerEdits().foreground.changed());
+        }
+        file.iconsModel.exchange(step);
         QVERIFY(file.saveIcons());
         const auto saved = read(xml);
         QVERIFY(saved != original);
@@ -3747,6 +4077,12 @@ private slots:
         QVERIFY(file.iconsModel.replaceAdaptive(family.first(), {}, {}, false, {},
                                                  {MonochromeEdit::Image, artwork().toImage()}));
         QVERIFY(family.last()->replace(solid(Qt::cyan)));
+        const auto mask = file.iconsModel.changes().first();
+        QCOMPARE(mask.layer, IconLayer::Monochrome);
+        auto step = file.iconsModel.restoreChanges({mask});
+        QVERIFY(!family.first()->hasMonochromeEdit());
+        QCOMPARE(family.last()->getPixmap().toImage().pixelColor(0, 0), QColor(Qt::cyan));
+        file.iconsModel.exchange(step);
         QVERIFY(file.saveIcons());
         QCOMPARE(read(layer), bitmap);
         Apk::File reopened(dir.path());
@@ -4685,11 +5021,24 @@ private slots:
         layers.foreground.offset = QPointF(6, -6);
         layers.foreground.scale = 75;
         layers.monochrome = layers.foreground;
+        layers.background.kind = LayerEdit::Solid;
+        layers.background.color = Qt::yellow;
         QVERIFY(apk.iconsModel.applyLayers(before.first(), layers, false));
         LayerEdits round;
         round.background.kind = LayerEdit::Solid;
         round.background.color = QColor("#342989");
         QVERIFY(apk.iconsModel.applyLayers(before.last(), round, false));
+        const auto changes = apk.iconsModel.changes();
+        const auto background = std::find_if(changes.cbegin(), changes.cend(), [&](const auto &change) {
+            return change.icon == before.first() && change.layer == IconLayer::Background;
+        });
+        QVERIFY(background != changes.cend());
+        auto action = apk.iconsModel.restoreChanges({*background});
+        apk.iconsModel.exchange(action);
+        QCOMPARE(before.first()->layerEdits().background.color, QColor(Qt::yellow));
+        apk.iconsModel.exchange(action);
+        QVERIFY(!before.first()->layerEdits().background.changed());
+        QCOMPARE(before.last()->layerEdits().background.color, round.background.color);
         QVERIFY(apk.saveIcons());
         QVERIFY(apktool({ "b", root, "-o", packed, "-p", frameworks }));
         QVERIFY(apktool({ "d", packed, "-s", "--res-resolve-mode", "greedy", "-o", output, "-p", frameworks }));

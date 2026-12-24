@@ -2213,6 +2213,46 @@ Download?</source>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Επαναφορά</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Αναίρεση όλων των αλλαγών στην ομάδα «%1»;</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Επαναφορά ομάδας: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Επαναφορά αρχικής τιμής: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Επαναφορά αλλαγών</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Επαναφορά όλων</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Επαναφορά εικονιδίου</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Αναίρεση όλων των αλλαγών;</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Επαναφορά όλων των επιπέδων αυτού του εικονιδίου;</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Αλλαγές προς αναίρεση: %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Παράμετρος</translation>
     </message>

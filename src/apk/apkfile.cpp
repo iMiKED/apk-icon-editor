@@ -491,7 +491,8 @@ bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)
     }
     PackFiles metadata;
     const auto saveManifest = [&]() {
-        if (manifest->stageManifest(changes, metadata)) return true;
+        const bool addIcon = manifest->getApplicationIcon().isEmpty() && iconsModel.hasAddition(false);
+        if (manifest->stageManifest(changes, metadata, addIcon, iconsModel.hasAddition(true))) return true;
         if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
         return false;
     };
@@ -617,59 +618,20 @@ void Apk::File::removeFiles()
 
 bool Apk::File::addIcon(Icon::Type type)
 {
-    if (!iconsModel.hasIcon(type)) {
-        if (type != Icon::TvBanner) {
-            if (manifest->getApplicationIcon().isEmpty()) {
-                manifest->addApplicationIcon();
-            }
-            QString filePath = getIconPath(type);
-            if (!filePath.isEmpty()) {
-                filePath.append(".png");
-                QString directory = QFileInfo(filePath).path();
-                QDir().mkdir(directory);
-                Icon *icon = iconsModel.getLargestIcon();
-                QPixmap pixmap = icon
-                        ? icon->getPixmap()
-                        : QPixmap(":/gfx/icon/256.png").scaled(
-                              Device().getIconSize(type).size,
-                              Qt::KeepAspectRatio,
-                              Qt::SmoothTransformation
-                        );
-                if (pixmap.save(filePath)) {
-                    if (pending) pending->resources.reset();
-                    iconsModel.add(filePath);
-                    return true;
-                }
-            }
-        } else {
-            if (!manifest->addApplicationBanner()) {
-                return false;
-            }
-            const QString filePath = contentsPath + "/res/drawable-xhdpi/banner_custom.png";
-            QString directory = QFileInfo(filePath).path();
-            QDir().mkdir(directory);
-            QPixmap pixmap(":/gfx/blank/tv.png");
-            if (pixmap.save(filePath)) {
-                if (pending) pending->resources.reset();
-                iconsModel.add(filePath, Icon::TvBanner);
-                return true;
-            }
-        }
-    }
-    return false;
+    if (iconsModel.hasIcon(type)) return false;
+    if (type == Icon::TvBanner)
+        return iconsModel.addBitmap(contentsPath + "/res/drawable-xhdpi/banner_custom.png", type, QImage(":/gfx/blank/tv.png"));
+    const auto path = getIconPath(type);
+    if (path.isEmpty()) return false;
+    const auto *icon = iconsModel.getLargestIcon();
+    const auto image = icon ? icon->getPixmap().toImage()
+            : QImage(":/gfx/icon/256.png").scaled(Device().getIconSize(type).size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return iconsModel.addBitmap(path + ".png", type, image);
 }
 
-void Apk::File::removeIcon(Icon *icon)
+bool Apk::File::removeIcon(Icon *icon)
 {
-    QFileInfo fi(icon->getFilename());
-    QString filePath = fi.path() + "/" + fi.baseName();
-    QStringList icons;
-    icons << filePath + ".png" << filePath + ".jpg" << filePath + ".jpeg" << filePath + ".gif" << filePath + ".webp";
-    foreach (const QString &icon, icons) {
-        QFile::remove(icon);
-    }
-    if (pending) pending->resources.reset();
-    iconsModel.remove(icon);
+    return iconsModel.remove(icon);
 }
 
 void Apk::File::Preparation::finishDiagnostics(const ResourceResolver &resolver, const ResourceRef &ref, Preview *item)
@@ -975,7 +937,8 @@ void Apk::File::setFileKeystore(QString filename, QString alias, QString passKey
 
 QString Apk::File::getIconPath(Icon::Type type)
 {
-    const QString iconAttribute = manifest->getApplicationIcon();
+    const QString iconAttribute = manifest->getApplicationIcon().isEmpty()
+            ? QStringLiteral("@drawable/icon_custom") : manifest->getApplicationIcon();
     const QString iconCategory = iconAttribute.split('/').value(0).mid(1);
     const QString iconFilename = iconAttribute.split('/').value(1);
 

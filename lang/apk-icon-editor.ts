@@ -2201,6 +2201,46 @@ Download?</source>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation type="unfinished"></translation>
     </message>

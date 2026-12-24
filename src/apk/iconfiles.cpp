@@ -28,6 +28,11 @@ static bool restoreOriginal(const QString &path, const IconFiles::Edit &edit)
     return edit.generated ? QFile::remove(path) : writeFile(path, edit.original);
 }
 
+static bool applyEdit(const QString &path, const IconFiles::Edit &edit)
+{
+    return edit.removed ? QFile::remove(path) : writeFile(path, edit.applied);
+}
+
 bool IconFiles::fail(const QString &path)
 {
     if (failedPath) *failedPath = path;
@@ -37,7 +42,8 @@ bool IconFiles::fail(const QString &path)
 bool IconFiles::prepare(const QString &path, bool generated)
 {
     if (path.isEmpty()) return fail(path);
-    if (pending.contains(path)) return pending.value(path).generated == generated || fail(path);
+    if (pending.contains(path))
+        return (!pending.value(path).removed && pending.value(path).generated == generated) || fail(path);
     if (history.contains(path)) {
         if (history.value(path).generated != generated) return fail(path);
         pending.insert(path, { history.value(path).original, {}, generated });
@@ -47,6 +53,15 @@ bool IconFiles::prepare(const QString &path, bool generated)
     const QFileInfo target(path);
     if (target.isSymLink() || (generated ? target.exists() : !readFile(path, original))) return fail(path);
     pending.insert(path, { original, {}, generated });
+    return true;
+}
+
+bool IconFiles::stageRemoval(const QString &path, const QByteArray &expected)
+{
+    if (pending.contains(path) || expected.isEmpty() || !prepare(path, false)) return fail(path);
+    auto &edit = pending[path];
+    if ((history.contains(path) ? history.value(path).applied : edit.original) != expected) return fail(path);
+    edit.removed = true;
     return true;
 }
 
@@ -123,7 +138,8 @@ bool IconFiles::commit(const std::function<bool()> &saveManifest)
     // Never overwrite or remove a file edited outside the current session.
     for (auto it = history.cbegin(); it != history.cend(); ++it) {
         QByteArray current;
-        if (QFileInfo(it.key()).isSymLink() || !readFile(it.key(), current) || current != it->applied)
+        const QFileInfo target(it.key());
+        if (target.isSymLink() || (it->removed ? target.exists() : !readFile(it.key(), current) || current != it->applied))
             return fail(it.key());
     }
 
@@ -141,7 +157,7 @@ bool IconFiles::commit(const std::function<bool()> &saveManifest)
         for (auto it = written.crbegin(); it != written.crend(); ++it) {
             const QString &path = *it;
             const auto prior = history.constFind(path);
-            const bool restored = prior != history.cend() ? writeFile(path, prior->applied)
+            const bool restored = prior != history.cend() ? applyEdit(path, prior.value())
                                                            : restoreOriginal(path, pending.value(path));
             if (!restored) qCritical().noquote() << "Could not roll back icon file:" << Path::display(path);
         }
@@ -155,7 +171,7 @@ bool IconFiles::commit(const std::function<bool()> &saveManifest)
         else images << it.key();
     }
     for (const QString &path : images + bindings) {
-        if (!writeFile(path, pending.value(path).applied)) {
+        if (!applyEdit(path, pending.value(path))) {
             rollback();
             return fail(path);
         }

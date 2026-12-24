@@ -2213,6 +2213,46 @@ Herunterladen?</translation>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Zurücksetzen</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Alle Änderungen in „%1“ verwerfen?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Gruppe wiederherstellen: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Ursprünglichen Wert wiederherstellen: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Änderungen wiederherstellen</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Alles zurücksetzen</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Symbol zurücksetzen</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Alle Änderungen verwerfen?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Alle Ebenen dieses Symbols zurücksetzen?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Zu verwerfende Änderungen: %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Parameter</translation>
     </message>

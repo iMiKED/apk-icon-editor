@@ -2213,6 +2213,46 @@ Wilt u deze downloaden?</translation>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Herstellen</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Alle wijzigingen in ‘%1’ terugdraaien?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Groep herstellen: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Oorspronkelijke waarde herstellen: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Wijzigingen terughalen</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Alles herstellen</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Pictogram herstellen</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Alle wijzigingen terugdraaien?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Alle lagen van dit pictogram herstellen?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Terug te draaien wijzigingen: %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Parameter</translation>
     </message>

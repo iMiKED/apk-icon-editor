@@ -2213,6 +2213,46 @@ Télécharger ?</translation>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Restaurer</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Annuler toutes les modifications du groupe « %1 » ?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Restaurer le groupe : %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Restaurer la valeur initiale : %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Rétablir les modifications</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Tout restaurer</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Restaurer l’icône</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Annuler toutes les modifications ?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Restaurer tous les calques de cette icône ?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Modifications à annuler : %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Paramètre</translation>
     </message>

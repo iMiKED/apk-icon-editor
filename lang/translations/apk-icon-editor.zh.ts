@@ -2213,6 +2213,46 @@ Download?</source>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>还原</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>要撤销“%1”中的所有更改吗？</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>还原分组：%1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>还原原始值：%1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>恢复更改</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>全部还原</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>还原图标</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>要撤销所有更改吗？</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>要还原此图标的所有图层吗？</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>要撤销的更改数：%1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>参数</translation>
     </message>

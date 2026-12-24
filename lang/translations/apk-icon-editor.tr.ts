@@ -2213,6 +2213,46 @@ Download?</source>
   <context>
     <name>ReviewDialog</name>
     <message>
+      <source>Restore</source>
+      <translation>Geri yükle</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>“%1” grubundaki tüm değişiklikler geri alınsın mı?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Grubu geri yükle: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Özgün değeri geri yükle: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Değişiklikleri geri getir</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Tümünü geri yükle</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Simgeyi geri yükle</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Tüm değişiklikler geri alınsın mı?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Bu simgenin tüm katmanları geri yüklensin mi?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Geri alınacak değişiklik sayısı: %1</translation>
+    </message>
+    <message>
       <source>Parameter</source>
       <translation>Parametre</translation>
     </message>
