@@ -116,6 +116,50 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>将从 AndroidManifest.xml 中移除不支持的属性：%1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>请在密钥管理器中检查签名文件：%1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>工具缺失或不可用：%1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>请将 APK 保存到解包后的项目文件夹之外。此文件夹为临时文件夹。</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>无法将 APK 写入：%1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>无法写入临时文件夹：%1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>请检查属性：最低 SDK (%1) 不能高于目标 SDK (%2)。两者都必须为正数。</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>要为目标 API 为 30 或更高版本的 APK 签名，请在重新打包设置中选择 apksigner。</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>仅打包当前打开的 APK。其他拆分 APK 为只读，安装时可能需要这些文件。</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>资源缺失、已更改或存在冲突：%1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>以下资源的 XML 或矢量图形将替换为 PNG 图像：%1</translation>
+    </message>
+    <message>
       <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
       <translation>最低 SDK 版本为 %1。此 APK 中的自适应图标需要 API 26 或更高版本。</translation>
     </message>
@@ -767,6 +811,22 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>打包前检查</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>请在打包前修复以下问题</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>警告</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>关闭</translation>
+    </message>
     <message>
       <source>Set Minimum SDK to %1</source>
       <translation>将最低 SDK 版本设为 %1</translation>

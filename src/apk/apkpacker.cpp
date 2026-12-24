@@ -3,7 +3,6 @@
 #include <QDebug>
 #include <QDir>
 #include <QRegularExpression>
-#include <QStandardPaths>
 #include <QtXml/QDomDocument>
 
 using Apk::Packer;
@@ -86,7 +85,7 @@ void Packer::pack(Apk::File *file, const QString &temp, const QString &destinati
         fail(tr("Could not save string resources."), Path::display(failedPath));
         return;
     }
-    if (!cleanManifest({"zygotePreloadNativeLib", "nativeService"}, "pre-build compatibility cleanup", false)) {
+    if (!cleanManifest(compatibilityAttributes(), "pre-build compatibility cleanup", false)) {
         fail(tr("Could not save APK properties. Check for external changes."), Path::display(manifestPath));
         return;
     }
@@ -174,7 +173,6 @@ void Packer::runNext()
     if (program.isEmpty()) program = "java";
     QStringList args;
     const QString signer = Path::Data::shared() + "signer/apksigner.jar";
-    const QString zipalign = QStandardPaths::findExecutable("zipalign", { Path::App::dir() });
     nextPath.clear();
     short progress = 0;
     QString label;
@@ -190,7 +188,7 @@ void Packer::runNext()
         break;
     case Align:
     case VerifyAlignment:
-        program = zipalign.isEmpty() ? "zipalign" : zipalign;
+        program = zipalignPath();
         if (steps.first() == Align) {
             stepName = "zipalign";
             label = tr("Optimizing APK...");
@@ -287,6 +285,7 @@ void Packer::toolFinished(int code, QProcess::ExitStatus status)
             runNext();
             return;
         }
+        if (cancelled) return;
         qWarning().noquote() << stepName << "exit code:" << code;
         const bool legacySigner = (steps.first() == VerifySignature || steps.first() == Sign)
                                   && !apk->getApksigner();
@@ -353,7 +352,21 @@ bool Packer::cleanManifest(const QStringList &names, const QString &reason, bool
     QDomDocument doc;
     if (!doc.setContent(bytes)) return false;
 
-    bool changed = false;
+    const auto removed = manifestAttributes(doc, names, true);
+    if (removed.isEmpty()) return !requireMatch;
+    // Only the first link can reveal additional attributes missing from this framework.
+    if (requireMatch && confirmCleanup && !confirmCleanup(cleanupWarning(removed))) {
+        cancel();
+        return false;
+    }
+    if (!checkpoint.metadata.replace(manifestPath, bytes, doc.toByteArray(4))) return false;
+    qDebug().noquote() << QString("Removed unsupported Android manifest attributes (%1): %2").arg(reason, removed.join(", "));
+    return true;
+}
+
+QStringList Packer::manifestAttributes(QDomDocument &doc, const QStringList &names, bool remove)
+{
+    QStringList found;
     QList<QDomElement> nodes { doc.documentElement() };
     while (!nodes.isEmpty()) {
         auto element = nodes.takeLast();
@@ -362,14 +375,11 @@ bool Packer::cleanManifest(const QStringList &names, const QString &reason, bool
         for (const auto &name : names) {
             const auto key = "android:" + name;
             if (!element.hasAttribute(key)) continue;
-            element.removeAttribute(key);
-            changed = true;
+            if (remove) element.removeAttribute(key);
+            if (!found.contains(key)) found << key;
         }
     }
-    if (!changed) return !requireMatch;
-    if (!checkpoint.metadata.replace(manifestPath, bytes, doc.toByteArray(4))) return false;
-    qDebug().noquote() << QString("Removed unsupported Android manifest attributes (%1): %2").arg(reason, names.join(", "));
-    return true;
+    return found;
 }
 
 QString Packer::finishManifestBuild()

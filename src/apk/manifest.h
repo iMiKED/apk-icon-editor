@@ -58,6 +58,7 @@ public:
 
     bool stageManifest(const QList<IconChange> &changes, Apk::PackFiles &files, bool addIcon, bool addBanner);
     bool stageVersion(Apk::PackFiles &files);
+    bool readSdk(const Apk::PackFiles &files, int &minimum, int &target) const;
     void accept(const Apk::PackFiles &files);
 
 private:

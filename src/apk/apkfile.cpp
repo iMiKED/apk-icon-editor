@@ -457,8 +457,13 @@ void Apk::File::Preparation::readCalendar()
 
 QString Apk::File::adaptiveSdkConflict() const
 {
+    return adaptiveSdkConflict(manifest->getMinSdk());
+}
+
+QString Apk::File::adaptiveSdkConflict(int minimum) const
+{
     // Only lowering the minimum across API 26 exposes previously valid XML.
-    if (manifest->getMinSdk() >= 26 || manifestModel.savedValue(ManifestModel::MinimumSdk).toInt() < 26)
+    if (minimum >= 26 || manifestModel.savedValue(ManifestModel::MinimumSdk).toInt() < 26)
         return {};
     const QDir root(contentsPath);
     const auto needs26 = [](const QString &dir) {
@@ -488,6 +493,25 @@ QString Apk::File::adaptiveSdkConflict() const
 }
 
 bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)
+{
+    PackFiles metadata;
+    return processIcons(metadata, failedPath, checkpoint);
+}
+
+Apk::File::ResourceCheck Apk::File::checkResources()
+{
+    PackFiles metadata(PackFiles::CheckOnly);
+    ResourceCheck result {{}, manifest->getMinSdk(), manifest->getTargetSdk()};
+    QString path;
+    if (!processIcons(metadata, &path, nullptr))
+        result.conflicts << (path.isEmpty() ? contentsPath + "/res" : path);
+    if (!stageVersion(metadata) || !manifest->readSdk(metadata, result.minimum, result.target))
+        result.conflicts << contentsPath + "/apktool.yml";
+    if (!titlesModel.stage(metadata, &path)) result.conflicts << path;
+    return result;
+}
+
+bool Apk::File::processIcons(PackFiles &metadata, QString *failedPath, PackCheckpoint *checkpoint)
 {
     if (failedPath) failedPath->clear();
     // Redirect only the selected launcher attribute, never the shared source XML.
@@ -525,7 +549,6 @@ bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)
             changes.append({ tag, {}, "android:roundIcon", applied ? ref : original, replace ? ref : original });
         }
     }
-    PackFiles metadata;
     const auto saveManifest = [&]() {
         const bool addIcon = manifest->getApplicationIcon().isEmpty() && iconsModel.hasAddition(false);
         if (manifest->stageManifest(changes, metadata, addIcon, iconsModel.hasAddition(true))) return true;
@@ -533,7 +556,8 @@ bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)
         return false;
     };
     const auto previous = iconsModel.savedState();
-    if (!iconsModel.save(modified, failedPath, saveManifest)) return false;
+    if (!iconsModel.save(modified, failedPath, saveManifest, metadata.checking())) return false;
+    if (metadata.checking()) return true;
     if (checkpoint) {
         *checkpoint = { previous, appliedDrawableRefs, std::move(metadata) };
     } else manifest->accept(metadata);

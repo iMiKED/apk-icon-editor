@@ -12,6 +12,9 @@ namespace Apk {
 class PackFiles
 {
 public:
+    enum Mode { Write, CheckOnly };
+    PackFiles(Mode mode = Write) : mode(mode) {}
+    bool checking() const { return mode == CheckOnly; }
     bool read(const QString &path, QByteArray &bytes) const;
     bool replace(const QString &path, const QByteArray &before, const QByteArray &after);
     QByteArray applied(const QString &path) const;
@@ -20,6 +23,7 @@ public:
     QStringList rollback() const;
 
 private:
+    Mode mode;
     struct Edit {
         QByteArray before;
         QByteArray after;

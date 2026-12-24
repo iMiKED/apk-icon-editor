@@ -7,6 +7,7 @@
 #include <QPointer>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <functional>
 #include <memory>
 
 namespace Apk {
@@ -20,10 +21,21 @@ namespace Apk {
         ~Packer() override;
 
         static QString adaptiveSdkMessage(int minimum);
+        struct Check {
+            QStringList errors;
+            QStringList warnings;
+        };
+        static Check preflight(File &file, const QString &temp, const QString &destination);
+        using ConfirmCleanup = std::function<bool(const QString &warning)>;
+        ConfirmCleanup confirmCleanup;
         void pack(Apk::File *file, const QString &temp, const QString &destination);
         void cancel();
 
     private:
+        static QString zipalignPath();
+        static QStringList compatibilityAttributes();
+        static QStringList manifestAttributes(QDomDocument &doc, const QStringList &names, bool remove);
+        static QString cleanupWarning(const QStringList &names);
         enum Step { Build, Align, Sign, VerifySignature, VerifyAlignment };
         void runNext();
         void toolFinished(int code, QProcess::ExitStatus status);

@@ -116,6 +116,50 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Niet-ondersteunde kenmerken worden verwijderd uit AndroidManifest.xml: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Controleer de ondertekeningsbestanden in Sleutelbeheer: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Ontbrekende of niet-beschikbare hulpmiddelen: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Sla de APK buiten het uitgepakte project op. Deze map is tijdelijk.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Kan de APK hier niet opslaan: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Kan niet naar de tijdelijke map schrijven: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Controleer de eigenschappen: de minimale SDK (%1) mag niet hoger zijn dan de doel-SDK (%2). Beide moeten positief zijn.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Kies apksigner in de instellingen voor opnieuw inpakken om een APK voor API 30 of hoger te ondertekenen.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Alleen de geopende APK wordt ingepakt. Andere splits zijn alleen-lezen en kunnen nodig zijn voor de installatie.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Ontbrekende, gewijzigde of conflicterende bron: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>PNG-afbeeldingen vervangen de XML- of vectorafbeeldingen voor: %1</translation>
+    </message>
+    <message>
       <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
       <translation>Minimale SDK: %1. Deze APK bevat adaptieve pictogrammen waarvoor API-niveau 26 of hoger is vereist.</translation>
     </message>
@@ -767,6 +811,22 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Controle vóór het inpakken</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Los dit op vóór het inpakken</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Waarschuwingen</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Sluiten</translation>
+    </message>
     <message>
       <source>Set Minimum SDK to %1</source>
       <translation>Minimale SDK instellen op %1</translation>

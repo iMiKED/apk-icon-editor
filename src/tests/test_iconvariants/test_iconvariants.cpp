@@ -136,6 +136,64 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void preflightDetectsOutsideBitmapChanges()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path(), false);
+        write(dir.filePath("apktool.yml"), "sdkInfo:\n  minSdkVersion: 26\n");
+        Apk::File file(dir.path());
+        auto *icon = file.iconsModel.first();
+        const auto path = icon->getFilename();
+        const auto before = read(path);
+        QVERIFY(icon->replace(artwork()));
+        QVERIFY(solid(Qt::blue, 48).save(path));
+        const auto outside = read(path);
+        QCOMPARE(file.checkResources().conflicts, QStringList{path});
+        QVERIFY(!file.saveIcons());
+        QCOMPARE(read(path), outside);
+        write(path, before);
+        QVERIFY(file.checkResources().conflicts.isEmpty());
+        QVERIFY(file.saveIcons());
+        QVERIFY(file.checkResources().conflicts.isEmpty());
+    }
+
+    void preflightDoesNotStageIcons()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        write(dir.filePath("apktool.yml"), "sdkInfo:\n  minSdkVersion: 26\n");
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        auto *source = adaptiveIcons(model).last();
+        const auto &desc = source->getAdaptiveDescriptor();
+        const auto before = read(desc.xmlPath);
+        QVERIFY(model.replaceAdaptive(source, artwork(), {Qt::yellow, {}}, false));
+        QVERIFY(file.checkResources().conflicts.isEmpty());
+        QVERIFY(!QFile::exists(desc.fullForegroundPath));
+        QVERIFY(!QFile::exists(desc.fullBackgroundPath));
+        QCOMPARE(read(desc.xmlPath), before);
+        QVERIFY(model.savedState().isEmpty());
+        QVERIFY(!model.changes().isEmpty());
+
+        const auto collision = desc.fullForegroundPath.chopped(4) + ".webp";
+        write(collision, "other file");
+        QCOMPARE(file.checkResources().conflicts, QStringList{collision});
+        QCOMPARE(read(collision), "other file");
+        QVERIFY(QFile::remove(collision));
+        write(desc.xmlPath, before + "\n");
+        QCOMPARE(file.checkResources().conflicts, QStringList{desc.xmlPath});
+        QCOMPARE(read(desc.xmlPath), before + "\n");
+        write(desc.xmlPath, before);
+        QVERIFY(file.checkResources().conflicts.isEmpty());
+        QVERIFY(file.saveIcons());
+        const auto first = read(desc.fullForegroundPath);
+        QVERIFY(!first.isEmpty());
+        QVERIFY(file.checkResources().conflicts.isEmpty());
+        write(desc.fullForegroundPath, "outside change");
+        QCOMPARE(file.checkResources().conflicts, QStringList{desc.fullForegroundPath});
+        QCOMPARE(read(desc.fullForegroundPath), "outside change");
+    }
+
     void reviewChanges()
     {
         QTemporaryDir dir;

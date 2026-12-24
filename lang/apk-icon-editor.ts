@@ -116,6 +116,50 @@
 <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
       <translation type="unfinished"></translation>
     </message>
@@ -766,6 +810,22 @@ Check your JDK installation and PATH environment variable.</source>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation type="unfinished"></translation>
+    </message>
     <message>
       <source>Set Minimum SDK to %1</source>
       <translation type="unfinished"></translation>

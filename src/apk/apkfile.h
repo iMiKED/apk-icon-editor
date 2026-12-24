@@ -33,7 +33,14 @@ namespace Apk {
             PackFiles metadata;
         };
         bool saveIcons(QString *failedPath = nullptr, PackCheckpoint *checkpoint = nullptr);
+        struct ResourceCheck {
+            QStringList conflicts;
+            int minimum;
+            int target;
+        };
+        ResourceCheck checkResources();
         QString adaptiveSdkConflict() const;
+        QString adaptiveSdkConflict(int minimum) const;
         bool stageVersion(PackFiles &files) { return manifest->stageVersion(files); }
         bool rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath);
         void acceptPack(const PackCheckpoint &checkpoint);
@@ -83,6 +90,7 @@ namespace Apk {
         TitlesModel titlesModel;
 
     private:
+        bool processIcons(PackFiles &metadata, QString *failedPath, PackCheckpoint *checkpoint);
         QString getIconPath(Icon::Type type);
         static void addPreparedIcons(const Prepared &data, IconsModel &model, OemIcon oem, QIcon *thumbnail);
 
@@ -96,11 +104,11 @@ namespace Apk {
         QIcon thumbnail;
         std::unique_ptr<Manifest> manifest;
 
-        bool isApksigner;     ///< If \c true, apksigner is used instead of signapk / jarsigner.
-        bool isSmali;         ///< If \c true, decompile "classes.dex" (only in Apktool mode).
-        bool isSign;          ///< If \c true, sign APK.
-        bool isZipalign;      ///< If \c true, zipalign APK.
-        bool isKeystore;      ///< If \c true, use KeyStore singning method instead of PEM/PK8.
+        bool isApksigner = false;
+        bool isSmali = false;
+        bool isSign = false;
+        bool isZipalign = false;
+        bool isKeystore = false;
 
         QString apktool;      ///< Path to Apktool.
         QString filePem;      ///< Path to PEM file.

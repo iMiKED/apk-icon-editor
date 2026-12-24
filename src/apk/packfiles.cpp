@@ -29,6 +29,10 @@ bool writeIfUnchanged(const QString &path, const QByteArray &expected, const QBy
 bool Apk::PackFiles::read(const QString &path, QByteArray &bytes) const
 {
     const auto edit = edits.constFind(path);
+    if (checking() && edit != edits.cend()) {
+        bytes = edit->after;
+        return true;
+    }
     return readBytes(path, bytes) && (edit == edits.cend() || bytes == edit->after);
 }
 
@@ -36,7 +40,7 @@ bool Apk::PackFiles::replace(const QString &path, const QByteArray &before, cons
 {
     auto edit = edits.find(path);
     if (edit != edits.end() && edit->after != before) return false;
-    if (before != after && !writeIfUnchanged(path, before, after)) return false;
+    if (before != after && !checking() && !writeIfUnchanged(path, before, after)) return false;
     // Launcher bindings and both compatibility passes can touch the same XML.
     if (edit == edits.end()) edits.insert(path, {before, after});
     else edit->after = after;
@@ -100,6 +104,7 @@ QString Apk::PackFiles::conflict() const
 
 QStringList Apk::PackFiles::rollback() const
 {
+    if (checking()) return {};
     QStringList failed;
     for (auto it = edits.cbegin(); it != edits.cend(); ++it) {
         QByteArray current;

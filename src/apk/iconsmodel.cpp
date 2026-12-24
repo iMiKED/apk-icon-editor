@@ -63,9 +63,12 @@ void IconsModel::acceptChanges()
     // Keep Revert relative to the opened APK, but compare against the last
     // successful pack. Unedited variants already own their original artwork.
     packed.clear();
-    for (const Icon *icon : std::as_const(icons)) {
+    for (Icon *icon : std::as_const(icons)) {
         if (icon->isModified()) packed.insert(icon, {appearance(icon), icon->editState()});
-        if (added.contains(icon)) savedFiles.remove(icon->getFilename());
+        if (added.contains(icon)) {
+            icon->originalPixmap = icon->getPixmap();
+            savedFiles.remove(icon->getFilename());
+        }
     }
     for (Icon *icon : removed.keys()) {
         savedFiles.remove(icon->getFilename());
@@ -640,11 +643,14 @@ void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
     qDebug() << "XML family replacement: update legacy =" << updateLegacy;
 }
 
-bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath, const std::function<bool()> &saveManifest)
+bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath,
+                      const std::function<bool()> &saveManifest, bool checkOnly)
 {
-    IconFiles files(savedFiles, failedPath);
+    IconFiles files(savedFiles, failedPath, checkOnly);
     for (auto it = removed.cbegin(); it != removed.cend(); ++it) {
-        if (!added.contains(it.key()) && !files.stageRemoval(it.key()->getFilename(), it.value())) return false;
+        const auto *icon = it.key();
+        if (!added.contains(icon) && !files.stageRemoval(icon->getFilename(), it.value(),
+                icon->virtualIcon ? QPixmap() : icon->originalPreview())) return false;
     }
     // One adaptive XML controls all densities. Never switch it to an incomplete set.
     QMap<QString, const Icon *> families, editedBindings;

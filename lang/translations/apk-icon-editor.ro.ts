@@ -116,6 +116,50 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Atributele neacceptate vor fi eliminate din AndroidManifest.xml: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Verificați fișierele de semnare în managerul de chei: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Instrumente lipsă sau indisponibile: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Salvați APK-ul în afara proiectului dezarhivat. Acest dosar este temporar.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Nu se poate scrie APK-ul în: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Nu se poate scrie în dosarul temporar: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Verificați proprietățile: SDK-ul minim (%1) nu poate depăși SDK-ul țintă (%2). Ambele trebuie să fie pozitive.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Pentru a semna un APK care vizează API 30 sau o versiune ulterioară, selectați apksigner în setările de reîmpachetare.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Se va împacheta numai APK-ul deschis. Celelalte componente sunt doar pentru citire și pot fi necesare la instalare.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Resursă lipsă, modificată sau în conflict: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Imaginile PNG vor înlocui grafica XML sau vectorială pentru: %1</translation>
+    </message>
+    <message>
       <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
       <translation>SDK minim: %1. Acest APK conține pictograme adaptive care necesită nivelul API 26 sau mai mare.</translation>
     </message>
@@ -767,6 +811,22 @@ Verificati variabila de instalare si mediul de CALE pentru JDK.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Verificare înainte de împachetare</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Remediați înainte de împachetare</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Avertismente</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Închide</translation>
+    </message>
     <message>
       <source>Set Minimum SDK to %1</source>
       <translation>Setează SDK minim la %1</translation>

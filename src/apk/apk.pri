@@ -4,6 +4,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/apkfile.cpp \
            $$PWD/apkoutput.cpp \
            $$PWD/apkpacker.cpp \
+           $$PWD/packcheck.cpp \
            $$PWD/packfiles.cpp \
            $$PWD/apkunpacker.cpp \
            $$PWD/apkmanager.cpp \

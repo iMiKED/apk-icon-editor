@@ -44,31 +44,51 @@ bool IconFiles::prepare(const QString &path, bool generated)
     if (path.isEmpty()) return fail(path);
     if (pending.contains(path))
         return (!pending.value(path).removed && pending.value(path).generated == generated) || fail(path);
+    const QFileInfo target(path);
+    // AAPT2 identifies resources by name, not extension. A new PNG must not
+    // collide with an existing WebP or XML in the same configuration.
+    if (generated) {
+        const auto dir = target.dir();
+        const auto name = target.completeBaseName();
+        for (const auto &other : dir.entryList({name, name + ".*"}, QDir::Files)) {
+            if (other != target.fileName() && (QFileInfo(other).completeBaseName() == name || other == name + ".9.png"))
+                return fail(dir.filePath(other));
+        }
+    }
     if (history.contains(path)) {
         if (history.value(path).generated != generated) return fail(path);
         pending.insert(path, { history.value(path).original, {}, generated });
         return true;
     }
     QByteArray original;
-    const QFileInfo target(path);
     if (target.isSymLink() || (generated ? target.exists() : !readFile(path, original))) return fail(path);
     pending.insert(path, { original, {}, generated });
     return true;
 }
 
-bool IconFiles::stageRemoval(const QString &path, const QByteArray &expected)
+bool IconFiles::matchesBitmap(const QString &path, const QPixmap &original)
+{
+    // After the first pack, commit() compares file bytes with the last successful write.
+    if (original.isNull() || history.contains(path)) return true;
+    const auto pixels = QImage::fromData(pending.value(path).original);
+    return pixels.convertToFormat(QImage::Format_ARGB32_Premultiplied)
+            == original.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied) || fail(path);
+}
+
+bool IconFiles::stageRemoval(const QString &path, const QByteArray &expected, const QPixmap &original)
 {
     if (pending.contains(path) || expected.isEmpty() || !prepare(path, false)) return fail(path);
+    if (!matchesBitmap(path, original)) return false;
     auto &edit = pending[path];
     if ((history.contains(path) ? history.value(path).applied : edit.original) != expected) return fail(path);
     edit.removed = true;
     return true;
 }
 
-bool IconFiles::stageImage(const QString &path, const QPixmap &image, bool generated)
+bool IconFiles::stageImage(const QString &path, const QPixmap &image, bool generated, const QPixmap &original)
 {
     if (image.isNull()) return fail(path);
-    if (!prepare(path, generated)) return false;
+    if (!prepare(path, generated) || !matchesBitmap(path, original)) return false;
     // Missing densities can resolve to the same bitmap (e.g. TVDPI and HDPI).
     if (!generated && widths.value(path) >= image.width()) return true;
     QByteArray bytes;
@@ -152,6 +172,7 @@ bool IconFiles::commit(const std::function<bool()> &saveManifest)
                 : !readFile(it.key(), current) || current != it->original)) return fail(it.key());
     }
 
+    if (checking()) return saveManifest();
     QStringList written;
     const auto rollback = [&]() {
         for (auto it = written.crbegin(); it != written.crend(); ++it) {

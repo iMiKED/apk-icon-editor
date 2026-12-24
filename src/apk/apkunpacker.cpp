@@ -116,7 +116,9 @@ static bool splitsMetadataDeclaresNamedSplits(const QString &baseContentsPath, c
     return false;
 }
 
-static bool manifestRequestsSplitResources(const QDomElement &manifest, const QString &baseContentsPath)
+} // namespace
+
+bool Unpacker::requestsSplitResources(const QDomElement &manifest, const QString &baseContentsPath)
 {
     if (!attributeValue(manifest, "requiredSplitTypes").isEmpty()
         || !attributeValue(manifest, "splitTypes").isEmpty()
@@ -154,6 +156,8 @@ static bool manifestRequestsSplitResources(const QDomElement &manifest, const QS
 
     return false;
 }
+
+namespace {
 
 static QString safeDirectoryName(const QString &fileName)
 {
@@ -251,7 +255,7 @@ static QStringList unpackCompatibleSplits(const QString &baseApkPath, const QStr
 {
     const auto manifest = readManifest(baseContentsPath);
     const QString basePackage = attributeValue(manifest, "package");
-    if (basePackage.isEmpty() || !manifestRequestsSplitResources(manifest, baseContentsPath)) {
+    if (basePackage.isEmpty() || !Unpacker::requestsSplitResources(manifest, baseContentsPath)) {
         qDebug() << "Split APK check skipped: base manifest does not declare split resource metadata.";
         return {};
     }

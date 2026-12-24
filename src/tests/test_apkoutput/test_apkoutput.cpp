@@ -35,6 +35,112 @@ class TestApkOutput : public QObject
     using Mode = ResourceConfiguration::Mode;
 
 private slots:
+    void preflightChecksOnlySelectedTools()
+    {
+        QTemporaryDir dir;
+        const auto root = dir.filePath("decoded");
+        QVERIFY(QDir().mkpath(root));
+        QVERIFY(writeFile(root + "/AndroidManifest.xml", "<manifest><application/></manifest>"));
+        QVERIFY(writeFile(root + "/apktool.yml", "sdkInfo:\n  minSdkVersion: 26\n  targetSdkVersion: 35\n"));
+        Apk::File file(root);
+        file.setApktool(dir.filePath("missing.jar"));
+        file.setFileKeystore(dir.filePath("private-name.jks"), "test-alias", "store-token", "key-token");
+        file.setKeystore(true);
+        const auto output = dir.filePath("test.apk");
+        const auto check = [&]() { return Apk::Packer::preflight(file, dir.path(), output); };
+        auto result = check();
+        QVERIFY(result.errors.join(' ').contains("Apktool"));
+        QVERIFY(!result.errors.join(' ').contains("KeyStore"));
+        QVERIFY(result.warnings.isEmpty());
+        file.setSign(true);
+        result = check();
+        const auto messages = (result.errors + result.warnings).join(' ');
+        QVERIFY(messages.contains("KeyStore"));
+        QVERIFY(messages.contains("apksigner"));
+        for (const auto *value : {"private-name", "test-alias", "store-token", "key-token", "PEM", "PK8"})
+            QVERIFY(!messages.contains(value));
+        file.setApksigner(true);
+        file.setKeystore(false);
+        file.setFilePemPk8(dir.filePath("missing.pem"), dir.filePath("empty.pk8"));
+        QVERIFY(writeFile(file.getFilePk8(), ""));
+        const auto pem = check().errors.join(' ');
+        QVERIFY(pem.contains("PEM") && pem.contains("PK8") && !pem.contains("KeyStore"));
+        QVERIFY(!QFile::exists(output));
+    }
+
+    void preflightPreservesPendingChanges()
+    {
+        QTemporaryDir dir;
+        const auto root = dir.filePath("decoded");
+        const auto xml = root + "/AndroidManifest.xml";
+        const auto yml = root + "/apktool.yml";
+        const auto title = root + "/res/values/strings.xml";
+        const auto target = dir.filePath("result.apk");
+        const QByteArray manifest = "<manifest xmlns:android='http://schemas.android.com/apk/res/android'>"
+                "<application android:label='@string/app' android:zygotePreloadNativeLib='abc'>"
+                "<service android:nativeService='true'/><service android:nativeService='true'/>"
+                "<meta-data android:name='com.android.vending.splits' android:resource='@xml/splits0'/>"
+                "</application></manifest>";
+        const QByteArray data = "sdkInfo:\n  minSdkVersion: 26\n  targetSdkVersion: 35\n";
+        const QByteArray original = "<resources><string name='app'>Test</string></resources>";
+        QVERIFY(QDir().mkpath(root + "/res/values"));
+        QVERIFY(QDir().mkpath(root + "/res/xml"));
+        const auto splits = root + "/res/xml/splits0.xml";
+        QVERIFY(writeFile(splits, "<splits><entry split=''/></splits>"));
+        QVERIFY(writeFile(xml, manifest));
+        QVERIFY(writeFile(yml, data));
+        QVERIFY(writeFile(title, original));
+        QVERIFY(writeFile(target, "previous"));
+        Apk::File file(root);
+        file.setApktool(qEnvironmentVariable("APKTOOL_JAR", xml));
+        auto &model = file.manifestModel;
+        const auto min = model.index(ManifestModel::MinimumSdk, 0);
+        file.titlesModel.applyToAll("Reborn & Co");
+        QVERIFY(model.setData(min, 27));
+        const auto check = [&]() { return Apk::Packer::preflight(file, dir.path(), target); };
+        auto result = check();
+        if (Apk::whichJava(JRE)) QVERIFY2(result.errors.isEmpty(), qPrintable(result.errors.join(' ')));
+        QCOMPARE(result.warnings.size(), 1);
+        QCOMPARE(result.warnings.first().count("android:nativeService"), 1);
+        QVERIFY(result.warnings.first().contains("android:zygotePreloadNativeLib"));
+        QCOMPARE(readFile(xml), manifest);
+        QCOMPARE(readFile(title), original);
+        QCOMPARE(readFile(yml), data);
+        QCOMPARE(readFile(target), "previous");
+        QVERIFY(file.titlesModel.title(0).wasModified());
+        QCOMPARE(model.savedValue(ManifestModel::MinimumSdk).toInt(), 26);
+        QCOMPARE(min.data().toInt(), 27);
+        QVERIFY(writeFile(splits, "<splits><entry split='config.mdpi'/></splits>"));
+        QCOMPARE(check().warnings.size(), 2);
+
+        // The user edits the minimum in Properties and the target on disk.
+        QVERIFY(writeFile(yml, QByteArray(data).replace("35", "26")));
+        const auto mixed = check().errors.join(' ');
+        QVERIFY(mixed.contains("26") && mixed.contains("27"));
+        QCOMPARE(model.index(ManifestModel::TargetSdk, 0).data().toInt(), 35);
+        QCOMPARE(readFile(yml), QByteArray(data).replace("35", "26"));
+
+        QVERIFY(model.setData(min, 36));
+        QVERIFY(writeFile(xml + ".orig", "unrelated"));
+        QVERIFY(writeFile(title, QByteArray(original).replace("Test", "external")));
+        QVERIFY(writeFile(yml, QByteArray(data).replace("26", "25")));
+        const auto errors = check().errors.join(' ');
+        for (const auto *value : {"36", "35", "AndroidManifest.xml.orig", "strings.xml", "apktool.yml"})
+            QVERIFY2(errors.contains(value), qPrintable(errors));
+        QCOMPARE(readFile(xml + ".orig"), "unrelated");
+        QCOMPARE(readFile(xml), manifest);
+        QVERIFY(readFile(title).contains("external"));
+        QVERIFY(readFile(yml).contains("25"));
+        QCOMPARE(readFile(target), "previous");
+        const auto inside = Apk::Packer::preflight(file, dir.path(), root + "/unsafe.apk");
+        QVERIFY(inside.errors.join(' ').contains("outside"));
+        const auto invalid = Apk::Packer::preflight(file, target, dir.filePath("missing/out.apk"));
+        QVERIFY(invalid.errors.join(' ').contains("out.apk"));
+        QVERIFY(invalid.errors.join(' ').contains("result.apk"));
+        QVERIFY(!QFile::exists(root + "/unsafe.apk"));
+        QCOMPARE(readFile(target), "previous");
+    }
+
     void createAndReplace()
     {
         QTemporaryDir dir;
@@ -460,6 +566,10 @@ private slots:
         QPixmap imported(192, 192);
         imported.fill(Qt::blue);
         QVERIFY(file.iconsModel.replaceDrawable(icon, imported));
+        const auto check = Apk::Packer::preflight(file, dir.path(), dir.filePath("unused.apk"));
+        QCOMPARE(check.warnings.size(), 1);
+        QVERIFY(check.warnings.first().contains("@drawable/main"));
+        QCOMPARE(readFile(manifest), before);
         Apk::Packer packer;
         QSignalSpy errors(&packer, &Apk::Packer::error);
         int attempts = 0;
@@ -526,6 +636,17 @@ private slots:
         valid.replace("<application ", "<application android:aieUnknownAndroidFlag=\"true\" ");
         QVERIFY(writeFile(xml, valid));
         errors.clear();
+        QString prompt;
+        packer.confirmCleanup = [&](const QString &warning) { prompt = warning; return false; };
+        packer.pack(&file, dir.path(), target);
+        QTRY_VERIFY_WITH_TIMEOUT(!prompt.isEmpty() || !errors.isEmpty(), 120000);
+        QVERIFY(prompt.contains("android:aieUnknownAndroidFlag"));
+        QVERIFY(errors.isEmpty() && saved.isEmpty());
+        QCOMPARE(readFile(xml), valid);
+        QCOMPARE(readFile(yaml), beforeYaml);
+        QCOMPARE(readFile(target), "previous");
+        QCOMPARE(version.data().toString(), "3.0.9-retry");
+        packer.confirmCleanup = [](const QString &) { return true; };
         packer.pack(&file, dir.path(), target);
         QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
         if (!errors.isEmpty()) QFAIL(qPrintable(errors.first().last().toString()));

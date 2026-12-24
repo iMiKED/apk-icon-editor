@@ -21,9 +21,11 @@ public:
     };
     using History = QMap<QString, Edit>;
 
-    IconFiles(History &history, QString *failedPath) : history(history), failedPath(failedPath) {}
-    bool stageImage(const QString &path, const QPixmap &image, bool generated);
-    bool stageRemoval(const QString &path, const QByteArray &expected);
+    IconFiles(History &history, QString *failedPath, bool checkOnly = false)
+        : history(history), failedPath(failedPath), checkOnly(checkOnly) {}
+    bool checking() const { return checkOnly; }
+    bool stageImage(const QString &path, const QPixmap &image, bool generated, const QPixmap &original = {});
+    bool stageRemoval(const QString &path, const QByteArray &expected, const QPixmap &original = {});
     bool stageXml(const Icon &icon, bool writeForeground);
     bool stageDay(const Icon &icon);
     bool commit(const std::function<bool()> &saveManifest);
@@ -32,11 +34,13 @@ public:
 
 private:
     bool prepare(const QString &path, bool generated);
+    bool matchesBitmap(const QString &path, const QPixmap &original);
     History &history;
     History pending;
     QMap<QString, int> widths;
     QSet<QString> stagedDays;
     QString *failedPath;
+    bool checkOnly;
 };
 
 #endif // ICONFILES_H

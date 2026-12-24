@@ -116,6 +116,50 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>A nem támogatott attribútumok törlődnek az AndroidManifest.xml fájlból: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Ellenőrizze az aláíráshoz szükséges fájlokat a kulcskezelőben: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Hiányzó vagy nem elérhető eszközök: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Mentse az APK-t a kicsomagolt projekten kívülre. Ez a mappa ideiglenes.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Az APK nem írható ide: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Az ideiglenes mappa nem írható: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Ellenőrizze a tulajdonságokat: a minimális SDK (%1) nem lehet nagyobb a cél SDK-nál (%2). Mindkét értéknek pozitívnak kell lennie.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Ha az APK cél API-szintje 30 vagy magasabb, válassza az apksigner eszközt az újracsomagolási beállításokban.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Csak a megnyitott APK lesz becsomagolva. A többi rész csak olvasható, és szükség lehet rájuk a telepítéshez.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Hiányzó, módosított vagy ütköző erőforrás: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Az XML- vagy vektorgrafikát PNG-képek váltják fel: %1</translation>
+    </message>
+    <message>
       <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
       <translation>Minimális SDK: %1. Az APK adaptív ikonjaihoz legalább 26-os API-szint szükséges.</translation>
     </message>
@@ -767,6 +811,22 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Csomagolás előtti ellenőrzés</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Csomagolás előtt javítandó</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Figyelmeztetések</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Bezárás</translation>
+    </message>
     <message>
       <source>Set Minimum SDK to %1</source>
       <translation>Minimális SDK beállítása: %1</translation>

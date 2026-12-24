@@ -11,6 +11,7 @@ class ApkManager : public QObject
 public:
     explicit ApkManager(QObject *parent = 0);
     ~ApkManager();
+    void setConfirmCleanup(const Apk::Packer::ConfirmCleanup &confirm) { packer->confirmCleanup = confirm; }
 
 public slots:
     void unpack(QString filename, QString temp, QString apktool, bool smali, bool disabled = false);

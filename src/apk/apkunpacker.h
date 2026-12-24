@@ -14,6 +14,7 @@ namespace Apk {
     public:
         explicit Unpacker(QObject *parent = 0);
         ~Unpacker() override;
+        static bool requestsSplitResources(const QDomElement &manifest, const QString &baseContentsPath);
         void unpack(QString filepath, QString destination, QString apktoolPath, QString frameworks, bool smali,
                     bool disabled = false);
         void loadDisabled(Apk::File *file);

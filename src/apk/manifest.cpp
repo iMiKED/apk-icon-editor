@@ -435,6 +435,17 @@ bool Manifest::saveXml()
     return output.open(QFile::WriteOnly) && output.write(bytes) == bytes.size() && output.commit();
 }
 
+bool Manifest::readSdk(const Apk::PackFiles &files, int &minimum, int &target) const
+{
+    // Read the merged YAML, including edits made outside the Properties tab.
+    QByteArray bytes;
+    if (!files.read(ymlPath, bytes) || bytes.isEmpty()) return false;
+    const auto yaml = QString::fromUtf8(bytes);
+    minimum = regexMinSdk.match(yaml).captured(1).toInt();
+    target = regexTargetSdk.match(yaml).captured(1).toInt();
+    return true;
+}
+
 bool Manifest::stageVersion(Apk::PackFiles &files)
 {
     // Patch individual scalars in the current file, not a stale copy of the

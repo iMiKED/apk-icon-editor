@@ -53,7 +53,8 @@ public:
     void clone(Icon *source);
     void updateXmlFamily(Icon *source, bool updateLegacy = false);
     QList<Icon *> legacyAlternatives(const Icon *source) const;
-    bool save(const QSet<QString> &modifiedDrawables, QString *failedPath, const std::function<bool()> &saveManifest);
+    bool save(const QSet<QString> &modifiedDrawables, QString *failedPath,
+              const std::function<bool()> &saveManifest, bool checkOnly);
     IconFiles::History savedState() const { return savedFiles; }
     bool restoreFiles(const IconFiles::History &previous, QString *failedPath, const std::function<bool()> &restoreManifest);
     QList<Icon *> xmlFamily(const Icon *source) const;
