@@ -11,6 +11,7 @@
 * Keep layer editing and PNG export together, with XML export only where available. Choose the preview shape and density below the canvas.
 * Compare the original and edited artwork with a movable divider. Preview individual layers, launcher shapes, the safe zone and themed icons at different densities.
 * Apply changes across densities while preserving untouched XML layers. Update legacy bitmaps only when selected.
+* Use the layer editor in all 12 supported translations.
 
 
 ## 3.0.7
