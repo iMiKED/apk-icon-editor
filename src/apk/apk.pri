@@ -13,6 +13,7 @@ SOURCES += $$PWD/apk.cpp \
            $$PWD/manifest.cpp \
            $$PWD/manifestmodel.cpp \
            $$PWD/icon.cpp \
+           $$PWD/layeredit.cpp \
            $$PWD/iconfiles.cpp \
            $$PWD/iconsmodel.cpp \
            $$PWD/iconsproxy.cpp \

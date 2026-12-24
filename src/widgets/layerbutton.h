@@ -6,6 +6,8 @@
 
 class DrawArea;
 
+QPixmap layerGlyph(const QString &name, const QColor &color, int size, qreal scale);
+
 class LayerButton : public QToolButton
 {
     Q_OBJECT
@@ -18,7 +20,7 @@ public:
 signals:
     void layerSelected(IconLayer layer);
     void saveRequested(IconLayer layer, bool xml);
-    void editMonochromeRequested();
+    void editRequested(IconLayer layer);
     void revertMonochromeRequested();
 
 protected:

@@ -37,6 +37,7 @@ class QTimeEdit;
 class QTimer;
 class QResizeEvent;
 class AccentBorderOverlay;
+class LayerEditor;
 
 ///
 /// Main window class.
@@ -224,6 +225,11 @@ private:
     void updateIconActions(Icon *icon);
     void updateLayerControls();
     bool saveLayer(IconLayer layer, bool xml, QString filename = {});
+    bool saveLayerSource(const Icon *icon, IconLayer layer, const LayerSource &source, bool xml, QString filename = {});
+    bool editLayers(IconLayer layer, const QString &path = {});
+    LayerEditor *layerEditor = nullptr;
+    QVariantMap layerPreferences;
+    QStackedWidget *workspace;
     bool revertMonochrome();
     void setCustomMonochromeColors(const MonochromeColors &colors);
     void chooseMonochromeColor(bool foreground);

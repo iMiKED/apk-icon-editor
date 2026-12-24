@@ -755,6 +755,10 @@ Check your JDK installation and PATH environment variable.</source>
 <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation type="unfinished"></translation>
     </message>
@@ -1980,11 +1984,193 @@ Download?</source>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation type="unfinished"></translation>
     </message>
     <message>
       <source>Add monochrome layer...</source>
+      <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LayerEditor</name>
+    <message>
+      <source>No layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation type="unfinished"></translation>
+    </message>
+    <message>
+      <source>Modified</source>
       <translation type="unfinished"></translation>
     </message>
 </context>

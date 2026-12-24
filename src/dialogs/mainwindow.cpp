@@ -6,6 +6,7 @@
 #include "adaptivereplacementdialog.h"
 #include "iconexportdialog.h"
 #include "layerbutton.h"
+#include "layereditor.h"
 #include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
@@ -21,6 +22,8 @@
 #include <QMouseEvent>
 #include <QFileDialog>
 #include <QSaveFile>
+#include <QScreen>
+#include <QPointer>
 #include <QMimeData>
 #include <QPaintEvent>
 #include <QRegularExpression>
@@ -1175,7 +1178,9 @@ void MainWindow::init_gui()
     setMouseTracking(true);
 #endif
     splitter = new QSplitter(this);
-    setCentralWidget(splitter);
+    workspace = new QStackedWidget(this);
+    workspace->addWidget(splitter);
+    setCentralWidget(workspace);
     setAcceptDrops(true);
 
 #ifdef Q_OS_WIN
@@ -1762,20 +1767,8 @@ void MainWindow::init_slots()
         saveLayer(layer, xml);
     });
     connect(drawArea->layerButton(), &LayerButton::revertMonochromeRequested, this, &MainWindow::revertMonochrome);
-    connect(drawArea->layerButton(), &LayerButton::editMonochromeRequested, this, [this]() {
-        auto *icon = drawArea->getIcon();
-        if (!apk || resourcePreview || loadingPreview || loadingDisabled || !icon || !icon->isAdaptiveIcon() || icon->isReadOnly()) return;
-        const auto family = apk->iconsModel.xmlFamily(icon);
-        AdaptiveReplacementDialog box(icon, {}, family.size(), {}, this);
-        if (box.exec() != QDialog::Accepted) return;
-        if (!apk->iconsModel.replaceAdaptive(icon, {}, {}, false, {}, box.monochromeEdit())) {
-            warning(Icon::layerName(IconLayer::Monochrome),
-                    tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
-            return;
-        }
-        drawArea->setLayer(icon->hasMonochromeLayer() ? IconLayer::Monochrome : IconLayer::Composite);
-        updateIconActions(icon);
-        setWindowModified(true);
+    connect(drawArea->layerButton(), &LayerButton::editRequested, this, [this](IconLayer layer) {
+        editLayers(layer);
     });
     connect(checkUpload, SIGNAL(toggled(bool)), this, SLOT(enableUpload(bool)));
     connect(actApkOpen, SIGNAL(triggered()), this, SLOT(apk_open()));
@@ -1963,6 +1956,7 @@ void MainWindow::settings_load()
     actViewDisabledLaunchers->setChecked(Settings::get_disabled_launchers());
 
     const QVariantMap preview = Settings::get_preview();
+    layerPreferences = preview.value("layerEditor").toMap();
     MonochromeColors colors;
     const QColor foreground(preview.value("foreground").toString());
     const QColor background(preview.value("background").toString());
@@ -2664,8 +2658,76 @@ void MainWindow::apk_unpacked(Apk::File *apk)
     setWindowModified(false);
 }
 
+bool MainWindow::editLayers(IconLayer layer, const QString &path)
+{
+    auto *icon = drawArea->getIcon();
+    if (layerEditor || !apk || resourcePreview || loadingPreview || loadingDisabled
+            || !icon || !icon->isAdaptiveIcon() || icon->isReadOnly()) return false;
+    auto *editor = new LayerEditor(apk->iconsModel.xmlFamily(icon), apk->iconsModel.legacyAlternatives(icon),
+                                   icon, layer, drawArea, workspace);
+    layerEditor = editor;
+    for (const auto &key : {"snapGuides", "snapGrid", "safeZone"}) {
+        auto *control = editor->findChild<QCheckBox *>(key);
+        control->setChecked(layerPreferences.value(key, control->isChecked()).toBool());
+        connect(control, &QCheckBox::toggled, this, [this, key](bool enabled) {
+            layerPreferences.insert(key, enabled);
+        });
+    }
+    // Hide the main document and suspend its shortcuts while the draft owns the workspace.
+    QList<QPointer<QAction>> shortcuts;
+    for (auto *action : findChildren<QAction *>()) {
+        if (action->isEnabled() && !action->shortcuts().isEmpty()) {
+            shortcuts << action;
+            action->setEnabled(false);
+        }
+    }
+    const auto prior = geometry();
+    splitter->setEnabled(false);
+    mainMenuBar->setEnabled(false);
+    workspace->addWidget(editor);
+    workspace->setCurrentWidget(editor);
+    if (!isMaximized() && !isFullScreen()) {
+        const auto available = screen()->availableGeometry().adjusted(10, 10, -10, -10);
+        const auto target = size().expandedTo(QSize(990, 715)).boundedTo(available.size());
+        resize(target);
+        move(qBound(available.left(), x(), qMax(available.left(), available.right() - width())),
+             qBound(available.top(), y(), qMax(available.top(), available.bottom() - height())));
+    }
+    const auto expanded = geometry();
+    connect(editor, &LayerEditor::exportRequested, this, [this](Icon *variant, IconLayer id, const LayerSource &src, bool xml) {
+        saveLayerSource(variant, id, src, xml);
+    });
+    connect(editor, &LayerEditor::finished, this, [this, editor, icon, shortcuts, prior, expanded](bool accepted) {
+        if (editor != layerEditor) return;
+        const bool changed = accepted && editor->changed();
+        if (changed && !apk->iconsModel.applyLayers(icon, editor->edits(), editor->updateLegacy())) {
+            editor->showError(tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
+            return;
+        }
+        workspace->setCurrentWidget(splitter);
+        workspace->removeWidget(editor);
+        editor->setEnabled(false);
+        editor->deleteLater();
+        layerEditor = nullptr;
+        splitter->setEnabled(true);
+        mainMenuBar->setEnabled(true);
+        for (const auto &action : shortcuts) if (action) action->setEnabled(true);
+        if (geometry() == expanded && prior != expanded && !isMaximized() && !isFullScreen()) setGeometry(prior);
+        if (changed) {
+            drawArea->setLayer(IconLayer::Composite);
+            setWindowModified(true);
+        }
+        updateIconActions(icon);
+        drawArea->layerButton()->setFocus();
+    });
+    if (!path.isEmpty()) editor->importImage(path);
+    editor->findChild<LayerCanvas *>()->setFocus();
+    return true;
+}
+
 bool MainWindow::icon_open(QString filename)
 {
+    if (layerEditor) return false;
     if (resourcePreview || loadingPreview || drawArea->layer() != IconLayer::Composite) return false;
     Icon *icon = drawArea->getIcon();
     if (!icon) {
@@ -2704,6 +2766,7 @@ bool MainWindow::icon_open(QString filename)
         }
     }
 
+    if (icon->isAdaptiveIcon()) return editLayers(IconLayer::Foreground, filename);
     QPixmap imported(filename);
     if (imported.isNull()) {
         warning(tr("Can't Load Icon"), tr("You are trying to load invalid or unsupported icon."));
@@ -2721,26 +2784,10 @@ bool MainWindow::icon_open(QString filename)
         return true;
     }
 
-    bool updateLegacy = false;
-    AdaptiveBackground background;
-    MonochromeEdit monochrome;
-    if (icon->isAdaptiveIcon()) {
-        QSet<Icon::Type> densities;
-        for (const Icon *member : apk->iconsModel.xmlFamily(icon)) densities.insert(member->getType());
-        AdaptiveReplacementDialog box(icon, imported, densities.size(), apk->iconsModel.legacyAlternatives(icon), this);
-        if (box.exec() != QDialog::Accepted) {
-            qDebug().noquote() << "Adaptive icon replacement cancelled:" << Path::display(icon->getAdaptiveXmlPath());
-            return false;
-        }
-        updateLegacy = box.updateLegacy();
-        background = box.replacementBackground();
-        monochrome = box.monochromeEdit();
-    }
-
     const Device *device = static_cast<Device *>(devices->model()->index(devices->currentIndex(), 0).internalPointer());
     const QSize size = device->getIconSize(*icon).size;
     QSize selectedSize = imported.size();
-    if (!background.isValid() && !icon->hasReplacementBackground() && !size.isEmpty() && imported.size() != size) {
+    if (!size.isEmpty() && imported.size() != size) {
         const int result = QMessageBox::warning(this, tr("Resize?"),
                                                tr("Icon you are trying to load is off-size.\nResize automatically?"),
                                                QMessageBox::Yes, QMessageBox::No, QMessageBox::Cancel);
@@ -2748,19 +2795,6 @@ bool MainWindow::icon_open(QString filename)
         if (result == QMessageBox::Yes) {
             selectedSize = size;
         }
-    }
-
-    if (icon->isAdaptiveIcon()) {
-        if (!apk->iconsModel.replaceAdaptive(icon, imported, background, updateLegacy, selectedSize, monochrome)) {
-            warning(tr("Can't Load Icon"), monochrome.mode == MonochromeEdit::Keep
-                    ? tr("Could not replace all adaptive icon layers. Check for read-only split resources.")
-                    : tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
-            return false;
-        }
-        updateIconActions(icon);
-        drawArea->repaint();
-        setWindowModified(true);
-        return true;
     }
 
     if (icon->replace(imported.scaled(selectedSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))) {
@@ -2807,7 +2841,11 @@ bool MainWindow::saveLayer(IconLayer layer, bool xml, QString filename)
 {
     const auto *icon = drawArea->getIcon();
     if (!icon || !icon->isAdaptiveIcon()) return false;
-    const auto source = icon->layerSource(layer);
+    return saveLayerSource(icon, layer, icon->layerSource(layer), xml, filename);
+}
+
+bool MainWindow::saveLayerSource(const Icon *icon, IconLayer layer, const LayerSource &source, bool xml, QString filename)
+{
     if (source.image.isNull() || (xml && !source.hasXml())) return false;
     const QString title = xml ? tr("Save layer XML") : tr("Save layer PNG");
     const QString suffix = xml ? ".xml" : ".png";
@@ -3085,6 +3123,7 @@ void MainWindow::showEffectsDialog()
 
 bool MainWindow::apk_open(QString filename)
 {
+    if (layerEditor) return false;
     if (confirmExit()) {
         return false;
     }
@@ -3125,6 +3164,7 @@ bool MainWindow::apk_open(QString filename)
 
 bool MainWindow::apk_save(QString filename)
 {
+    if (layerEditor) return false;
     if (resourcePreview || loadingPreview) return false;
     // "Save" dialog:
 
@@ -3193,6 +3233,7 @@ void MainWindow::apk_explore()
 
 void MainWindow::apk_close()
 {
+    if (layerEditor) return;
     if (loadingDisabled) loadingDialog->reject();
     loadingPreview = false;
     apk = nullptr;
@@ -3412,6 +3453,7 @@ bool MainWindow::confirmExit()
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *event)
 {
+    if (layerEditor) return event->ignore();
     event->acceptProposedAction();
 }
 
@@ -3427,6 +3469,7 @@ void MainWindow::dragLeaveEvent(QDragLeaveEvent *event)
 
 void MainWindow::dropEvent(QDropEvent *event)
 {
+    if (layerEditor) return event->ignore();
     const QMimeData *mimeData = event->mimeData();
     if (mimeData->hasUrls()) {
         const QString filename = mimeData->urls().at(0).toLocalFile();
@@ -3679,6 +3722,13 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, long *r
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    if (layerEditor) {
+        event->ignore();
+        if (!layerEditor->changed() || QMessageBox::question(this, tr("Discard Changes?"),
+                tr("Discard layer edits?"), QMessageBox::Discard | QMessageBox::Cancel,
+                QMessageBox::Cancel) == QMessageBox::Discard) emit layerEditor->finished(false);
+        return;
+    }
     // Confirm exit:
 
     if (confirmExit()) {
@@ -3697,6 +3747,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     Settings::set_disabled_launchers(actViewDisabledLaunchers->isChecked());
     const MonochromeColors colors = drawArea->customMonochromeColors();
     Settings::set_preview({
+        {"layerEditor", layerPreferences},
         {"mode", adaptivePreviewModeActions->checkedAction()->data()},
         {"palette", monochromePaletteActions->checkedAction()->data()},
         {"shape", previewShapeActions->checkedAction()->data().toInt()},

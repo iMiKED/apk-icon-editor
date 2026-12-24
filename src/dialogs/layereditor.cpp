@@ -1,0 +1,848 @@
+#include "layereditor.h"
+#include "adaptiveicon.h"
+#include "globals.h"
+#include "layerbutton.h"
+#include <QApplication>
+#include <QButtonGroup>
+#include <QCheckBox>
+#include <QColorDialog>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QDragEnterEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QGridLayout>
+#include <QImageReader>
+#include <QLineEdit>
+#include <QListView>
+#include <QMimeData>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QShortcut>
+#include <QSlider>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace {
+
+QLabel *heading(const QString &title)
+{
+    auto *label = new QLabel(title);
+    auto font = label->font();
+    font.setWeight(QFont::DemiBold);
+    label->setFont(font);
+    return label;
+}
+
+QHBoxLayout *row(QWidget *widget = nullptr)
+{
+    auto *layout = new QHBoxLayout(widget);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(5);
+    return layout;
+}
+
+QDoubleSpinBox *number(const QString &name, const QString &label, bool scale = false)
+{
+    auto *value = new QDoubleSpinBox;
+    value->setObjectName(name);
+    value->setAccessibleName(label);
+    value->setToolTip(label);
+    value->setDecimals(1);
+    value->setRange(scale ? 10 : -108, scale ? 300 : 108);
+    value->setSingleStep(scale ? 1 : .5);
+    value->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    value->setAlignment(Qt::AlignRight);
+    value->setKeyboardTracking(false);
+    value->setMinimumHeight(26);
+    if (scale) value->setSuffix(" %");
+    return value;
+}
+
+QString detail(const LayerSource &source, const LayerEdit &edit)
+{
+    if (edit.kind == LayerEdit::Removed || source.image.isNull()) return LayerEditor::tr("No layer");
+    if (edit.kind == LayerEdit::Image) return edit.name.isEmpty() ? LayerEditor::tr("Image") : edit.name;
+    if (edit.kind == LayerEdit::Solid) return edit.color.name().toUpper();
+    if (source.kind == LayerSource::Color) return source.color.name().toUpper();
+    if (source.kind == LayerSource::InlineXml) return LayerEditor::tr("Inline XML");
+    return QFileInfo(source.path).fileName();
+}
+
+// A flat background can also be encoded as a vector that covers the whole layer.
+QColor flatColor(const LayerSource &source)
+{
+    if (source.kind == LayerSource::Color) return source.color;
+    if (source.image.isNull()) return {};
+    const auto image = source.image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    if (image.isNull()) return {};
+    const auto first = image.pixel(0, 0);
+    for (int y = 0; y < image.height(); ++y) {
+        const auto *pixels = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            if (pixels[x] != first) return {};
+        }
+    }
+    return image.pixelColor(0, 0);
+}
+
+} // namespace
+
+QPixmap LayerEditor::glyph(const QString &key, int size) const
+{
+    return layerGlyph(key, palette().buttonText().color(), size, devicePixelRatioF());
+}
+
+QToolButton *LayerEditor::tool(const QString &key, const QString &hint)
+{
+    auto *value = new QToolButton(this);
+    value->setObjectName(key);
+    value->setAccessibleName(hint);
+    value->setToolTip(hint);
+    value->setFixedSize(29, 29);
+    value->setStyleSheet("QToolButton {padding: 2px;}");
+    value->setIcon(glyph(key));
+    return value;
+}
+
+QPushButton *LayerEditor::button(const QString &text, const QString &key)
+{
+    auto *value = new QPushButton(text, this);
+    value->setMinimumHeight(28);
+    if (!key.isEmpty()) value->setIcon(glyph(key));
+    return value;
+}
+
+LayerEditor::LayerEditor(const QList<Icon *> &family, const QList<Icon *> &legacy, Icon *selectedIcon,
+                         IconLayer layer, const DrawArea *preview, QWidget *parent)
+    : QWidget(parent), icon(selectedIcon), selected(IconLayer::Foreground), initial(icon->layerEdits()),
+      draft(initial), paletteColors(preview->previewColors())
+{
+    setObjectName("layerEditor");
+    setAcceptDrops(true);
+    setStyleSheet("QWidget#layerEditor QPushButton {padding: 3px 4px;}"
+                  "QWidget#layerEditor QPushButton:checked, QWidget#layerEditor QToolButton:checked {"
+                  " background: palette(highlight); color: palette(highlighted-text); border: 1px solid palette(highlight); }"
+                  "QWidget#layerEditor QDoubleSpinBox { background: palette(base); color: palette(text);"
+                  " border: 1px solid palette(mid); border-radius: 2px; padding: 2px 6px; }"
+                  "QWidget#layerEditor QDoubleSpinBox:focus {border: 1px solid palette(highlight);}");
+    for (Icon *member : family) {
+        if (member == icon || member->getEntryRole() == icon->getEntryRole()) {
+            if (variants.isEmpty() || variants.last()->getType() != member->getType()) variants << member;
+            else if (member == icon) variants.last() = member;
+        }
+    }
+    for (auto *variant : variants)
+        flatBackgrounds.insert(variant, flatColor(variant->getAdaptiveDescriptor().layers.value(IconLayer::Background)));
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(12, 6, 12, 9);
+    layout->setSpacing(7);
+    auto *head = row();
+    auto *mark = new QLabel;
+    mark->setPixmap(glyph("layers", 19));
+    head->addWidget(mark);
+    head->addSpacing(3);
+    head->addWidget(heading(tr("Layer editor")));
+    head->addSpacing(7);
+    auto *resource = new QLabel(icon->getResourceRef() + QStringLiteral("  \u00b7  ") +
+                                tr("Densities: %1").arg(variants.size()));
+    resource->setTextFormat(Qt::PlainText);
+    resource->setToolTip(resource->text());
+    resource->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    head->addWidget(resource, 1);
+    undoButton = tool("undo-2", tr("Undo"));
+    redoButton = tool("redo-2", tr("Redo"));
+    head->addWidget(undoButton);
+    head->addWidget(redoButton);
+    layout->addLayout(head);
+    connect(undoButton, &QToolButton::clicked, this, [this] { undo(false); });
+    connect(redoButton, &QToolButton::clicked, this, [this] { undo(true); });
+    new QShortcut(QKeySequence::Undo, this, [this] { undo(false); });
+    new QShortcut(QKeySequence::Redo, this, [this] { undo(true); });
+    new QShortcut(QKeySequence::Save, this, [this] { exportLayer(false); });
+    new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] { emit finished(false); });
+
+    auto *columns = row();
+    columns->setSpacing(12);
+    auto *left = new QVBoxLayout;
+    left->setSpacing(6);
+    columns->addLayout(left, 1);
+    canvas = new LayerCanvas(this);
+    canvas->shape = preview->shape();
+    buildCanvas(left);
+    auto *scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto *panel = new QWidget;
+    auto *inspector = new QVBoxLayout(panel);
+    inspector->setContentsMargins(1, 0, 2, 0);
+    inspector->setSpacing(6);
+    buildInspector(inspector);
+    scroll->setWidget(panel);
+    scroll->viewport()->setAutoFillBackground(false);
+    panel->setAutoFillBackground(false);
+    scroll->setFixedWidth(qMax(350, fontMetrics().horizontalAdvance("M") * 28));
+    columns->addWidget(scroll);
+    layout->addLayout(columns, 1);
+
+    auto *footer = row();
+    QSet<QString> files;
+    bool writable = true;
+    for (auto *alternative : legacy) {
+        files.insert(alternative->getFilename());
+        writable &= !alternative->isReadOnly();
+    }
+    legacyCheck = new QCheckBox(QApplication::translate("AdaptiveReplacementDialog", "Also update legacy bitmap alternatives")
+                                + " (" + QString::number(files.size()) + ")");
+    legacyCheck->setVisible(!files.isEmpty());
+    legacyCheck->setObjectName("updateLegacyCheck");
+    legacyCheck->setEnabled(writable);
+    legacyCheck->setProperty("writable", writable);
+    footer->addWidget(legacyCheck);
+    footer->addStretch();
+    apply = button(tr("Apply"));
+    apply->setObjectName("applyLayers");
+    apply->setStyleSheet("QPushButton:enabled { background: palette(highlight); color: palette(highlighted-text); }");
+    auto *cancel = button(tr("Cancel"));
+    cancel->setObjectName("cancelLayers");
+    for (auto *b : {apply, cancel}) {
+        b->setMinimumSize(104, 30);
+        footer->addWidget(b);
+    }
+    layout->addLayout(footer);
+    connect(cancel, &QPushButton::clicked, this, [this] { emit finished(false); });
+    connect(apply, &QPushButton::clicked, this, [this] { emit finished(true); });
+    select(layer == IconLayer::Composite ? IconLayer::Foreground : layer);
+}
+
+void LayerEditor::buildCanvas(QVBoxLayout *layout)
+{
+    auto *bar = row();
+    views = new QButtonGroup(this);
+    const QStringList modes = {Icon::layerName(IconLayer::Composite), tr("Layer"), tr("Themed")};
+    for (int i = 0; i < modes.size(); ++i) {
+        auto *b = button(modes[i]);
+        b->setObjectName("viewMode" + QString::number(i));
+        b->setCheckable(true);
+        bar->addWidget(b);
+        views->addButton(b, i);
+    }
+    connect(views, &QButtonGroup::idClicked, this, [this](int id) { setMode(LayerCanvas::View(id)); });
+    bar->addStretch();
+    compare = tool("columns-2", tr("Compare with original"));
+    compare->setCheckable(true);
+    connect(compare, &QToolButton::clicked, this, [this](bool on) {
+        canvas->compare = on;
+        canvas->original = false;
+        canvas->divider = .5;
+        refresh();
+    });
+    bar->addWidget(compare);
+    layout->addLayout(bar);
+    layout->addWidget(canvas, 1);
+    connect(canvas, &LayerCanvas::gestureStarted, this, &LayerEditor::beginGesture);
+    connect(canvas, &LayerCanvas::gestureEnded, this, &LayerEditor::endGesture);
+    connect(canvas, &LayerCanvas::moved, this, [this](QPointF position) {
+        auto edit = draft.at(selected);
+        edit.offset = {qBound(-108., position.x(), 108.), qBound(-108., position.y(), 108.)};
+        change(edit);
+    });
+    connect(canvas, &LayerCanvas::zoom, this, [this](int steps) {
+        percent->setValue(percent->value() + steps);
+    });
+
+    auto *snapping = row();
+    auto *safe = new QCheckBox(tr("Safe zone"));
+    auto *guides = new QCheckBox(tr("Snap to guides"));
+    auto *grid = new QCheckBox(tr("Snap to grid"));
+    safe->setObjectName("safeZone");
+    guides->setObjectName("snapGuides");
+    grid->setObjectName("snapGrid");
+    guides->setChecked(true);
+    guides->setToolTip(tr("Snap to the horizontal and vertical centre lines. Hold Alt to move freely."));
+    grid->setToolTip(tr("Snap to a 6 dp grid. Hold Alt to move freely."));
+    connect(safe, &QCheckBox::toggled, this, [this](bool on) { canvas->safe = on; canvas->update(); });
+    connect(guides, &QCheckBox::toggled, this, [this](bool on) { canvas->guides = on; });
+    connect(grid, &QCheckBox::toggled, this, [this](bool on) { canvas->grid = on ? 6 : 0; canvas->update(); });
+    snapping->addWidget(safe);
+    snapping->addStretch();
+    snapping->addWidget(guides);
+    snapping->addStretch();
+    snapping->addWidget(grid);
+    layout->addLayout(snapping);
+
+    auto *footer = row();
+    footer->setSpacing(2);
+    shapes = new QButtonGroup(this);
+    const QStringList titles = {"No Mask", "Circle", "Rounded Square", "Squircle", "Teardrop", "Hexagon", "Octagon"};
+    for (int i = 0; i < titles.size(); ++i) {
+        auto *b = new QToolButton;
+        b->setFixedSize(27, 28);
+        b->setStyleSheet("QToolButton {padding: 1px;}");
+        b->setCheckable(true);
+        b->setChecked(i == canvas->shape);
+        b->setToolTip(QApplication::translate("MainWindow", titles[i].toLatin1().constData()));
+        b->setAccessibleName(b->toolTip());
+        QPixmap shape(36, 36);
+        shape.fill(Qt::transparent);
+        QPainter p(&shape);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.translate(3, 3);
+        p.scale(30, 30);
+        auto path = DrawArea::maskPath(DrawArea::PreviewShape(i));
+        if (i == 0) path.addRect(0, 0, 1, 1);
+        p.strokePath(path, QPen(palette().buttonText().color(), .085));
+        p.end();
+        b->setIcon(shape);
+        b->setIconSize(QSize(18,18));
+        shapes->addButton(b, i);
+        footer->addWidget(b);
+    }
+    connect(shapes, &QButtonGroup::idClicked, this, [this](int id) {
+        canvas->shape = DrawArea::PreviewShape(id);
+        refresh();
+    });
+    footer->addStretch();
+    density = new QComboBox;
+    density->setObjectName("layerDensity");
+    density->setView(new QListView(density));
+    density->setToolTip(tr("Preview density"));
+    for (auto *member : variants) {
+        const auto size = member->launcherSize();
+        density->addItem(ResourceResolver::qualifierForType(member->getType()).toUpper()
+                         + QStringLiteral(" \u00b7 %1 \u00d7 %2").arg(size.width()).arg(size.height()));
+    }
+    density->setCurrentIndex(variants.indexOf(icon));
+    connect(density, &QComboBox::currentIndexChanged, this, [this](int i) {
+        if (i < 0) return;
+        icon = variants.at(i);
+        refresh();
+    });
+    footer->addWidget(density);
+    layout->addLayout(footer);
+}
+
+void LayerEditor::buildInspector(QVBoxLayout *layout)
+{
+    auto *title = row();
+    title->addWidget(heading(tr("Icon layers")));
+    title->addStretch();
+    const auto exportButton = [&](const QString &format, bool xml) {
+        auto *b = tool("download", QApplication::translate("MainWindow", xml ? "Save layer XML" : "Save layer PNG"));
+        b->setObjectName("export" + format);
+        b->setText(format);
+        b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        b->setFixedWidth(63);
+        connect(b, &QToolButton::clicked, this, [this, xml] { exportLayer(xml); });
+        title->addWidget(b);
+        return b;
+    };
+    xmlButton = exportButton("XML", true);
+    pngButton = exportButton("PNG", false);
+    layout->addLayout(title);
+
+    auto *list = new QFrame;
+    list->setFrameStyle(QFrame::StyledPanel);
+    list->setAutoFillBackground(true);
+    list->setBackgroundRole(QPalette::Base);
+    auto *items = new QVBoxLayout(list);
+    items->setContentsMargins(3, 3, 3, 3);
+    items->setSpacing(2);
+    for (auto layer : {IconLayer::Foreground, IconLayer::Background, IconLayer::Monochrome}) {
+        auto *line = row();
+        auto *b = button(Icon::layerName(layer));
+        b->setObjectName("layer-" + Icon::layerKey(layer));
+        b->setCheckable(true);
+        b->setIconSize(QSize(34, 34));
+        b->setAccessibleName(Icon::layerName(layer));
+        b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        b->setFixedHeight(qMax(44, 2 * fontMetrics().height() + 9));
+        b->setStyleSheet("QPushButton {text-align: left; padding-left: 6px; border: 1px solid transparent;}"
+                         "QPushButton:!checked:!hover {background: palette(base); color: palette(text);}"
+                         "QPushButton:focus {border: 1px solid palette(highlight);}");
+        auto *restore = tool("rotate-ccw", tr("Restore layer") + ": " + Icon::layerName(layer));
+        restore->setObjectName("restore-" + Icon::layerKey(layer));
+        connect(b, &QPushButton::clicked, this, [this, layer] { select(layer); });
+        connect(restore, &QToolButton::clicked, this, [this, layer] {
+            select(layer);
+            change({});
+            select(layer);
+        });
+        rows.insert(layer, {b, restore});
+        line->addWidget(b, 1);
+        line->addWidget(restore);
+        items->addLayout(line);
+    }
+    layout->addWidget(list);
+    buildControls(layout);
+    error = new QLabel;
+    error->setWordWrap(true);
+    error->setTextFormat(Qt::PlainText);
+    error->setStyleSheet(palette().window().color().lightness() < 128 ? "color: #ff8989;" : "color: #ad1616;");
+    error->hide();
+    layout->addWidget(error);
+    layout->addStretch();
+    auto *previews = row();
+    const auto variant = [&](const QString &title, const QString &name) {
+        auto *b = button(title);
+        b->setObjectName(name);
+        b->setCheckable(true);
+        b->setFixedHeight(82);
+        b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        auto *layout = new QVBoxLayout(b);
+        layout->setContentsMargins(2, 4, 2, 4);
+        layout->setSpacing(2);
+        auto *art = new QLabel;
+        art->setAlignment(Qt::AlignCenter);
+        art->setAttribute(Qt::WA_TransparentForMouseEvents);
+        layout->addWidget(art);
+        auto *text = new QLabel(title);
+        text->setAlignment(Qt::AlignCenter);
+        text->setAttribute(Qt::WA_TransparentForMouseEvents);
+        layout->addWidget(text);
+        b->setText({});
+        b->setAccessibleName(title);
+        previews->addWidget(b, 1);
+        return b;
+    };
+    before = variant(tr("Original"), "originalLayer");
+    result = variant(tr("Result"), "resultLayer");
+    tinted = variant(tr("Themed"), "themedLayer");
+    connect(before, &QPushButton::clicked, this, [this] {
+        canvas->original = !canvas->original;
+        canvas->compare = false;
+        canvas->view = LayerCanvas::Combined;
+        refresh();
+    });
+    connect(result, &QPushButton::clicked, this, [this] { setMode(LayerCanvas::Combined); });
+    connect(tinted, &QPushButton::clicked, this, [this] { setMode(LayerCanvas::Themed); });
+    layout->addLayout(previews);
+}
+
+void LayerEditor::buildControls(QVBoxLayout *layout)
+{
+    auto *replace = button(tr("Replace image..."), "image-up");
+    imageLine = replace;
+    layout->addWidget(replace);
+    connect(replace, &QPushButton::clicked, this, &LayerEditor::chooseImage);
+    backgroundLine = new QWidget;
+    auto *bg = row(backgroundLine);
+    pick = button({});
+    pick->setFixedSize(32, 29);
+    pick->setToolTip(tr("Background color"));
+    hex = new QLineEdit;
+    hex->setAccessibleName(tr("Background color"));
+    hex->setObjectName("backgroundHex");
+    hex->setFixedWidth(82);
+    hex->setMaxLength(7);
+    auto *image = button(tr("Image..."), "image");
+    clear = tool("rotate-ccw", tr("Remove background image"));
+    clear->setIcon(QIcon(":/gfx/actions/close.png"));
+    clear->setObjectName("clearBackground");
+    bg->addWidget(pick);
+    bg->addWidget(hex);
+    bg->addWidget(image, 1);
+    bg->addWidget(clear);
+    connect(image, &QPushButton::clicked, this, &LayerEditor::chooseImage);
+    connect(pick, &QPushButton::clicked, this, [this] {
+        setColor(QColorDialog::getColor(QColor(hex->text()), this, tr("Background color")));
+    });
+    connect(clear, &QToolButton::clicked, this, [this] {
+        LayerEdit edit;
+        edit.kind = LayerEdit::Solid;
+        edit.color = QColor(hex->text());
+        if (!edit.color.isValid()) return;
+        change(edit);
+    });
+    connect(hex, &QLineEdit::editingFinished, this, [this] {
+        if (refreshing || selected != IconLayer::Background || !hex->isModified()) return;
+        hex->setModified(false);
+        QString text = hex->text();
+        if (!text.startsWith('#')) text.prepend('#');
+        const QColor value(text);
+        if (!value.isValid() || text.size() != 7) {
+            refresh();
+            showError(tr("Enter a color as #RRGGBB."));
+        } else setColor(value);
+    });
+    layout->addWidget(backgroundLine);
+    maskLine = new QWidget;
+    auto *mask = row(maskLine);
+    auto *alpha = button(tr("From foreground"), "contrast");
+    alpha->setObjectName("useForeground");
+    auto *custom = button(tr("Image..."), "image-up");
+    remove = tool("trash-2", tr("Remove monochrome layer"));
+    remove->setIcon(layerGlyph("trash-2", QColor("#eb5353"), 17, devicePixelRatioF()));
+    mask->addWidget(alpha);
+    mask->addWidget(custom);
+    mask->addWidget(remove);
+    connect(custom, &QPushButton::clicked, this, &LayerEditor::chooseImage);
+    connect(alpha, &QPushButton::clicked, this, [this] {
+        const auto *largest = variants.last();
+        LayerEdit edit;
+        edit.kind = LayerEdit::Image;
+        edit.image = draft.source(*largest, IconLayer::Foreground).image.convertToFormat(QImage::Format_Alpha8);
+        edit.name = tr("Foreground alpha");
+        change(edit);
+        setMode(LayerCanvas::Themed);
+    });
+    connect(remove, &QToolButton::clicked, this, [this] {
+        LayerEdit edit;
+        edit.kind = LayerEdit::Removed;
+        change(edit);
+    });
+    layout->addWidget(maskLine);
+    auto *title = row();
+    positionTitle = heading(tr("Size and position"));
+    title->addWidget(positionTitle);
+    title->addStretch();
+    reset = tool("rotate-ccw", tr("Reset size and position"));
+    reset->setObjectName("resetPosition");
+    title->addWidget(reset);
+    layout->addLayout(title);
+    connect(reset, &QToolButton::clicked, this, [this] {
+        auto edit = draft.at(selected);
+        resetPosition(edit);
+        change(edit);
+    });
+    geometryControls = new QWidget;
+    auto *form = new QGridLayout(geometryControls);
+    form->setContentsMargins(0, 0, 0, 0);
+    form->setSpacing(6);
+    zoom = new QSlider(Qt::Horizontal);
+    zoom->setRange(10, 300);
+    zoom->setAccessibleName(tr("Scale"));
+    percent = number("layerScale", tr("Scale"), true);
+    dx = number("layerX", tr("Horizontal offset"), false);
+    dy = number("layerY", tr("Vertical offset"), false);
+    form->addWidget(new QLabel(tr("Scale")), 0, 0);
+    form->addWidget(zoom, 0, 1, 1, 3);
+    form->addWidget(percent, 0, 4, 1, 2);
+    form->addWidget(new QLabel(tr("Offset")), 1, 0);
+    form->addWidget(new QLabel("X"), 1, 1);
+    form->addWidget(dx, 1, 2);
+    form->addWidget(new QLabel("Y"), 1, 3);
+    form->addWidget(dy, 1, 4);
+    form->addWidget(new QLabel("dp"), 1, 5);
+    form->setColumnStretch(2, 1);
+    form->setColumnStretch(4, 1);
+    connect(zoom, &QSlider::sliderPressed, this, &LayerEditor::beginGesture);
+    connect(zoom, &QSlider::sliderReleased, this, &LayerEditor::endGesture);
+    connect(zoom, &QSlider::valueChanged, this, [this](int value) {
+        if (!refreshing) percent->setValue(value);
+    });
+    for (auto *spin : {percent, dx, dy}) {
+        connect(spin, &QDoubleSpinBox::valueChanged, this, [this, spin](double value) {
+            if (refreshing) return;
+            auto edit = draft.at(selected);
+            if (spin == percent) edit.scale = value;
+            else if (spin == dx) edit.offset.setX(value);
+            else edit.offset.setY(value);
+            change(edit);
+        });
+    }
+    auto *align = row();
+    auto *fit = button(tr("Fit"), "minimize");
+    auto *fill = button(tr("Fill"), "maximize");
+    auto *center = button(tr("Center"), "focus");
+    for (auto *b : {fit, fill, center}) {
+        align->addWidget(b, 1);
+        connect(b, &QPushButton::clicked, this, [this, b, center, fill] {
+            auto edit = draft.at(selected);
+            if (b == center) edit.offset = {};
+            else edit.fit(inputImage(), selected == IconLayer::Background, b == fill);
+            change(edit);
+        });
+    }
+    form->addLayout(align, 2, 0, 1, 6);
+    layout->addWidget(geometryControls);
+    colorControls = new QWidget;
+    auto *colors = new QGridLayout(colorControls);
+    colors->setContentsMargins(1, 1, 1, 1);
+    const QStringList choices = {"#1c232b","#ffffff","#dadfe8","#788491","#4a4b60","#302557","#121418","#000000",
+                                 "#ba2e48","#be5215","#e3ae34","#15785f","#007e96","#1266bc","#4d47bb","#a03483"};
+    for (int i = 0; i < choices.size(); ++i) {
+        const auto color = choices[i];
+        auto *b = new QToolButton;
+        b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        b->setFixedHeight(27);
+        b->setToolTip(color.toUpper());
+        b->setAccessibleName(b->toolTip());
+        b->setStyleSheet("QToolButton {background: " + color + "; padding: 1px; border: 1px solid palette(mid);}"
+                         "QToolButton:hover {border: 2px solid palette(highlight);}");
+        connect(b, &QToolButton::clicked, this, [this, color] { setColor(QColor(color)); });
+        swatches.insert(color, b);
+        colors->addWidget(b, i / 8, i % 8);
+    }
+    layout->addWidget(colorControls);
+}
+
+void LayerEditor::select(IconLayer layer)
+{
+    selected = layer;
+    error->hide();
+    setMode(layer == IconLayer::Monochrome ? LayerCanvas::Themed : LayerCanvas::Combined);
+}
+
+void LayerEditor::setMode(LayerCanvas::View mode)
+{
+    canvas->view = mode;
+    canvas->original = canvas->compare = false;
+    refresh();
+}
+
+QImage LayerEditor::inputImage()
+{
+    const auto &edit = draft.at(selected);
+    return edit.kind == LayerEdit::Image ? edit.image : icon->getAdaptiveDescriptor().layers.value(selected).image;
+}
+
+void LayerEditor::resetPosition(LayerEdit &edit)
+{
+    edit.scale = 100;
+    edit.offset = {};
+    if (edit.kind != LayerEdit::Image) return;
+    if (selected == IconLayer::Foreground) edit.scale = 100. * 72 / 108;
+    if (selected == IconLayer::Background) edit.fit(edit.image, true, true);
+}
+
+void LayerEditor::setColor(const QColor &value)
+{
+    if (!value.isValid()) return;
+    auto edit = draft.background;
+    if (edit.kind != LayerEdit::Image) {
+        edit = {};
+        if (value != flatBackgrounds.value(icon)) edit.kind = LayerEdit::Solid;
+    }
+    if (edit.kind != LayerEdit::Original) edit.color = value;
+    change(edit);
+}
+
+void LayerEditor::beginGesture()
+{
+    if (gesture) return;
+    previous = {draft, selected};
+    gesture = true;
+}
+
+void LayerEditor::endGesture()
+{
+    if (!gesture) return;
+    gesture = false;
+    if (!(previous.layers == draft)) {
+        history.append(previous);
+        if (history.size() > 30) history.removeFirst();
+        redo.clear();
+    }
+    previous = {};
+    refresh();
+}
+
+void LayerEditor::change(const LayerEdit &edit)
+{
+    if (refreshing) return;
+    const bool single = !gesture;
+    if (single) beginGesture();
+    draft.at(selected) = edit;
+    canvas->compare = canvas->original = false;
+    if ((canvas->view == LayerCanvas::Themed) != (selected == IconLayer::Monochrome)
+            && canvas->view != LayerCanvas::Single)
+        canvas->view = selected == IconLayer::Monochrome ? LayerCanvas::Themed : LayerCanvas::Combined;
+    error->hide();
+    if (single) endGesture();
+    else refresh();
+}
+
+void LayerEditor::undo(bool forward)
+{
+    auto &from = forward ? redo : history;
+    auto &to = forward ? history : redo;
+    if (gesture || from.isEmpty()) return;
+    const Step step = from.takeLast();
+    to.append({draft, step.layer});
+    draft = step.layers;
+    select(step.layer);
+}
+
+bool LayerEditor::updateLegacy() const
+{
+    return legacyCheck->isEnabled() && legacyCheck->isChecked() && !legacyCheck->isHidden();
+}
+
+void LayerEditor::showError(const QString &message)
+{
+    error->setText(message);
+    error->show();
+}
+
+QPixmap LayerEditor::themed(const LayerEdits &state) const
+{
+    auto mask = icon->getAdaptiveDescriptor().monochromeMask;
+    if (state.monochrome.changed()) {
+        const auto image = state.source(*icon, IconLayer::Monochrome).image;
+        const auto prepared = AdaptiveIcon::prepareMonochrome(image, icon->launcherSize());
+        if (prepared.status != MonochromeLayer::Ready) return {};
+        mask = prepared.mask;
+    }
+    return mask.isNull() ? QPixmap() : Icon::colorizeMask(mask, paletteColors);
+}
+
+void LayerEditor::refresh()
+{
+    refreshing = true;
+    const auto &edit = draft.at(selected);
+    const bool bg = selected == IconLayer::Background;
+    const bool mono = selected == IconLayer::Monochrome;
+    const auto active = draft.source(*icon, selected);
+    const bool exists = !active.image.isNull();
+    const bool colorOnly = bg && (edit.kind == LayerEdit::Solid || !exists ||
+                                   (edit.kind == LayerEdit::Original && flatBackgrounds.value(icon).isValid()));
+    const auto mask = themed(draft);
+    const bool invalid = draft.monochrome.changed() && draft.monochrome.kind != LayerEdit::Removed
+            && mask.isNull();
+    if (invalid) showError(tr("The monochrome layer must have visible and transparent areas."));
+    apply->setEnabled(!invalid && !gesture);
+    undoButton->setEnabled(!gesture && !history.isEmpty());
+    redoButton->setEnabled(!gesture && !redo.isEmpty());
+    legacyCheck->setEnabled(legacyCheck->property("writable").toBool()
+                            && (!(draft.foreground == initial.foreground) || !(draft.background == initial.background)));
+    xmlButton->setEnabled(active.hasXml());
+    pngButton->setEnabled(exists);
+    for (auto it = rows.begin(); it != rows.end(); ++it) {
+        const auto id = it.key();
+        const auto &item = draft.at(id);
+        const auto source = draft.source(*icon, id);
+        auto *b = it->button;
+        b->setChecked(id == selected);
+        const auto origin = icon->getAdaptiveDescriptor().layers.value(id);
+        const auto label = detail(item.kind == LayerEdit::Original ? origin : source, item);
+        const auto subtitle = (item.changed() ? tr("Modified") + QStringLiteral(" \u00b7 ") : QString()) + label;
+        const auto line = b->fontMetrics().elidedText(subtitle, Qt::ElideMiddle, 212);
+        b->setText(Icon::layerName(id) + "\n" + QString(line).replace("&","&&"));
+        b->setToolTip(subtitle.toHtmlEscaped());
+        QPixmap tile(34, 34);
+        QPainter p(&tile);
+        p.fillRect(tile.rect(), QBrush(DrawArea::transparencyGrid(4)));
+        if (!source.image.isNull()) {
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            p.drawImage(tile.rect(), source.pngImage());
+        }
+        p.end();
+        b->setIcon(tile);
+        it->restore->setEnabled(item.changed());
+    }
+    imageLine->setVisible(!bg && !mono);
+    backgroundLine->setVisible(bg);
+    maskLine->setVisible(mono);
+    remove->setEnabled(exists || (icon->hasMonochromeLayer() && edit.kind != LayerEdit::Removed));
+    clear->setEnabled(bg && !colorOnly);
+    colorControls->setVisible(colorOnly);
+    geometryControls->setVisible(!colorOnly && exists);
+    positionTitle->setVisible(colorOnly || exists);
+    positionTitle->setText(colorOnly ? tr("Background color") : tr("Size and position"));
+    reset->setVisible(!colorOnly && exists);
+    auto defaults = edit;
+    resetPosition(defaults);
+    reset->setEnabled(!(defaults == edit));
+    percent->setValue(edit.scale);
+    zoom->setValue(qRound(edit.scale));
+    dx->setValue(edit.offset.x());
+    dy->setValue(edit.offset.y());
+    if (bg) {
+        auto color = edit.color;
+        if (!color.isValid()) color = flatBackgrounds.value(icon);
+        if (!color.isValid()) color = Qt::white;
+        if (!hex->hasFocus() || !hex->isModified()) hex->setText(color.name().toUpper());
+        pick->setStyleSheet("QPushButton { background: " + color.name() + ";border: 1px solid palette(mid); }");
+        for (auto it = swatches.begin(); it != swatches.end(); ++it) {
+            it.value()->setIcon(it.key() == color.name() ?
+                QIcon(layerGlyph("check", color.lightness() < 140 ? Qt::white : Qt::black, 16, devicePixelRatioF())) : QIcon());
+        }
+    }
+
+    if ((canvas->view == LayerCanvas::Themed && mask.isNull()) || (canvas->view == LayerCanvas::Single && !exists))
+        canvas->view = LayerCanvas::Combined;
+    const bool single = canvas->view == LayerCanvas::Single;
+    const bool theme = canvas->view == LayerCanvas::Themed;
+    views->button(LayerCanvas::Themed)->setEnabled(!mask.isNull());
+    views->button(LayerCanvas::Single)->setEnabled(exists);
+    views->button(canvas->view)->setChecked(true);
+    for (auto *b : shapes->buttons()) b->setEnabled(!single);
+    const auto current = draft.preview(*icon);
+    const auto original = icon->originalPreview();
+    const auto lhs = single ? QPixmap::fromImage(icon->getAdaptiveDescriptor().layers.value(selected).pngImage())
+                            : theme ? themed({}) : original;
+    const auto rhs = single ? QPixmap::fromImage(active.pngImage()) : theme ? mask : current;
+    if (lhs.isNull()) canvas->compare = false;
+    canvas->display(lhs, rhs, edit.offset, exists && !colorOnly && (single || mono == theme));
+    compare->setChecked(canvas->compare);
+    compare->setEnabled(!lhs.isNull());
+    const auto thumbnail = [&](QPushButton *b, const QPixmap &art, bool checked) {
+        b->setChecked(checked);
+        b->setEnabled(!art.isNull());
+        const auto image = LayerCanvas::masked(art, canvas->shape);
+        auto labels = b->findChildren<QLabel *>();
+        labels.first()->setPixmap(image.isNull() ? QPixmap() : image.scaled(52,52,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+        labels.last()->setStyleSheet(checked ? "color: palette(highlighted-text);" : "color: palette(text);");
+    };
+    thumbnail(before, original, canvas->original);
+    thumbnail(result, current, !canvas->original && !canvas->compare && canvas->view == LayerCanvas::Combined);
+    thumbnail(tinted, mask, !canvas->original && !canvas->compare && theme);
+    refreshing = false;
+}
+
+void LayerEditor::exportLayer(bool xml)
+{
+    const auto source = draft.source(*icon, selected);
+    if (!source.image.isNull() && (!xml || source.hasXml())) emit exportRequested(icon, selected, source, xml);
+}
+
+void LayerEditor::chooseImage()
+{
+    const auto path = QFileDialog::getOpenFileName(this, tr("Replace image..."), {}, Image::Formats::openDialogFilter());
+    if (!path.isEmpty()) importImage(path);
+}
+
+bool LayerEditor::importImage(const QString &path)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    auto image = reader.read();
+    if (image.isNull()) {
+        showError(reader.errorString());
+        return false;
+    }
+    image.setDevicePixelRatio(1);
+    LayerEdit edit;
+    edit.kind = LayerEdit::Image;
+    edit.name = QFileInfo(path).fileName();
+    if (selected == IconLayer::Monochrome) {
+        image = image.convertToFormat(QImage::Format_Alpha8);
+        if (AdaptiveIcon::prepareMonochrome(image, icon->launcherSize()).status != MonochromeLayer::Ready) {
+            showError(tr("The monochrome layer must have visible and transparent areas."));
+            return false;
+        }
+    }
+    if (selected == IconLayer::Background) edit.color = QColor(hex->text());
+    edit.image = image;
+    resetPosition(edit);
+    change(edit);
+    return true;
+}
+
+void LayerEditor::dragEnterEvent(QDragEnterEvent *event)
+{
+    const auto urls = event->mimeData()->urls();
+    if (urls.size() == 1 && urls.first().isLocalFile() &&
+            Image::Formats::supported().contains(QFileInfo(urls.first().toLocalFile()).suffix().toLower()))
+        event->acceptProposedAction();
+}
+
+void LayerEditor::dropEvent(QDropEvent *event)
+{
+    if (importImage(event->mimeData()->urls().value(0).toLocalFile())) event->acceptProposedAction();
+}

@@ -1,6 +1,14 @@
 # Version History
 
 
+## 3.0.8
+* Edit the foreground, background and monochrome mask of an adaptive icon independently. Replace images, choose a background color or create a themed mask from foreground transparency.
+* Drag, scale, fit, fill or center artwork. Set exact offsets in dp, undo and redo changes, or restore a single layer.
+* Snap to horizontal and vertical center guides or a 6 dp grid independently. Center guides appear during alignment. Hold Alt to move freely.
+* Compare the original and edited artwork with a movable divider. Preview individual layers, launcher shapes, the safe zone and themed icons at different densities.
+* Apply changes across densities while preserving untouched XML layers. Update legacy bitmaps only when selected.
+
+
 ## 3.0.7
 * Inspect the full foreground, background and monochrome layers of adaptive icons, including their dimensions and sources, without applying a launcher mask.
 * Open Layers in the upper-right corner of the preview to switch layers by thumbnail. See the selected layer, source and dimensions at the bottom of the preview.
