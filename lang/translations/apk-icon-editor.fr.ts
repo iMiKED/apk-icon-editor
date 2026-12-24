@@ -116,6 +116,10 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>SDK minimal : %1. Cet APK contient des icônes adaptatives qui nécessitent le niveau d’API 26 ou supérieur.</translation>
+    </message>
+    <message>
       <source>Could not save APK properties. Check for external changes.</source>
       <translation>Impossible d’enregistrer les propriétés de l’APK. Vérifiez si des fichiers ont été modifiés en dehors de l’éditeur.</translation>
     </message>
@@ -763,6 +767,10 @@ Vérifiez votre installation du SDK et votre variable d'environnement PATH.</tra
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Définir le SDK minimal sur %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Abandonner les modifications des calques ?</translation>

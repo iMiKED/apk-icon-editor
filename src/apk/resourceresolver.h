@@ -101,6 +101,7 @@ public:
     ResourceRef resolveAlias(const ResourceRef &ref, Icon::Type preferredType = Icon::Unknown) const;
 
     static bool isBitmapExtension(const QString &extension);
+    static int requiredApi(const QStringList &qualifiers);
     static Icon::Type typeFromQualifiers(const QStringList &qualifiers);
     static QString qualifierForType(Icon::Type type);
 

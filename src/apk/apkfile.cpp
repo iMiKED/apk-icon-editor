@@ -6,6 +6,7 @@
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QThread>
+#include <QXmlStreamReader>
 #include <algorithm>
 
 static constexpr Icon::Type iconDensities[] = {
@@ -361,7 +362,10 @@ void Apk::File::Preparation::readCalendar()
     if (series.isEmpty()) return;
     const auto copyPath = [this](const Preview &item, const QString &name, bool perDensity) {
         const QString suffix = perDensity ? "-" + ResourceResolver::qualifierForType(item.type) : QString();
-        return contentsPath + "/res/drawable" + suffix + "/" + name + ".xml";
+        // A detached day or static launcher is still an adaptive drawable.
+        const auto qualifiers = QFileInfo(item.path).dir().dirName().split('-').mid(1);
+        const int api = qMax(26, ResourceResolver::requiredApi(qualifiers));
+        return contentsPath + "/res/drawable" + suffix + "-v" + QString::number(api) + "/" + name + ".xml";
     };
     QSet<QString> shared;
     for (qsizetype group = 0; group < series.size(); ++group) {
@@ -449,6 +453,38 @@ void Apk::File::Preparation::readCalendar()
         item.adaptive.detachedXmlPath = copyPath(item, copies.value(family), perDensity.contains(family));
         item.resource = item.adaptive.resourceRef;
     }
+}
+
+QString Apk::File::adaptiveSdkConflict() const
+{
+    // Only lowering the minimum across API 26 exposes previously valid XML.
+    if (manifest->getMinSdk() >= 26 || manifestModel.savedValue(ManifestModel::MinimumSdk).toInt() < 26)
+        return {};
+    const QDir root(contentsPath);
+    const auto needs26 = [](const QString &dir) {
+        return ResourceResolver::requiredApi(dir.split('-').mid(1)) < 26;
+    };
+    // Prefer a known launcher over opening every drawable in a large APK.
+    for (int i = 0; i < iconsModel.rowCount(); ++i) {
+        const auto *icon = static_cast<const Icon *>(iconsModel.index(i, 0).internalPointer());
+        if (!icon->isAdaptiveIcon()) continue;
+        const auto path = root.relativeFilePath(icon->getAdaptiveXmlPath());
+        if (path.startsWith("res/") && needs26(path.section('/', 1, 1))) return path;
+    }
+    // AAPT2 also links shortcuts and other drawables outside the launcher list.
+    const QDir res(root.filePath("res"));
+    for (const auto &name : res.entryList({"drawable", "drawable-*", "mipmap", "mipmap-*"}, QDir::Dirs | QDir::NoSymLinks)) {
+        if (!needs26(name)) continue;
+        const QDir dir(res.filePath(name));
+        for (const auto &file : dir.entryList({"*.xml"}, QDir::Files | QDir::NoSymLinks)) {
+            QFile input(dir.filePath(file));
+            if (!input.open(QIODevice::ReadOnly)) continue;
+            QXmlStreamReader xml(&input);
+            if (xml.readNextStartElement() && xml.name() == QLatin1String("adaptive-icon"))
+                return root.relativeFilePath(input.fileName());
+        }
+    }
+    return {};
 }
 
 bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)

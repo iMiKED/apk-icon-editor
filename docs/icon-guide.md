@@ -88,6 +88,8 @@ While the review is open, use **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shi
 
 ## Pack the APK
 
+When you lower **Minimum SDK** below 26, the editor checks for adaptive icons exposed to older Android versions. If it finds one, you can restore the previous minimum and continue, or cancel and keep editing. **Target SDK** and the preview's **Android API** selector do not change this minimum. Icons already restricted to API 26 or higher (for example, in `mipmap-anydpi-v26`) do not trigger this warning.
+
 **Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save. Cancelling or encountering an error leaves the previous file intact and does not start a cloud upload. The editor restores the previous working files for icons and keeps your edits in the window. Resolve any conflicts with files changed outside the editor, then pack again without reopening the original APK.
 
 ## Configuration

@@ -116,6 +116,10 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Minimum SDK: %1. Bu APK, API düzeyi 26 veya üstünü gerektiren uyarlanabilir simgeler içeriyor.</translation>
+    </message>
+    <message>
       <source>Could not save APK properties. Check for external changes.</source>
       <translation>APK özellikleri kaydedilemedi. Dosyaların düzenleyici dışında değiştirilip değiştirilmediğini kontrol edin.</translation>
     </message>
@@ -763,6 +767,10 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Minimum SDK düzeyini %1 yap</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Katman değişiklikleri silinsin mi?</translation>

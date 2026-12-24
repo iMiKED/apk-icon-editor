@@ -29,6 +29,11 @@ Packer::~Packer()
     reset();
 }
 
+QString Packer::adaptiveSdkMessage(int minimum)
+{
+    return tr("Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.").arg(minimum);
+}
+
 void Packer::pack(Apk::File *file, const QString &temp, const QString &destination)
 {
     if (apk) {
@@ -270,6 +275,11 @@ void Packer::toolFinished(int code, QProcess::ExitStatus status)
     if (status != QProcess::NormalExit || code != 0) {
         const QString errorText = QString::fromUtf8(stderrBytes.isEmpty() ? stdoutBytes : stderrBytes)
                                       .replace("\r\n", "\n").trimmed();
+        if (steps.first() == Build && errorText.contains("<adaptive-icon> elements require a sdk version of at least 26",
+                                                       Qt::CaseInsensitive)) {
+            fail(adaptiveSdkMessage(apk->manifestModel.index(ManifestModel::MinimumSdk, 0).data().toInt()), errorText);
+            return;
+        }
         if (steps.first() == Build && status == QProcess::NormalExit && !retriedMissingManifestAttributes
                 && removeMissingAndroidManifestAttributes(errorText)) {
             retriedMissingManifestAttributes = true;

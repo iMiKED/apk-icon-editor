@@ -1376,6 +1376,7 @@ void MainWindow::init_gui()
     menuRecent->setIcon(QIcon(":/gfx/actions/open-list.png"));
     actRecentClear->setIcon(QIcon(":/gfx/actions/close.png"));
     actApkExplore->setIcon(QIcon(":/gfx/actions/explore.png"));
+    actReview->setIcon(QIcon(":/gfx/actions/review-changes.png"));
     actApkSave->setIcon(QIcon(":/gfx/actions/pack.png"));
     actApkClose->setIcon(QIcon(":/gfx/actions/remove.png"));
     actIconOpen->setIcon(QIcon(":/gfx/actions/open-icon.png"));
@@ -1701,7 +1702,7 @@ void MainWindow::init_gui()
     auto *review = new QToolButton;
     review->setDefaultAction(actReview);
     review->setFixedSize(44, btnPack->height());
-    review->setIconSize(QSize(18, 18));
+    review->setIconSize(QSize(16, 16));
     auto *packRow = new QHBoxLayout;
     packRow->addWidget(review);
     packRow->addWidget(btnPack, 1);
@@ -2295,7 +2296,6 @@ void MainWindow::applyTheme(QString theme)
     }
 #endif
     drawArea->syncPaletteBackground();
-    actReview->setIcon(QIcon(layerGlyph("columns-2", qApp->palette().buttonText().color(), 18, devicePixelRatioF())));
 }
 
 void MainWindow::recent_add(QString filename)
@@ -3202,8 +3202,29 @@ bool MainWindow::apk_open(QString filename)
 
 bool MainWindow::apk_save(QString filename)
 {
-    if (layerEditor) return false;
-    if (resourcePreview || loadingPreview) return false;
+    if (!apk || layerEditor || resourcePreview || loadingPreview) return false;
+    // Ctrl+E can arrive before the active Properties cell has committed.
+    if (auto *editor = QApplication::focusWidget(); editor &&
+            (tableTitles->isAncestorOf(editor) || tableManifest->isAncestorOf(editor))) editor->clearFocus();
+    const auto conflict = apk->adaptiveSdkConflict();
+    if (!conflict.isEmpty()) {
+        auto &model = apk->manifestModel;
+        const auto minimum = model.index(ManifestModel::MinimumSdk, 0);
+        const auto saved = model.savedValue(ManifestModel::MinimumSdk);
+        QMessageBox box(QMessageBox::Warning, tr("Pack APK"),
+                        Apk::Packer::adaptiveSdkMessage(minimum.data().toInt()),
+                        QMessageBox::Yes | QMessageBox::Cancel, this);
+        box.setTextFormat(Qt::PlainText);
+        box.setInformativeText(Path::display(conflict));
+        auto *fix = box.button(QMessageBox::Yes);
+        fix->setText(tr("Set Minimum SDK to %1").arg(saved.toInt()));
+        fix->setMinimumWidth(fix->fontMetrics().horizontalAdvance(fix->text()) + 32);
+        box.button(QMessageBox::Cancel)->setText(tr("Cancel"));
+        box.setDefaultButton(QMessageBox::Cancel);
+        if (box.exec() != QMessageBox::Yes) return false;
+        if (!model.setData(minimum, saved)) return false;
+    }
+
     // "Save" dialog:
 
     if (filename.isEmpty()) {

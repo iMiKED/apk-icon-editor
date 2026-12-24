@@ -19,6 +19,7 @@ namespace Apk {
         explicit Packer(QObject *parent = 0);
         ~Packer() override;
 
+        static QString adaptiveSdkMessage(int minimum);
         void pack(Apk::File *file, const QString &temp, const QString &destination);
         void cancel();
 

@@ -33,6 +33,7 @@ namespace Apk {
             PackFiles metadata;
         };
         bool saveIcons(QString *failedPath = nullptr, PackCheckpoint *checkpoint = nullptr);
+        QString adaptiveSdkConflict() const;
         bool stageVersion(PackFiles &files) { return manifest->stageVersion(files); }
         bool rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath);
         void acceptPack(const PackCheckpoint &checkpoint);

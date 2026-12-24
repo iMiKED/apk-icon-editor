@@ -2506,6 +2506,37 @@ private slots:
         QVERIFY(area.previewPixmap().isNull());
     }
 
+    void adaptiveMinimumSdk()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        const auto yaml = dir.filePath("apktool.yml");
+        const QByteArray original = "sdkInfo:\n  minSdkVersion: 26\n  targetSdkVersion: 37\n";
+        write(yaml, original);
+        Apk::File file(dir.path());
+        auto &model = file.manifestModel;
+        const auto minimum = model.index(ManifestModel::MinimumSdk, 0);
+        const auto target = model.index(ManifestModel::TargetSdk, 0);
+        QVERIFY(model.setData(target, 36));
+        QVERIFY(model.setData(minimum, 24));
+        // The adaptive launcher is v26 and has legacy alternatives.
+        QVERIFY(file.adaptiveSdkConflict().isEmpty());
+        const auto icon = read(dir.filePath("res/mipmap-anydpi-v26/launcher.xml"));
+        write(dir.filePath("res/drawable-night-v33/shortcut.xml"), icon);
+        write(dir.filePath("res/drawable/label.xml"), "<!-- <adaptive-icon/> --><shape/>");
+        write(dir.filePath("res/xml/ignored.xml"), icon);
+        QVERIFY(file.adaptiveSdkConflict().isEmpty());
+        const QString shortcut = "res/drawable-night-v24/new_event.xml";
+        write(dir.filePath(shortcut), icon);
+        QCOMPARE(file.adaptiveSdkConflict(), shortcut);
+        QCOMPARE(read(yaml), original);
+        QVERIFY(model.setData(minimum, model.savedValue(ManifestModel::MinimumSdk)));
+        QVERIFY(file.adaptiveSdkConflict().isEmpty());
+        QCOMPARE(minimum.data().toInt(), 26);
+        QCOMPARE(target.data().toInt(), 36);
+        QCOMPARE(read(yaml), original);
+    }
+
     void calendarDayBindings_data()
     {
         QTest::addColumn<bool>("multipleXml");
@@ -2566,6 +2597,11 @@ private slots:
         QVERIFY(apk.saveIcons());
         QCOMPARE(read(path).count(first->drawableReplacement().toUtf8()), 2);
         QCOMPARE(read(path).count(third->drawableReplacement().toUtf8()), 2);
+        for (auto *icon : apk.iconsModel.xmlFamily(first)) {
+            const auto dir = QFileInfo(icon->getAdaptiveDescriptor().writePath()).dir().dirName();
+            QVERIFY(dir.endsWith("-v26"));
+            if (multipleXml) QVERIFY(dir.contains("-" + ResourceResolver::qualifierForType(icon->getType()) + "-"));
+        }
         QCOMPARE(read(xml), original);
         QCOMPARE(read(dir.filePath("AndroidManifest.xml")), manifest);
         if (multipleXml) {
@@ -2587,6 +2623,7 @@ private slots:
         QCOMPARE(read(path), arrays);
         QCOMPARE(read(xml), original);
         QCOMPARE(read(dir.filePath("AndroidManifest.xml")).count(base->drawableReplacement().toUtf8()), 2);
+        QVERIFY(QFileInfo(base->getAdaptiveDescriptor().writePath()).dir().dirName().endsWith("-v26"));
         QVERIFY(apk.iconsModel.revert(base));
         QVERIFY(apk.saveIcons());
         QVERIFY(!QFileInfo::exists(base->getAdaptiveDescriptor().writePath()));
@@ -2664,6 +2701,14 @@ private slots:
         const auto second = dir.filePath("reopened");
         QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", frameworks }));
         Apk::File apk(root);
+        auto &properties = apk.manifestModel;
+        const auto minimum = properties.index(ManifestModel::MinimumSdk, 0);
+        if (minimum.data().toInt() >= 26 && QFileInfo::exists(root + "/res/drawable/logo_calendar_25_adaptive.xml")) {
+            QVERIFY(properties.setData(minimum, 24));
+            QVERIFY(!apk.adaptiveSdkConflict().isEmpty());
+            QVERIFY(properties.setData(minimum, properties.savedValue(ManifestModel::MinimumSdk)));
+            QVERIFY(apk.adaptiveSdkConflict().isEmpty());
+        }
         IconsProxy proxy;
         proxy.setSourceModel(&apk.iconsModel);
         const auto group = proxy.index(0, 0);

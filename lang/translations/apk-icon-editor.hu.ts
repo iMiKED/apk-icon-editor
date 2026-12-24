@@ -116,6 +116,10 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Minimális SDK: %1. Az APK adaptív ikonjaihoz legalább 26-os API-szint szükséges.</translation>
+    </message>
+    <message>
       <source>Could not save APK properties. Check for external changes.</source>
       <translation>Nem sikerült menteni az APK tulajdonságait. Ellenőrizze, hogy a fájlokat módosították-e a szerkesztőn kívül.</translation>
     </message>
@@ -763,6 +767,10 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Minimális SDK beállítása: %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Elveti a rétegeken végzett módosításokat?</translation>
