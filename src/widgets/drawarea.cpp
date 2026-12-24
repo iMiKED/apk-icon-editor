@@ -34,7 +34,19 @@ DrawArea::DrawArea(QWidget *parent) : QLabel(parent)
     layers->hide();
     auto *overlay = new QVBoxLayout(this);
     overlay->setContentsMargins(10, 10, 10, 10);
-    overlay->addWidget(layers, 0, Qt::AlignTop | Qt::AlignRight);
+    auto *tools = new QHBoxLayout;
+    tools->addStretch();
+    editLayer = new QToolButton(this);
+    editLayer->setObjectName("editAdaptive");
+    editLayer->setFixedSize(36, 36);
+    editLayer->setIconSize(QSize(19, 19));
+    editLayer->setStyleSheet("QToolButton { padding: 2px; }");
+    editLayer->hide();
+    connect(editLayer, &QToolButton::clicked, this, [this]() { emit layers->editRequested(activeLayer); });
+    tools->addWidget(editLayer);
+    tools->addWidget(layers);
+    overlay->addLayout(tools);
+    overlay->addStretch();
 }
 
 void DrawArea::setIcon(Icon *icon)
@@ -51,6 +63,10 @@ void DrawArea::setLayer(IconLayer layer)
     activeLayer = icon && layer != IconLayer::Composite && !icon->layerSource(layer).image.isNull()
             ? layer : IconLayer::Composite;
     layers->setVisible(icon && icon->isAdaptiveIcon());
+    editLayer->setVisible(icon && icon->isAdaptiveIcon() && !icon->isReadOnly());
+    editLayer->setToolTip(LayerButton::tr("Edit layer"));
+    editLayer->setAccessibleName(editLayer->toolTip());
+    editLayer->setIcon(layerGlyph("pencil", palette().buttonText().color(), 19, devicePixelRatioF()));
     layers->refresh();
     const auto path = activeLayer == IconLayer::Composite ? QString() : icon->layerSource(activeLayer).path;
     setToolTip(path.isEmpty() ? QString() : Path::display(path).toHtmlEscaped());
@@ -80,7 +96,7 @@ void DrawArea::mousePressEvent(QMouseEvent *event)
     event->accept();
 }
 
-static QPainterPath maskPath(DrawArea::PreviewShape shape)
+QPainterPath DrawArea::maskPath(PreviewShape shape)
 {
     QPainterPath path;
     const QRectF square(0, 0, 1, 1);
@@ -116,6 +132,16 @@ static QPainterPath maskPath(DrawArea::PreviewShape shape)
     return path;
 }
 
+MonochromeColors DrawArea::previewColors() const
+{
+    if (monochromePalette == PaletteCustom) return customColors;
+    MonochromeColors colors;
+    if (monochromePalette == PaletteDark
+            || (monochromePalette == PaletteAutomatic && palette().window().color().lightness() < 128))
+        qSwap(colors.foreground, colors.background);
+    return colors;
+}
+
 bool DrawArea::usesThemedPreview() const
 {
     return icon && activeLayer == IconLayer::Composite
@@ -140,14 +166,7 @@ QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time,
         live = source.getAdaptiveDescriptor().calendar->render(date, locale(), themed);
     QPixmap preview = source.getPixmap();
     if (themed) {
-        MonochromeColors colors;
-        if (monochromePalette == PaletteCustom) {
-            colors = customColors;
-        } else if (monochromePalette == PaletteDark
-                   || (monochromePalette == PaletteAutomatic && palette().window().color().lightness() < 128)) {
-            qSwap(colors.foreground, colors.background);
-        }
-        preview = source.getThemedPixmap(colors, live);
+        preview = source.getThemedPixmap(previewColors(), live);
     } else if (!live.isNull()) {
         preview = QPixmap::fromImage(live);
     }
@@ -276,6 +295,11 @@ void DrawArea::paintEvent(QPaintEvent *event)
 
 void DrawArea::changeEvent(QEvent *event)
 {
+    if (editLayer && (event->type() == QEvent::PaletteChange || event->type() == QEvent::LanguageChange)) {
+        editLayer->setIcon(layerGlyph("pencil", palette().buttonText().color(), 19, devicePixelRatioF()));
+        editLayer->setToolTip(LayerButton::tr("Edit layer"));
+        editLayer->setAccessibleName(editLayer->toolTip());
+    }
     if (event->type() == QEvent::PaletteChange) {
         syncPaletteBackground();
     }

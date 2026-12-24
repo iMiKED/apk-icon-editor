@@ -756,6 +756,10 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Elveti a rétegeken végzett módosításokat?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Nem sikerült minden képpontsűrűséget szerkeszteni. Ellenőrizze, hogy vannak-e üres vagy egyszínű maszkok, illetve írásvédett erőforrások.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Frissíted?</translation>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Réteg szerkesztése</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Egyszínű réteg szerkesztése...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Frissíted?</translation>
       <translation>Egyszínű réteg hozzáadása...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Eredeti</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Eredmény</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Nagyítás</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Kicsinyítés</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Előnézet nagyítása</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Előnézet igazítása az ablakhoz</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Nincs réteg</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Kép</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>Beágyazott XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Rétegszerkesztő</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Képpontsűrűségek: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Visszavonás</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Újra</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Alkalmaz</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Mégse</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Réteg</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Tematikus</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Összehasonlítás az eredetivel</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Biztonsági zóna</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Illesztés segédvonalakhoz</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Illesztés rácshoz</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Illesztés a vízszintes és függőleges középvonalhoz. A szabad mozgatáshoz tartsa lenyomva az Alt billentyűt.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Illesztés 6 dp osztású rácshoz. A szabad mozgatáshoz tartsa lenyomva az Alt billentyűt.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Előnézet képpontsűrűsége</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Ikonrétegek</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Réteg visszaállítása</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Eredeti</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Eredmény</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Kép cseréje...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Háttérszín</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Kép...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Háttérkép eltávolítása</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Adjon meg egy színt #RRGGBB formátumban.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Előtérből</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Monokróm réteg eltávolítása</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Előtér alfacsatornája</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Méret és pozíció</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Méret és pozíció visszaállítása</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Méretarány</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Vízszintes eltolás</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Függőleges eltolás</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Eltolás</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Illesztés</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Kitöltés</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Középre</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>A monokróm rétegnek látható és átlátszó területeket is kell tartalmaznia.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Módosítva</translation>
+    </message>
+  </context>
 </TS>

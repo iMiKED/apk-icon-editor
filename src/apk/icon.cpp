@@ -188,6 +188,12 @@ bool Icon::stageFiles(IconFiles &files, bool saveFamily, bool writeForeground) c
                                      QPixmap::fromImage(replacementMonochrome.image.convertToFormat(QImage::Format_ARGB32)), true))
             return false;
     }
+    if (edits.hasColor()) {
+        if (writeForeground && !files.stageImage(adaptiveDescriptor.fullForegroundPath, pixmapFx, true)) return false;
+        if (edits.background.changed()
+                && !files.stageImage(adaptiveDescriptor.fullBackgroundPath, replacementLayers.background, true)) return false;
+        return files.stageXml(*this, writeForeground);
+    }
     if (hasReplacementBackground()) {
         qDebug().noquote() << "Saving adaptive icon layers:\n" + getToolTip();
         return files.stageImage(adaptiveDescriptor.fullForegroundPath, replacementLayers.foreground, true)
@@ -211,6 +217,7 @@ bool Icon::stageFiles(IconFiles &files, bool saveFamily, bool writeForeground) c
 
 bool Icon::replace(QPixmap pixmap, bool linkLegacy)
 {
+    if (edits.hasColor()) return false;
     if (hasReplacementBackground()) return replaceAdaptive(pixmap, replacementBackground);
     if (pixmap.isNull() || legacyDescriptor.readOnly || previewOnly) {
         return false;
@@ -245,6 +252,7 @@ bool Icon::replaceAdaptive(const QPixmap &image, const AdaptiveBackground &backg
 {
     if (!isAdaptiveIcon() || isReadOnly() || !background.isValid() || image.isNull()
             || adaptiveDescriptor.fullForegroundPath.isEmpty() || adaptiveDescriptor.fullBackgroundPath.isEmpty()) return false;
+    edits = {};
     resetEffects();
     previewSize = originalPixmap.size();
     replacementBackground = background;
@@ -257,7 +265,7 @@ bool Icon::replaceAdaptive(const QPixmap &image, const AdaptiveBackground &backg
 bool Icon::resize(QSize size)
 {
     if (isReadOnly() || size.isEmpty()) return false;
-    if (hasReplacementBackground()) {
+    if (edits.hasColor() || hasReplacementBackground()) {
         previewSize = size;
         applyEffects();
     } else {
@@ -287,6 +295,7 @@ void Icon::resetEffects()
 
 bool Icon::revert()
 {
+    edits = {};
     resetEffects();
     monochromeEdited = false;
     replacementMonochrome = {};
@@ -508,7 +517,14 @@ QString Icon::getToolTip() const
         }
     }
     lines << "";
-    if (hasReplacementBackground()) {
+    if (edits.hasColor()) {
+        const auto &fg = adaptiveDescriptor.foregroundRef;
+        const auto &bg = adaptiveDescriptor.backgroundRef;
+        lines << tr("Foreground:") << (edits.foreground.changed() || hasForegroundEffect()
+                     ? drawableRef(adaptiveDescriptor.fullForegroundPath) : fg.isEmpty() ? tr("inline XML/vector layer") : fg);
+        lines << "" << tr("Background:") << (edits.background.changed()
+                     ? drawableRef(adaptiveDescriptor.fullBackgroundPath) : bg.isEmpty() ? tr("inline XML/vector layer") : bg);
+    } else if (hasReplacementBackground()) {
         lines << tr("Foreground:") << drawableRef(adaptiveDescriptor.fullForegroundPath);
         lines << "" << tr("Background:") << drawableRef(adaptiveDescriptor.fullBackgroundPath);
         if (replacementBackground.image.isNull()) lines << replacementBackground.color.name().toUpper();
@@ -552,6 +568,11 @@ QString Icon::getToolTip() const
         lines << tr("Mode: preview/export only");
         return lines.join("\n");
     }
+    if (edits.hasColor()) {
+        if (edits.foreground.changed() || hasForegroundEffect()) lines << Path::display(adaptiveDescriptor.fullForegroundPath);
+        if (edits.background.changed()) lines << Path::display(adaptiveDescriptor.fullBackgroundPath);
+        return lines.join("\n");
+    }
     if (monochromeEdited && !modified) {
         lines << tr("Mode: monochrome only");
         return lines.join("\n");
@@ -579,7 +600,27 @@ QString Icon::getToolTip() const
 
 QPixmap Icon::getPixmap() const
 {
-    return hasReplacementBackground() ? replacementLayers.preview : pixmapFx;
+    return edits.hasColor() || hasReplacementBackground() ? replacementLayers.preview : pixmapFx;
+}
+
+bool Icon::hasForegroundEffect() const
+{
+    return isColorize || isFlipX || isFlipY || angle || !qFuzzyIsNull(corners) || blur > 1.;
+}
+
+LayerEdits Icon::layerEdits() const
+{
+    LayerEdits result = edits;
+    // Older commands (effects, mask-only editing) may have no editable transform.
+    const auto copy = [this](LayerEdit &edit, IconLayer id) {
+        edit = {};
+        edit.image = layerSource(id).image;
+        edit.kind = edit.image.isNull() ? LayerEdit::Removed : LayerEdit::Image;
+    };
+    if (modified && (!edits.hasColor() || hasForegroundEffect())) copy(result.foreground, IconLayer::Foreground);
+    if (hasReplacementBackground()) copy(result.background, IconLayer::Background);
+    if (monochromeEdited && !result.monochrome.changed()) copy(result.monochrome, IconLayer::Monochrome);
+    return result;
 }
 
 QString Icon::layerName(IconLayer layer)
@@ -615,6 +656,21 @@ LayerSource Icon::layerSource(IconLayer layer) const
         source.kind = LayerSource::Replacement;
         source.image = replacementMonochrome.image;
         return source;
+    }
+    if (edits.hasColor()) {
+        if (layer == IconLayer::Foreground && (edits.foreground.changed() || hasForegroundEffect())) {
+            LayerSource source;
+            source.kind = LayerSource::Replacement;
+            source.image = pixmapFx.toImage();
+            return source;
+        }
+        if (layer == IconLayer::Background && edits.background.changed()) {
+            LayerSource source;
+            source.kind = LayerSource::Replacement;
+            source.image = replacementLayers.background.toImage();
+            return source;
+        }
+        return adaptiveDescriptor.layers.value(layer);
     }
     if (modified && (layer == IconLayer::Foreground || (layer == IconLayer::Background && hasReplacementBackground()))) {
         LayerSource source;
@@ -672,6 +728,7 @@ const QImage &Icon::themedMask() const
 
 void Icon::setMonochrome(const MonochromeLayer &layer)
 {
+    edits.monochrome = {};
     replacementMonochrome = layer;
     monochromeEdited = !layer.image.isNull() || adaptiveDescriptor.monochromeDeclared;
     emit updated();
@@ -795,14 +852,16 @@ void Icon::applyEffects()
     if (isFlipX) { pixmapFx = pixmapFx.transformed(QTransform().scale(-1, 1)); }
     if (isFlipY) { pixmapFx = pixmapFx.transformed(QTransform().scale(1, -1)); }
     if (angle) { pixmapFx = pixmapFx.transformed(QTransform().rotate(angle)); }
-    if (hasReplacementBackground()) {
+    if (edits.hasColor()) {
+        replacementLayers.preview = AdaptiveIcon::composeLayers(pixmapFx.toImage(), replacementLayers.background.toImage(), previewSize);
+    } else if (hasReplacementBackground()) {
         replacementLayers = AdaptiveIcon::composeReplacement(pixmapFx, replacementBackground, previewSize);
     }
 }
 
 QByteArray Icon::patchedAdaptiveXml(const QByteArray &original, bool writeForeground) const
 {
-    if (!writeForeground && !monochromeEdited) return original;
+    if (!writeForeground && !edits.background.changed() && !monochromeEdited) return original;
     QDomDocument doc;
     if (!doc.setContent(original)) return {};
     auto root = doc.documentElement();
@@ -823,7 +882,10 @@ QByteArray Icon::patchedAdaptiveXml(const QByteArray &original, bool writeForegr
         if (replacementMonochrome.image.isNull()) root.removeChild(root.firstChildElement("monochrome"));
         else setLayer("monochrome", adaptiveDescriptor.customMonochromePath);
     }
-    if (hasReplacementBackground()) {
+    if (edits.hasColor()) {
+        if (edits.background.changed()) setLayer("background", adaptiveDescriptor.fullBackgroundPath);
+        if (writeForeground) setLayer("foreground", adaptiveDescriptor.fullForegroundPath);
+    } else if (hasReplacementBackground()) {
         setLayer("background", adaptiveDescriptor.fullBackgroundPath);
         setLayer("foreground", adaptiveDescriptor.fullForegroundPath);
     } else if (adaptiveDescriptor.needsXmlPatch() && writeForeground) {

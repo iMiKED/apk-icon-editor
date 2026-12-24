@@ -21,7 +21,9 @@ public:
     static Result resolve(const ResourceResolver &resolver, const ResourceRef &iconRef, Icon::Type type, const QSize &size,
                           const ClockMetadata &clock = {}, bool liveIcon = false);
     static QImage renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size);
+    static QImage previewLayer(const LayerSource &source, const ResourceResolver &resolver, Icon::Type type, int side);
     static AdaptiveLayers composeReplacement(const QPixmap &image, const AdaptiveBackground &background, const QSize &size);
+    static QPixmap composeLayers(const QImage &foreground, const QImage &background, const QSize &size);
     static MonochromeLayer prepareMonochrome(const QImage &source, const QSize &size, bool fitViewport = false);
 
 private:

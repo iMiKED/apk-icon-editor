@@ -764,6 +764,7 @@ QList<Apk::File::Preparation::Preview> Apk::File::Preparation::loadXmlIcons(cons
             descriptor.usesReadOnlySplitResources = resolver.usedSplitResources();
             applySplitResourcePolicy(&descriptor);
             if (!descriptor.usesReadOnlySplitResources && isBaseResourcePath(result.xmlPath)) {
+                if (!configuration.isPreview()) descriptor.previewResources = resolver.previewResources();
                 const QString dir = contentsPath + "/res/drawable-" + ResourceResolver::qualifierForType(type) + "/";
                 descriptor.fullForegroundPath = dir + names.foreground + ".png";
                 descriptor.fullBackgroundPath = dir + names.background + ".png";

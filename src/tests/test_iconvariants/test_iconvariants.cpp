@@ -3,8 +3,11 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QLineEdit>
+#include <QMenu>
 #include <QProgressBar>
 #include <QFileDialog>
 #include <QLabel>
@@ -12,6 +15,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScopeGuard>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QProcess>
 #include <QTreeView>
@@ -29,6 +33,7 @@
 #include "resourcedialog.h"
 #include "drawarea.h"
 #include "layerbutton.h"
+#include "layereditor.h"
 #include "previewmask.h"
 
 class TestDecorationDelegate : public DecorationDelegate
@@ -127,6 +132,345 @@ class TestIconVariants : public QObject
     }
 
 private slots:
+    void snapToCentersAndGrid()
+    {
+        LayerSnap snap;
+        QCOMPARE(snap.position({1, 4}, 5, true, 0), QPointF(0, 4));
+        QVERIFY(snap.vertical && !snap.horizontal);
+        QCOMPARE(snap.position({1.8, -1}, 5, true, 0), QPointF());
+        QVERIFY(snap.vertical && snap.horizontal);
+        QCOMPARE(snap.position({2.5, -4}, 5, true, 0), QPointF(2.5, -4));
+        QVERIFY(!snap.vertical && !snap.horizontal);
+        QCOMPARE(snap.position({-1.6, 8}, 5, true, 0), QPointF(-1.6, 8));
+        QCOMPARE(snap.position({3.6, -7.2}, 4, false, 6), QPointF(6, -6));
+        QCOMPARE(snap.position({1, -7}, 4, true, 6), QPointF(0, -6));
+        QVERIFY(snap.vertical && !snap.horizontal);
+        QCOMPARE(snap.position({1, -7}, 4, false, 0), QPointF(1, -7));
+        QVERIFY(!snap.vertical && !snap.horizontal);
+    }
+
+    void canvasZoomKeepsSourceDetail()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        // A 0.2 dp stripe is subpixel at 192 px, but two pixels wide at 375%.
+        const auto path = dir.filePath("res/drawable/foreground.xml");
+        write(path, read(path).replace("M0,0 L108,0 L108,108 L0,108 Z", "M54,0 H54.2 V108 H54 Z"));
+        Apk::File file(dir.path());
+        auto *icon = adaptiveIcons(file.iconsModel).last();
+        const auto original = icon->originalPreview();
+        QCOMPARE(original.size(), QSize(192, 192));
+        LayerCanvas canvas(nullptr);
+        canvas.shape = DrawArea::PreviewShapeNone;
+        canvas.resize(580, 540);
+        canvas.display(*icon, IconLayer::Foreground, {}, {}, original, original, true);
+        canvas.show();
+        canvas.setZoom(375);
+        const auto ratio = canvas.devicePixelRatioF();
+        const auto center = (canvas.artworkRect().center() * ratio).toPoint();
+        const auto image = canvas.grab().toImage();
+        QVERIFY(image.pixelColor(center).green() < 15);
+        QVERIFY(image.pixelColor(center + QPoint(1, 0)).green() < 15);
+        QVERIFY(image.pixelColor(center + QPoint(2, 0)).green() > 240);
+        canvas.setZoom(100);
+        QCOMPARE(qRound(canvas.artworkRect().width() * ratio), 192);
+        QVERIFY(!icon->isModified());
+    }
+
+    void layerEditorGestures()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        const auto family = adaptiveIcons(file.iconsModel);
+        QVERIFY(!family.isEmpty());
+        auto *icon = family.last();
+        DrawArea preview;
+        LayerEditor editor(family, file.iconsModel.legacyAlternatives(icon), icon,
+                           IconLayer::Foreground, &preview, nullptr);
+        editor.resize(980, 670);
+        editor.show();
+        QTest::qWait(50);
+        auto *canvas = editor.findChild<LayerCanvas *>();
+        QVERIFY(canvas && canvas->guides && !canvas->grid);
+        auto *grid = editor.findChild<QCheckBox *>("snapGrid");
+        auto *undo = editor.findChild<QToolButton *>("undo-2");
+        auto *redo = editor.findChild<QToolButton *>("redo-2");
+        auto *compare = editor.findChild<QToolButton *>("columns-2");
+        QVERIFY(grid && undo && redo && compare);
+        const auto start = canvas->artworkRect().center().toPoint();
+        auto *level = editor.findChild<QSpinBox *>("canvasZoom");
+        auto *fit = editor.findChild<QToolButton *>("scan");
+        auto *plus = editor.findChild<QToolButton *>("plus");
+        auto *minus = editor.findChild<QToolButton *>("minus");
+        QVERIFY(level && fit && plus && minus && !fit->isChecked());
+        QCOMPARE(level->value(), 100);
+        QCOMPARE(qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()), icon->launcherSize().width());
+        const auto menus = editor.menus();
+        QCOMPARE(menus.size(), 3);
+        QVERIFY(menus[1]->actions().contains(undo->defaultAction()));
+        QVERIFY(menus[2]->actions().contains(plus->defaultAction()));
+        plus->defaultAction()->trigger();
+        QCOMPARE(level->value(), 110);
+        plus->click();
+        QCOMPARE(level->value(), 120);
+        minus->click();
+        minus->click();
+        QCOMPARE(level->value(), 100);
+        minus->click();
+        QCOMPARE(level->value(), 90);
+        level->setValue(238);
+        plus->click();
+        QCOMPARE(level->value(), 240);
+        level->setValue(238);
+        minus->click();
+        QCOMPARE(level->value(), 230);
+        level->setValue(238);
+        level->stepUp();
+        QCOMPARE(level->value(), 240);
+        level->selectAll();
+        QTest::keyClicks(level, "137");
+        QTest::keyClick(level, Qt::Key_Return);
+        QCOMPARE(canvas->zoomPercent(), 137);
+        QWheelEvent spinWheel(start, level->mapToGlobal(start), {}, QPoint(0, -120),
+                              Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(level, &spinWheel);
+        QCOMPARE(level->value(), 130);
+        fit->click();
+        QVERIFY(fit->isChecked());
+        const int fitLevel = level->value();
+        const auto fitted = canvas->artworkRect();
+        plus->click();
+        QCOMPARE(level->value(), (fitLevel / 10 + 1) * 10);
+        QVERIFY(!fit->isChecked() && fitted.width() < canvas->artworkRect().width());
+        level->setValue(1200);
+        QCOMPARE(canvas->zoomPercent(), 1200);
+        QTest::mousePress(canvas, Qt::MiddleButton, {}, start);
+        QTest::mouseRelease(canvas, Qt::MiddleButton, {}, start + QPoint(35, 18));
+        QVERIFY(canvas->artworkRect().center().x() > start.x());
+        const auto scroll = [&](int delta) {
+            QWheelEvent wheel(start, canvas->mapToGlobal(start), {}, QPoint(0, delta),
+                              Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(canvas, &wheel);
+        };
+        scroll(-60);
+        QCOMPARE(level->value(), 1200);
+        scroll(-60);
+        QCOMPARE(level->value(), 1190);
+        scroll(120);
+        QCOMPARE(level->value(), 1200);
+        auto *density = editor.findChild<QComboBox *>("layerDensity");
+        QVERIFY(density && density->count() == family.size());
+        density->setCurrentIndex(0);
+        QCOMPARE(level->value(), 1200);
+        QCOMPARE(qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()),
+                 family.first()->launcherSize().width() * 12);
+        density->setCurrentIndex(density->count() - 1);
+        level->setValue(1);
+        plus->click();
+        QCOMPARE(level->value(), 10);
+        level->setValue(LayerCanvas::maxZoom);
+        QVERIFY(!plus->isEnabled());
+        scroll(120);
+        QCOMPARE(level->value(), LayerCanvas::maxZoom);
+        fit->click();
+        QCOMPARE(canvas->artworkRect(), fitted);
+        QVERIFY(!editor.changed() && !undo->isEnabled());
+        QCOMPARE(editor.edits().foreground.scale, 100.);
+        const int unit = qRound(canvas->artworkRect().width() / 12.);
+        grid->click();
+        QCOMPARE(canvas->grid, 6);
+        QTest::mousePress(canvas, Qt::LeftButton, {}, start);
+        QTest::mouseMove(canvas, start + QPoint(4, 4));
+        QVERIFY(!editor.changed());
+        QTest::mouseMove(canvas, start + QPoint(unit * 2, 4));
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, start + QPoint(unit, 3));
+        QCOMPARE(editor.edits().foreground.offset, QPointF(6, 0));
+        undo->defaultAction()->trigger();
+        QVERIFY(!editor.changed() && !undo->isEnabled());
+        redo->click();
+        QCOMPARE(editor.edits().foreground.offset, QPointF(6, 0));
+        compare->click();
+        QVERIFY(canvas->compare);
+        QTest::mouseClick(canvas, Qt::LeftButton, {}, start + QPoint(unit, 0));
+        QVERIFY(canvas->divider > 0.55);
+        QCOMPARE(editor.edits().foreground.offset, QPointF(6, 0));
+        compare->click();
+        QTest::mousePress(canvas, Qt::LeftButton, {}, start);
+        QTest::mouseRelease(canvas, Qt::LeftButton, Qt::AltModifier, start + QPoint(3, -3));
+        QVERIFY(editor.edits().foreground.offset.y() < 0);
+        QVERIFY(editor.edits().foreground.offset.x() > 6);
+        QVERIFY(!icon->isModified());
+    }
+
+    void layerEditorWheelAndRepeat()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        const auto family = adaptiveIcons(file.iconsModel);
+        auto *icon = family.last();
+        DrawArea preview;
+        LayerEditor editor(family, {}, icon, IconLayer::Foreground, &preview, nullptr);
+        editor.resize(980, 670);
+        editor.show();
+        QTest::qWait(50);
+        auto *canvas = editor.findChild<LayerCanvas *>();
+        auto *scale = editor.findChild<QDoubleSpinBox *>("layerScale");
+        auto *layer = editor.findChild<QPushButton *>("viewMode1");
+        auto *plus = editor.findChild<QToolButton *>("plus");
+        auto *minus = editor.findChild<QToolButton *>("minus");
+        auto *undo = editor.findChild<QToolButton *>("undo-2");
+        auto *redo = editor.findChild<QToolButton *>("redo-2");
+        auto *compare = editor.findChild<QToolButton *>("columns-2");
+        auto *background = editor.findChild<QPushButton *>("layer-background");
+        QVERIFY(canvas && layer && scale && plus && minus && undo && redo && compare && background);
+        const auto pixels = [=] { return qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()); };
+        QCOMPARE(pixels(), 192);
+        layer->click();
+        QCOMPARE(pixels(), 432);
+        QCOMPARE(canvas->zoomPercent(), 100);
+        for (auto *button : {plus, minus}) {
+            const int start = canvas->zoomPercent();
+            QTest::mousePress(button, Qt::LeftButton);
+            QTRY_VERIFY_WITH_TIMEOUT(qAbs(canvas->zoomPercent() - start) >= 20, 1500);
+            QTest::mouseRelease(button, Qt::LeftButton);
+            const int end = canvas->zoomPercent();
+            QVERIFY(button == plus ? end > start : end < start);
+            QTest::qWait(button->autoRepeatInterval() * 2);
+            QCOMPARE(canvas->zoomPercent(), end);
+        }
+        canvas->setZoom(100);
+        QVERIFY(!editor.changed());
+        const auto wheel = [canvas](QPoint delta, Qt::KeyboardModifiers modifiers) {
+            const auto pt = canvas->rect().center();
+            QWheelEvent event(pt, canvas->mapToGlobal(pt), {}, delta, Qt::NoButton,
+                              modifiers, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(canvas, &event);
+        };
+        const auto scroll = [&](int delta, Qt::KeyboardModifiers modifiers = Qt::AltModifier) {
+            wheel(QPoint(0, delta), modifiers);
+        };
+        wheel(QPoint(120, 0), Qt::NoModifier);
+        QCOMPARE(canvas->zoomPercent(), 100);
+        QCOMPARE(scale->value(), 100.);
+#ifdef Q_OS_WIN
+        // The Windows platform plugin puts a vertical wheel tick on X when Alt is down.
+        wheel(QPoint(120, 0), Qt::AltModifier);
+        QCOMPARE(scale->value(), 101.);
+        wheel(QPoint(-120, 0), Qt::AltModifier);
+        QCOMPARE(scale->value(), 100.);
+        QCOMPARE(canvas->zoomPercent(), 100);
+#endif
+        scroll(60, Qt::NoModifier);
+        scroll(60);
+        QCOMPARE(scale->value(), 100.);
+        scroll(60);
+        QCOMPARE(scale->value(), 101.);
+        scroll(240);
+        QCOMPARE(editor.edits().foreground.scale, 103.);
+        QCOMPARE(pixels(), 432);
+        QCOMPARE(canvas->zoomPercent(), 100);
+        undo->click();
+        QVERIFY(!editor.changed() && !undo->isEnabled());
+        QCOMPARE(canvas->view, LayerCanvas::Single);
+        redo->click();
+        QCOMPARE(scale->value(), 103.);
+        scroll(-120);
+        QCOMPARE(scale->value(), 102.);
+        undo->click();
+        QCOMPARE(scale->value(), 103.);
+        scroll(120, Qt::NoModifier);
+        QCOMPARE(canvas->zoomPercent(), 110);
+        QCOMPARE(scale->value(), 103.);
+        compare->click();
+        scroll(120);
+        QVERIFY(canvas->compare);
+        QCOMPARE(scale->value(), 103.);
+        compare->click();
+        scale->setValue(299.5);
+        scroll(240);
+        QCOMPARE(scale->value(), 300.);
+        scale->setValue(10.);
+        scroll(-120);
+        QCOMPARE(scale->value(), 10.);
+        background->click();
+        scroll(120);
+        QCOMPARE(canvas->zoomPercent(), 110);
+        QCOMPARE(editor.edits().background.scale, 100.);
+        const auto image = dir.filePath("backdrop.png");
+        QVERIFY(solid(Qt::blue).save(image));
+        QVERIFY(editor.importImage(image));
+        scroll(120);
+        QCOMPARE(editor.edits().background.scale, 101.);
+        QCOMPARE(editor.edits().foreground.scale, 10.);
+        QCOMPARE(canvas->zoomPercent(), 110);
+        QVERIFY(!icon->isModified());
+    }
+
+    void independentAdaptiveLayers()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        auto &model = file.iconsModel;
+        const auto family = adaptiveIcons(model);
+        QCOMPARE(family.size(), 7);
+        auto *source = family.last();
+        const auto xml = source->getAdaptiveXmlPath();
+        const auto original = read(xml);
+        const auto vector = source->layerSource(IconLayer::Foreground).xmlData();
+        auto *legacy = model.legacyAlternatives(source).first();
+        LayerEdits edit;
+        edit.background.kind = LayerEdit::Solid;
+        edit.background.color = Qt::yellow;
+        QVERIFY(model.applyLayers(source, edit, false));
+        QVERIFY(file.saveIcons());
+        QVERIFY(read(xml).contains("@drawable/foreground"));
+        for (auto *icon : family) {
+            QCOMPARE(icon->layerSource(IconLayer::Foreground).xmlData(), vector);
+            QVERIFY(!QFile::exists(icon->getAdaptiveDescriptor().fullForegroundPath));
+            QVERIFY(QFile::exists(icon->getAdaptiveDescriptor().fullBackgroundPath));
+        }
+        QVERIFY(!legacy->isModified());
+        edit.foreground.kind = LayerEdit::Image;
+        edit.foreground.image = artwork().toImage();
+        edit.foreground.offset = QPointF(9, -9);
+        edit.foreground.scale = 75;
+        edit.monochrome = edit.foreground;
+        QVERIFY(model.applyLayers(source, edit, true));
+        QVERIFY(source->layerEdits() == edit);
+        QCOMPARE(source->getPixmap().toImage().pixelColor(1, 1), QColor(Qt::yellow));
+        QCOMPARE(legacy->getPixmap().toImage().pixelColor(1, 1), QColor(Qt::yellow));
+        QVERIFY(file.saveIcons());
+        {
+            Apk::File reopened(dir.path());
+            const auto saved = adaptiveIcons(reopened.iconsModel);
+            QCOMPARE(saved.size(), family.size());
+            for (int i = 0; i < saved.size(); ++i) {
+                QCOMPARE(saved[i]->getPixmap().toImage(), family[i]->getPixmap().toImage());
+                QCOMPARE(saved[i]->themedMask(), family[i]->themedMask());
+            }
+        }
+        edit.background = {};
+        QVERIFY(model.applyLayers(source, edit, false));
+        QVERIFY(file.saveIcons());
+        QVERIFY(read(xml).contains("@android:color/white"));
+        QVERIFY(!QFile::exists(source->getAdaptiveDescriptor().fullBackgroundPath));
+        QCOMPARE(source->getPixmap().toImage().pixelColor(1, 1), QColor(Qt::white));
+        auto invalid = edit;
+        invalid.monochrome.image = solid(Qt::transparent).toImage();
+        invalid.foreground.offset = {};
+        QVERIFY(!model.applyLayers(source, invalid, true));
+        QVERIFY(source->layerEdits() == edit);
+        QVERIFY(model.revert(source));
+        QVERIFY(file.saveIcons());
+        QCOMPARE(read(xml), original);
+        family.last()->setPreviewOnly();
+        QVERIFY(!model.applyLayers(family.first(), edit, true));
+        for (auto *icon : family) QVERIFY(!icon->isModified());
+    }
+
     void inspectAdaptiveLayers()
     {
         QTemporaryDir dir;
@@ -212,6 +556,9 @@ private slots:
         QVERIFY(!action("choose-monochrome"));
         QVERIFY(!action("revertMonochrome"));
         QVERIFY(action("png-foreground") && action("xml-foreground"));
+        QCOMPARE(action("edit-combined")->x(), action("edit-foreground")->x());
+        QCOMPARE(action("png-background")->x(), action("png-foreground")->x());
+        QVERIFY(action("edit-background")->x() - action("choose-background")->geometry().right() <= 6);
         for (auto *item : {action("png-combined"), action("png-foreground"), action("xml-foreground")}) {
             QTest::mouseClick(item, Qt::LeftButton);
             QCOMPARE(area.layer(), IconLayer::Background);
@@ -233,6 +580,8 @@ private slots:
         QTRY_COMPARE(menu->focusWidget(), action("choose-foreground"));
         QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
         QCOMPARE(menu->focusWidget(), action("xml-foreground"));
+        QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
+        QCOMPARE(menu->focusWidget(), action("edit-foreground"));
         QTest::keyClick(menu->focusWidget(), Qt::Key_Right);
         QCOMPARE(menu->focusWidget(), action("png-foreground"));
         QTest::keyClick(menu->focusWidget(), Qt::Key_Home);
@@ -4138,6 +4487,52 @@ private slots:
         }
         QCOMPARE(replaced, 7);
         QCOMPARE(original.keys(), QStringList{ "@drawable/launcher_new_year" });
+    }
+
+    void realLayerEditorRoundTrip()
+    {
+        const auto input = qEnvironmentVariable("FUTUBA_APK");
+        if (input.isEmpty() || qEnvironmentVariableIsEmpty("APKTOOL_JAR"))
+            QSKIP("Set FUTUBA_APK and APKTOOL_JAR for layer editing");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto root = dir.filePath("decoded");
+        const auto frameworks = dir.filePath("framework");
+        const auto packed = dir.filePath("packed.apk");
+        const auto output = dir.filePath("reopened");
+        QVERIFY(apktool({ "d", input, "-s", "--res-resolve-mode", "greedy", "-o", root, "-p", frameworks }));
+        Apk::File apk(root);
+        const auto before = adaptiveIcons(apk.iconsModel);
+        QCOMPARE(before.size(), 14);
+        LayerEdits layers;
+        layers.foreground.offset = QPointF(6, -6);
+        layers.foreground.scale = 75;
+        layers.monochrome = layers.foreground;
+        QVERIFY(apk.iconsModel.applyLayers(before.first(), layers, false));
+        LayerEdits round;
+        round.background.kind = LayerEdit::Solid;
+        round.background.color = QColor("#342989");
+        QVERIFY(apk.iconsModel.applyLayers(before.last(), round, false));
+        QVERIFY(apk.saveIcons());
+        QVERIFY(apktool({ "b", root, "-o", packed, "-p", frameworks }));
+        QVERIFY(apktool({ "d", packed, "-s", "--res-resolve-mode", "greedy", "-o", output, "-p", frameworks }));
+        Apk::File reopened(output);
+        const auto after = adaptiveIcons(reopened.iconsModel);
+        QCOMPARE(after.size(), before.size());
+        for (int i = 0; i < before.size(); ++i) {
+            const auto *icon = after.at(i);
+            const auto application = icon->getEntryRole() == Icon::EntryApplicationIcon;
+            const auto untouched = application ? IconLayer::Background : IconLayer::Foreground;
+            QVERIFY(icon->layerSource(untouched).hasXml());
+            QCOMPARE(icon->layerSource(untouched).image, before.at(i)->layerSource(untouched).image);
+            QCOMPARE(icon->layerSource(IconLayer::Monochrome).image, before.at(i)->layerSource(IconLayer::Monochrome).image);
+            QCOMPARE(icon->themedMask(), before.at(i)->themedMask());
+            if (application) {
+                QCOMPARE(icon->getPixmap().toImage(), before.at(i)->getPixmap().toImage());
+            } else {
+                QCOMPARE(icon->getPixmap().toImage().pixelColor(1, 1), round.background.color);
+            }
+        }
     }
 
     void realMonochromeRoundTrip()

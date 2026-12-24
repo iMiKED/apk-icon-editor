@@ -756,6 +756,10 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Отменить изменения слоёв?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Не удалось изменить все плотности. Проверьте, нет ли пустых или сплошных масок и ресурсов только для чтения.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Download?</source>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Редактировать слой</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Изменить монохромный слой...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Download?</source>
       <translation>Добавить монохромный слой...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Оригинал</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Результат</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Приблизить</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Отдалить</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Масштаб предпросмотра</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Вписать предпросмотр в окно</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Нет слоя</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Изображение</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>Встроенный XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Редактор слоёв</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Плотностей: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Отменить действие</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Повторить действие</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Применить</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Отмена</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Слой</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Тематическая</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Сравнить с оригиналом</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Безопасная зона</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>К направляющим</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>К сетке</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Привязка к середине по горизонтали и вертикали. Удерживайте Alt для свободного перемещения.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Привязка к сетке с шагом 6 dp. Удерживайте Alt для свободного перемещения.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Плотность предпросмотра</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Слои иконки</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Восстановить слой</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Оригинал</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Результат</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Заменить изображение...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Цвет фона</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Изображение...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Убрать фоновое изображение</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Введите цвет в формате #RRGGBB.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Из переднего плана</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Удалить монохромный слой</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Альфа-канал переднего плана</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Размер и положение</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Сбросить размер и положение</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Масштаб</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Смещение по горизонтали</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Смещение по вертикали</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Смещение</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Вписать</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Заполнить</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>По центру</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>В монохромном слое должны быть видимые и прозрачные области.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Изменён</translation>
+    </message>
+  </context>
 </TS>

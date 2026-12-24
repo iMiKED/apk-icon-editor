@@ -1,3 +1,9 @@
+apk-icon-editor-reborn (3.0.8-1) unstable; urgency=low
+
+  * Edit adaptive icon layers with center guides and grid snapping.
+
+ -- iMiKED <M-I-B@yandex.ru>  Thu, 24 Dec 2026 21:23:00 +0700
+
 apk-icon-editor-reborn (3.0.7-1) unstable; urgency=low
 
   * Inspect and export adaptive icon layers.

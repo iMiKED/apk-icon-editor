@@ -10,6 +10,7 @@
 #include <QLabel>
 
 class LayerButton;
+class QToolButton;
 
 ///
 /// Icon preview widget.
@@ -50,6 +51,9 @@ public:
     IconLayer layer() const { return activeLayer; }
     LayerButton *layerButton() const { return layers; }
     static QPixmap transparencyGrid(int cell);
+    static QPainterPath maskPath(PreviewShape shape);
+    MonochromeColors previewColors() const;
+    PreviewShape shape() const { return previewShape; }
 
     /// Sets the size of the border which will represent the default icon size.
     /// \param bounds Size of the template border.
@@ -101,6 +105,7 @@ protected:
 
 private:
     LayerButton *layers;
+    QToolButton *editLayer = nullptr;
     void paintLayerInfo(QPainter &painter) const;
     Icon *icon;        ///< Currently previewed icon.
     IconLayer activeLayer = IconLayer::Composite;

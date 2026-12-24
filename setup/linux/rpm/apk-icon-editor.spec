@@ -1,9 +1,9 @@
-%global app_version 3.0.7
+%global app_version 3.0.8
 %global _missing_build_ids_terminate_build 0
 %global debug_package %{nil}
 
 Name:           apk-icon-editor-reborn
-Version:        3.0.7
+Version:        3.0.8
 Release:        1%{?dist}
 Summary:        Simple APK resource editor
 
@@ -46,6 +46,9 @@ qmake6 PREFIX=%{_prefix} "DEFINES+=CI"
 %{_datadir}/icons/hicolor/*/mimetypes/application-vnd.android.package-archive.png
 
 %changelog
+* Thu Dec 24 2026 iMiKED <M-I-B@yandex.ru> - 3.0.8-1
+- Edit adaptive icon layers with center guides and grid snapping.
+
 * Tue Dec 22 2026 iMiKED <M-I-B@yandex.ru> - 3.0.7-1
 - Inspect and export adaptive icon layers.
 

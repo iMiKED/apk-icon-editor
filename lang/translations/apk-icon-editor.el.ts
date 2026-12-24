@@ -756,6 +756,10 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Απόρριψη αλλαγών στα επίπεδα;</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Δεν ήταν δυνατή η επεξεργασία όλων των πυκνοτήτων. Ελέγξτε για κενές ή ομοιόμορφες μάσκες και πόρους μόνο για ανάγνωση.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Download?</source>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Επεξεργασία επιπέδου</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Επεξεργασία μονόχρωμου επιπέδου...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Download?</source>
       <translation>Προσθήκη μονόχρωμου επιπέδου...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Αρχικό</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Αποτέλεσμα</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Μεγέθυνση</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Σμίκρυνση</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Ζουμ προεπισκόπησης</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Προσαρμογή προεπισκόπησης στο παράθυρο</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Χωρίς επίπεδο</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Εικόνα</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>Ενσωματωμένο XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Επεξεργασία επιπέδων</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Πυκνότητες: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Αναίρεση</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Επανάληψη</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Εφαρμογή</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Ακύρωση</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Επίπεδο</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Θεματικό</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Σύγκριση με το αρχικό</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Ασφαλής ζώνη</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Έλξη στους οδηγούς</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Έλξη στο πλέγμα</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Έλξη στην οριζόντια και την κατακόρυφη κεντρική γραμμή. Κρατήστε πατημένο το Alt για ελεύθερη μετακίνηση.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Έλξη σε πλέγμα με βήμα 6 dp. Κρατήστε πατημένο το Alt για ελεύθερη μετακίνηση.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Πυκνότητα προεπισκόπησης</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Επίπεδα εικονιδίου</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Επαναφορά επιπέδου</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Αρχικό</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Αποτέλεσμα</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Αντικατάσταση εικόνας...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Χρώμα φόντου</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Εικόνα...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Αφαίρεση εικόνας φόντου</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Εισαγάγετε χρώμα σε μορφή #RRGGBB.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Από το προσκήνιο</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Αφαίρεση μονόχρωμου επιπέδου</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Κανάλι άλφα προσκηνίου</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Μέγεθος και θέση</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Επαναφορά μεγέθους και θέσης</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Κλίμακα</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Οριζόντια μετατόπιση</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Κατακόρυφη μετατόπιση</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Μετατόπιση</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Προσαρμογή</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Γέμισμα</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Κεντράρισμα</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>Το μονόχρωμο επίπεδο πρέπει να έχει ορατές και διαφανείς περιοχές.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Τροποποιήθηκε</translation>
+    </message>
+  </context>
 </TS>

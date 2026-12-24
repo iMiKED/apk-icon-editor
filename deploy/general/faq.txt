@@ -1,7 +1,23 @@
 ---------------
 
 [Q] How do I replace an app icon?
-[A] Open the APK, select an icon in the Icons tab and choose Replace Icon. For an adaptive icon, select Combined icon in Layers first. Choose Foreground only to keep the current background or Entire icon to replace both layers. The change applies to all densities using the same adaptive XML. Legacy bitmaps are only updated if you select that option. Use Pack APK to save the edited app to a new file.
+[A] Open the APK, select an icon in the Icons tab and choose Replace Icon. For an adaptive icon, select Combined icon in Layers first. The new image opens in the layer editor as the foreground. Leave the background unchanged or select Background to choose a color or image. Apply updates all densities using the same adaptive XML. Legacy bitmaps are only updated if you select that option. Use Pack APK to save the edited app to a new file.
+
+---------------
+
+[Q] How do I align a layer?
+[A] Click the pencil beside the preview or beside a layer in Layers. Drag the artwork or enter X and Y offsets in dp. Snap to guides aligns the layer with the horizontal and vertical centers. Both guides appear at the center. Snap to grid uses a 6 dp step. You can enable either or both, or hold Alt while dragging to bypass them. The guides, grid and safe zone are not saved to the icon.
+
+---------------
+
+[Q] How do I zoom in without resizing a layer?
+[A] The preview opens at 100% (actual pixels). Hold + or - for repeated zoom steps, scroll over the canvas or type an exact percentage. Drag with the middle button to pan. Ctrl+1 returns to 100% and Ctrl+0 fits the preview to the window. To resize the artwork itself, hold Alt and scroll over the canvas or use Scale in the right panel.
+
+[Q] Why does Layer show 432 x 432 px for a 192 x 192 px icon?
+[A] Layer shows the full adaptive layer, including the outer margins. At XXXHDPI a 108 dp layer renders at 432 x 432 px. Combined icon shows the 48 dp launcher result at 192 x 192 px. At 100% both views show their actual pixels. Switching views does not resize the artwork.
+
+[Q] Where are the APK commands while I edit a layer?
+[A] File saves the selected layer as PNG or, when available, XML. Icon edits the draft and View controls the preview. Choose Apply or Cancel to return to the APK commands.
 
 ---------------
 
@@ -11,7 +27,7 @@
 ---------------
 
 [Q] How do I change the monochrome icon without changing the color icon?
-[A] In Layers, choose Add monochrome layer or Edit monochrome layer. Use foreground alpha, choose a transparent image or remove the layer. The mask uses opacity, not brightness. An opaque black-and-white picture will not work. The undo arrow beside the monochrome command restores just the original mask, even after removal. Revert Original on Combined icon restores the whole icon.
+[A] Click the pencil beside the preview and select Monochrome. Choose From foreground to use its alpha channel, import a transparent image or remove the layer. The mask uses opacity, not brightness. An opaque black-and-white picture will not work. The restore button beside Monochrome restores just the original mask, even after removal. Click Apply to keep the changes. Revert Original on Combined icon restores the whole icon.
 
 ---------------
 

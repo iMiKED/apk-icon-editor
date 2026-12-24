@@ -338,12 +338,17 @@ AdaptiveLayers AdaptiveIcon::composeReplacement(const QPixmap &image, const Adap
     }
 
     // The preview and a subsequent reopen use the same inset and sampling.
-    ResourceResolver::Value foreground;
-    foreground.found = true;
-    const auto preview = render({}, foreground, scaledSize(size, previewOversample),
-                                layers.foreground.toImage(), layers.background.toImage());
-    layers.preview = QPixmap::fromImage(preview.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    layers.preview = composeLayers(layers.foreground.toImage(), layers.background.toImage(), size);
     return layers;
+}
+
+QPixmap AdaptiveIcon::composeLayers(const QImage &foreground, const QImage &background, const QSize &size)
+{
+    if (foreground.isNull() || size.isEmpty()) return {};
+    ResourceResolver::Value value;
+    value.found = true;
+    const auto preview = render({}, value, scaledSize(size, previewOversample), foreground, background);
+    return QPixmap::fromImage(preview.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
 }
 
 ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resolver, const ResourceRef &ref, Icon::Type type, const QSize &size, QImage *pixmap)
@@ -360,6 +365,15 @@ ResourceResolver::Value AdaptiveIcon::resolveLayer(const ResourceResolver &resol
     // Some XML wrappers refer back to a bitmap with the same resource ID.
     const auto bitmap = resolver.resolveBitmap(ref, type);
     return bitmap.found ? bitmap : resolver.resolveColor(ref, type);
+}
+
+QImage AdaptiveIcon::previewLayer(const LayerSource &source, const ResourceResolver &resolver, Icon::Type type, int side)
+{
+    const QSize size(side, side);
+    if (source.kind == LayerSource::Xml) return renderDrawableXml(resolver, source.path, type, size);
+    QDomDocument doc;
+    if (!doc.setContent(source.inlineXml)) return {};
+    return renderDrawableElement(resolver, doc.documentElement(), type, size);
 }
 
 QImage AdaptiveIcon::renderDrawableXml(const ResourceResolver &resolver, const QString &filePath, Icon::Type type, const QSize &size)
@@ -461,6 +475,7 @@ QImage AdaptiveIcon::renderDrawableElement(const ResourceResolver &resolver, con
         QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
         canvas.fill(Qt::transparent);
         QPainter painter(&canvas);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
         QDomElement item = node.firstChildElement("item");
         while (!item.isNull()) {
             const QImage layer = renderDrawableElement(resolver, item, type, size);

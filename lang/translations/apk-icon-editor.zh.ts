@@ -756,6 +756,10 @@ Check your JDK installation and PATH environment variable.</source>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>放弃对图层的更改吗？</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>无法编辑所有密度的图标。请检查是否有空白或纯色蒙版，或只读资源。</translation>
     </message>
@@ -1992,6 +1996,10 @@ Download?</source>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>编辑图层</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>编辑单色图层...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Download?</source>
       <translation>添加单色图层...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>原图</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>效果图</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>放大</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>缩小</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>预览缩放比例</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>使预览适应窗口大小</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>无图层</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>图像</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>内嵌 XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>图层编辑器</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>密度数量：%1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>撤销</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>重做</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>应用</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>取消</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>图层</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>主题图标</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>与原图对比</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>安全区域</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>吸附到参考线</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>吸附到网格</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>吸附到水平和垂直中心线。按住 Alt 键可自由移动。</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>吸附到间距为 6 dp 的网格。按住 Alt 键可自由移动。</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>预览密度</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>图标图层</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>还原图层</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>原图</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>效果图</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>替换图像...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>背景颜色</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>图像...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>移除背景图像</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>请按 #RRGGBB 格式输入颜色。</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>从前景生成</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>移除单色图层</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>前景 Alpha 通道</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>大小和位置</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>重置大小和位置</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>缩放比例</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>水平偏移</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>垂直偏移</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>偏移</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>适应</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>填充</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>居中</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>单色图层必须同时包含可见区域和透明区域。</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>已修改</translation>
+    </message>
+  </context>
 </TS>

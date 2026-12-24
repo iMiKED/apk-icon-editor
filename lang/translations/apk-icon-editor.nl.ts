@@ -756,6 +756,10 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Discard layer edits?</source>
+      <translation>Wijzigingen aan de lagen verwerpen?</translation>
+    </message>
+    <message>
       <source>Could not edit all densities. Check for empty or solid masks and read-only resources.</source>
       <translation>Niet alle pixeldichtheden konden worden bewerkt. Controleer op lege of effen maskers en alleen-lezenbronnen.</translation>
     </message>
@@ -1992,6 +1996,10 @@ Wilt u deze downloaden?</translation>
 <context>
     <name>LayerButton</name>
     <message>
+      <source>Edit layer</source>
+      <translation>Laag bewerken</translation>
+    </message>
+    <message>
       <source>Edit monochrome layer...</source>
       <translation>Monochrome laag bewerken...</translation>
     </message>
@@ -2000,4 +2008,198 @@ Wilt u deze downloaden?</translation>
       <translation>Monochrome laag toevoegen...</translation>
     </message>
 </context>
+  <context>
+    <name>LayerCanvas</name>
+    <message>
+      <source>Original</source>
+      <translation>Origineel</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Resultaat</translation>
+    </message>
+  </context>
+  <context>
+    <name>LayerEditor</name>
+    <message>
+      <source>Zoom in</source>
+      <translation>Inzoomen</translation>
+    </message>
+    <message>
+      <source>Zoom out</source>
+      <translation>Uitzoomen</translation>
+    </message>
+    <message>
+      <source>Preview zoom</source>
+      <translation>Zoomniveau van voorbeeld</translation>
+    </message>
+    <message>
+      <source>Fit preview to window</source>
+      <translation>Voorbeeld aan venster aanpassen</translation>
+    </message>
+    <message>
+      <source>No layer</source>
+      <translation>Geen laag</translation>
+    </message>
+    <message>
+      <source>Image</source>
+      <translation>Afbeelding</translation>
+    </message>
+    <message>
+      <source>Inline XML</source>
+      <translation>Ingesloten XML</translation>
+    </message>
+    <message>
+      <source>Layer editor</source>
+      <translation>Laageditor</translation>
+    </message>
+    <message>
+      <source>Densities: %1</source>
+      <translation>Dichtheden: %1</translation>
+    </message>
+    <message>
+      <source>Undo</source>
+      <translation>Ongedaan maken</translation>
+    </message>
+    <message>
+      <source>Redo</source>
+      <translation>Opnieuw</translation>
+    </message>
+    <message>
+      <source>Apply</source>
+      <translation>Toepassen</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Annuleren</translation>
+    </message>
+    <message>
+      <source>Layer</source>
+      <translation>Laag</translation>
+    </message>
+    <message>
+      <source>Themed</source>
+      <translation>Met thema</translation>
+    </message>
+    <message>
+      <source>Compare with original</source>
+      <translation>Vergelijken met origineel</translation>
+    </message>
+    <message>
+      <source>Safe zone</source>
+      <translation>Veilige zone</translation>
+    </message>
+    <message>
+      <source>Snap to guides</source>
+      <translation>Uitlijnen op hulplijnen</translation>
+    </message>
+    <message>
+      <source>Snap to grid</source>
+      <translation>Uitlijnen op raster</translation>
+    </message>
+    <message>
+      <source>Snap to the horizontal and vertical centre lines. Hold Alt to move freely.</source>
+      <translation>Lijn uit op de horizontale en verticale middellijn. Houd Alt ingedrukt om vrij te bewegen.</translation>
+    </message>
+    <message>
+      <source>Snap to a 6 dp grid. Hold Alt to move freely.</source>
+      <translation>Lijn uit op een raster van 6 dp. Houd Alt ingedrukt om vrij te bewegen.</translation>
+    </message>
+    <message>
+      <source>Preview density</source>
+      <translation>Dichtheid van voorbeeld</translation>
+    </message>
+    <message>
+      <source>Icon layers</source>
+      <translation>Pictogramlagen</translation>
+    </message>
+    <message>
+      <source>Restore layer</source>
+      <translation>Laag herstellen</translation>
+    </message>
+    <message>
+      <source>Original</source>
+      <translation>Origineel</translation>
+    </message>
+    <message>
+      <source>Result</source>
+      <translation>Resultaat</translation>
+    </message>
+    <message>
+      <source>Replace image...</source>
+      <translation>Afbeelding vervangen...</translation>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation>Achtergrondkleur</translation>
+    </message>
+    <message>
+      <source>Image...</source>
+      <translation>Afbeelding...</translation>
+    </message>
+    <message>
+      <source>Remove background image</source>
+      <translation>Achtergrondafbeelding verwijderen</translation>
+    </message>
+    <message>
+      <source>Enter a color as #RRGGBB.</source>
+      <translation>Voer een kleur in als #RRGGBB.</translation>
+    </message>
+    <message>
+      <source>From foreground</source>
+      <translation>Van voorgrond</translation>
+    </message>
+    <message>
+      <source>Remove monochrome layer</source>
+      <translation>Monochrome laag verwijderen</translation>
+    </message>
+    <message>
+      <source>Foreground alpha</source>
+      <translation>Alfakanaal van voorgrond</translation>
+    </message>
+    <message>
+      <source>Size and position</source>
+      <translation>Grootte en positie</translation>
+    </message>
+    <message>
+      <source>Reset size and position</source>
+      <translation>Grootte en positie herstellen</translation>
+    </message>
+    <message>
+      <source>Scale</source>
+      <translation>Schaal</translation>
+    </message>
+    <message>
+      <source>Horizontal offset</source>
+      <translation>Horizontale verschuiving</translation>
+    </message>
+    <message>
+      <source>Vertical offset</source>
+      <translation>Verticale verschuiving</translation>
+    </message>
+    <message>
+      <source>Offset</source>
+      <translation>Verschuiving</translation>
+    </message>
+    <message>
+      <source>Fit</source>
+      <translation>Passend maken</translation>
+    </message>
+    <message>
+      <source>Fill</source>
+      <translation>Vullen</translation>
+    </message>
+    <message>
+      <source>Center</source>
+      <translation>Centreren</translation>
+    </message>
+    <message>
+      <source>The monochrome layer must have visible and transparent areas.</source>
+      <translation>De monochrome laag moet zichtbare en transparante gebieden bevatten.</translation>
+    </message>
+    <message>
+      <source>Modified</source>
+      <translation>Gewijzigd</translation>
+    </message>
+  </context>
 </TS>

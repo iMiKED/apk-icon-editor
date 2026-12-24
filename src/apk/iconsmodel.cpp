@@ -197,6 +197,77 @@ bool IconsModel::replaceAdaptive(Icon *source, const QPixmap &image, const Adapt
     return true;
 }
 
+bool IconsModel::applyLayers(Icon *source, const LayerEdits &edits, bool updateLegacy)
+{
+    if (!source || !source->isAdaptiveIcon() || source->isReadOnly()) return false;
+    const auto family = xmlFamily(source);
+    if (!family.contains(source)) return false;
+    const auto legacy = updateLegacy ? legacyAlternatives(source) : QList<Icon *>();
+    if (edits.foreground.kind == LayerEdit::Removed || edits.foreground.kind == LayerEdit::Solid
+            || edits.background.kind == LayerEdit::Removed || edits.monochrome.kind == LayerEdit::Solid
+            || (edits.background.kind == LayerEdit::Solid && !edits.background.color.isValid())) return false;
+
+    // Nothing in the model changes until all densities and legacy targets have passed validation.
+    struct Prepared {
+        AdaptiveLayers layers;
+        MonochromeLayer mask;
+    };
+    QMap<Icon *, Prepared> pending;
+    QPixmap largest;
+    for (Icon *icon : family) {
+        const auto &d = icon->getAdaptiveDescriptor();
+        if (icon->isReadOnly() || (edits.foreground.changed() && d.fullForegroundPath.isEmpty())
+                || (edits.background.changed() && d.fullBackgroundPath.isEmpty())
+                || (edits.monochrome.changed() && d.customMonochromePath.isEmpty())) return false;
+        auto &item = pending[icon];
+        auto &layers = item.layers;
+        if (edits.hasColor()) {
+            const auto fg = edits.source(*icon, IconLayer::Foreground).image;
+            const auto bg = edits.source(*icon, IconLayer::Background).image;
+            if (fg.isNull() || (bg.isNull() && edits.background.changed())) return false;
+            layers.foreground = QPixmap::fromImage(fg);
+            layers.background = QPixmap::fromImage(bg);
+            layers.preview = AdaptiveIcon::composeLayers(fg, bg, icon->launcherSize());
+        } else {
+            layers.preview = icon->originalPreview();
+        }
+        if (layers.preview.isNull()) return false;
+        if (largest.width() < layers.preview.width()) largest = layers.preview;
+        if (edits.monochrome.changed() && edits.monochrome.kind != LayerEdit::Removed) {
+            item.mask = AdaptiveIcon::prepareMonochrome(edits.source(*icon, IconLayer::Monochrome).image,
+                                                       icon->launcherSize());
+            if (item.mask.status != MonochromeLayer::Ready) return false;
+        }
+    }
+    QMap<Icon *, QPixmap> bitmaps;
+    for (Icon *icon : legacy) {
+        if (icon->isReadOnly()) return false;
+        const auto image = largest.scaled(icon->width(), icon->height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        if (image.isNull()) return false;
+        bitmaps.insert(icon, image);
+    }
+    for (Icon *icon : family) {
+        const auto &item = pending[icon];
+        icon->resetEffects();
+        icon->edits = edits;
+        icon->replacementBackground = {};
+        icon->previewSize = icon->launcherSize();
+        icon->replacementLayers = item.layers;
+        icon->pixmap = icon->pixmapFx = edits.hasColor() ? item.layers.foreground : icon->originalPreview();
+        icon->modified = edits.hasColor();
+        icon->replacementMonochrome = item.mask;
+        icon->monochromeEdited = edits.monochrome.changed()
+                && (!item.mask.image.isNull() || icon->getAdaptiveDescriptor().monochromeDeclared);
+    }
+    for (Icon *icon : legacy) replaceLegacy(icon, bitmaps.value(icon));
+    for (Icon *icon : family) emit icon->updated();
+    qDebug().noquote() << "Applied adaptive layers:" << Path::display(source->getAdaptiveXmlPath())
+                       << "densities:" << family.size() << "legacy:" << legacy.size()
+                       << "foreground:" << edits.foreground.changed() << "background:" << edits.background.changed()
+                       << "monochrome:" << edits.monochrome.changed();
+    return true;
+}
+
 bool IconsModel::replaceLegacy(Icon *icon, const QPixmap &image)
 {
     if (!icon->isLinkedLegacy()) legacyBeforeReplacement.insert(icon, icon->editState());
@@ -212,6 +283,7 @@ bool IconsModel::revertMonochrome(Icon *source)
         })) return false;
     for (Icon *icon : family) {
         icon->replacementMonochrome = {};
+        icon->edits.monochrome = {};
         icon->monochromeEdited = false;
         emit icon->updated();
     }
@@ -248,6 +320,10 @@ void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
         return;
     }
 
+    if (source->edits.hasColor()) {
+        applyLayers(source, source->layerEdits(), updateLegacy);
+        return;
+    }
     if (source->hasReplacementBackground()) {
         replaceAdaptive(source, source->getForeground(), source->getReplacementBackground(), updateLegacy);
         return;
@@ -281,11 +357,14 @@ bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPat
         const auto path = icon->getAdaptiveDescriptor().writePath();
         const auto *other = families.value(family, icon);
         if (other->hasReplacementBackground() != icon->hasReplacementBackground()
+                || other->edits.background.changed() != icon->edits.background.changed()
+                || other->edits.foreground.changed() != icon->edits.foreground.changed()
                 || other->replacementMonochrome.image.isNull() != icon->replacementMonochrome.image.isNull())
             return files.fail(path);
         families.insert(family, icon);
         if (icon->hasMonochromeEdit() && !icon->hasMonochromeLayer()) removedMasks.insert(family);
-        if (icon->modified) foregrounds.insert(path);
+        if (icon->modified && (!icon->edits.hasColor() || icon->edits.foreground.changed()
+                              || icon->hasForegroundEffect())) foregrounds.insert(path);
         if (icon->isModified()) editedBindings.insert(path, icon);
     }
     for (const Icon *icon : icons) {

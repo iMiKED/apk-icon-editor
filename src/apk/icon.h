@@ -14,6 +14,7 @@
 #include <QStringList>
 
 class IconFiles;
+class ResourceResolver;
 
 struct AdaptiveBackground {
     QColor color;
@@ -61,9 +62,36 @@ struct LayerSource {
     QImage pngImage() const;
 };
 
+// Coordinates are in the full 108 dp adaptive layer, not preview pixels.
+struct LayerEdit {
+    enum Kind { Original, Image, Solid, Removed };
+    Kind kind = Original;
+    QImage image;
+    QString name;
+    QColor color;
+    qreal scale = 100;
+    QPointF offset;
+
+    bool changed() const { return kind != Original || scale != 100 || !offset.isNull(); }
+    bool operator==(const LayerEdit &other) const;
+    void fit(const QImage &source, bool background, bool fill);
+    QRectF targetRect(QSize source, const QRectF &layer) const;
+    LayerSource render(const LayerSource &original, IconLayer layer, QSize launcherSize) const;
+};
+
+struct LayerEdits {
+    LayerEdit foreground, background, monochrome;
+    bool hasColor() const { return foreground.changed() || background.changed(); }
+    bool operator==(const LayerEdits &other) const;
+    LayerEdit &at(IconLayer layer);
+    LayerSource source(const class Icon &icon, IconLayer layer) const;
+    QPixmap preview(const class Icon &icon) const;
+};
+
 struct AdaptiveIconDescriptor {
     // Keep visual sources separate from the paths eligible for bitmap write-back.
     QMap<IconLayer, LayerSource> layers;
+    std::shared_ptr<const ResourceResolver> previewResources;
     QByteArray originalXml;
     QString resourceRef;
     QString xmlPath;
@@ -191,6 +219,8 @@ public:
     static QString layerName(IconLayer layer);
     static QString layerKey(IconLayer layer);
     LayerSource layerSource(IconLayer layer) const;
+    LayerEdits layerEdits() const;
+    QPixmap originalPreview() const { return originalPixmap; }
     QPixmap getThemedPixmap(const MonochromeColors &colors = {}, const QImage &mask = {}) const;
     static QPixmap colorizeMask(const QImage &mask, const MonochromeColors &colors);
     bool hasClockPreview() const { return !modified && adaptiveDescriptor.clock != nullptr; }
@@ -232,8 +262,8 @@ public:
     QString getFamilyPath() const;
 
     bool revert();                                  ///< Reverts to the image loaded when the APK was opened.
-    int width() const { return hasReplacementBackground() ? previewSize.width() : pixmap.width(); }
-    int height() const { return hasReplacementBackground() ? previewSize.height() : pixmap.height(); }
+    int width() const { return (hasReplacementBackground() || edits.hasColor()) ? previewSize.width() : pixmap.width(); }
+    int height() const { return (hasReplacementBackground() || edits.hasColor()) ? previewSize.height() : pixmap.height(); }
     const QStringList &getQualifiers() const;
 
     bool getColorEnabled() { return isColorize; }   ///< Returns \c true if the "Colorize" effect is enabled.
@@ -264,6 +294,7 @@ private:
     void setMonochrome(const MonochromeLayer &layer);
     void resetEffects();
     void applyEffects();
+    bool hasForegroundEffect() const;
 
     QPixmap pixmap;   ///< Stores the pixmap itself.
     QPixmap originalPixmap;
@@ -273,6 +304,7 @@ private:
     AdaptiveIconDescriptor adaptiveDescriptor;
     AdaptiveBackground replacementBackground;
     AdaptiveLayers replacementLayers;
+    LayerEdits edits;
     bool monochromeEdited = false;
     MonochromeLayer replacementMonochrome;
     QSize previewSize;
