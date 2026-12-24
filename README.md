@@ -39,7 +39,7 @@ If APK Icon Editor Reborn saves you time, you can support the fork author:
 ## Features
 
 - Browse adaptive, legacy, round and vector icons, including disabled launcher alternatives.
-- Edit the foreground, background and monochrome mask separately. Preview at actual size or zoom to fit, snap layers to guides or a grid, and compare with the original.
+- Edit the foreground, background and monochrome mask separately. Scroll to zoom, Alt+scroll to scale a layer, snap to guides or a grid, and compare with the original.
 - Preview custom masks, color palettes, live clocks and calendar icons.
 - Compare resources by Android API, day or night, language and layout direction. See why a resource was selected.
 - Export icons, previews or individual layers as PNGs, with drawable XML where available. Save a batch to a folder or ZIP.

@@ -5,6 +5,7 @@
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QMenu>
 #include <QProgressBar>
@@ -299,6 +300,97 @@ private slots:
         QTest::mouseRelease(canvas, Qt::LeftButton, Qt::AltModifier, start + QPoint(3, -3));
         QVERIFY(editor.edits().foreground.offset.y() < 0);
         QVERIFY(editor.edits().foreground.offset.x() > 6);
+        QVERIFY(!icon->isModified());
+    }
+
+    void layerEditorWheelAndRepeat()
+    {
+        QTemporaryDir dir;
+        fixture(dir.path());
+        Apk::File file(dir.path());
+        const auto family = adaptiveIcons(file.iconsModel);
+        auto *icon = family.last();
+        DrawArea preview;
+        LayerEditor editor(family, {}, icon, IconLayer::Foreground, &preview, nullptr);
+        editor.resize(980, 670);
+        editor.show();
+        QTest::qWait(50);
+        auto *canvas = editor.findChild<LayerCanvas *>();
+        auto *scale = editor.findChild<QDoubleSpinBox *>("layerScale");
+        auto *layer = editor.findChild<QPushButton *>("viewMode1");
+        auto *plus = editor.findChild<QToolButton *>("plus");
+        auto *minus = editor.findChild<QToolButton *>("minus");
+        auto *undo = editor.findChild<QToolButton *>("undo-2");
+        auto *redo = editor.findChild<QToolButton *>("redo-2");
+        auto *compare = editor.findChild<QToolButton *>("columns-2");
+        auto *background = editor.findChild<QPushButton *>("layer-background");
+        QVERIFY(canvas && layer && scale && plus && minus && undo && redo && compare && background);
+        const auto pixels = [=] { return qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()); };
+        QCOMPARE(pixels(), 192);
+        layer->click();
+        QCOMPARE(pixels(), 432);
+        QCOMPARE(canvas->zoomPercent(), 100);
+        for (auto *button : {plus, minus}) {
+            const int start = canvas->zoomPercent();
+            QTest::mousePress(button, Qt::LeftButton);
+            QTRY_VERIFY_WITH_TIMEOUT(qAbs(canvas->zoomPercent() - start) >= 20, 1500);
+            QTest::mouseRelease(button, Qt::LeftButton);
+            const int end = canvas->zoomPercent();
+            QVERIFY(button == plus ? end > start : end < start);
+            QTest::qWait(button->autoRepeatInterval() * 2);
+            QCOMPARE(canvas->zoomPercent(), end);
+        }
+        canvas->setZoom(100);
+        QVERIFY(!editor.changed());
+        const auto scroll = [canvas](int delta, Qt::KeyboardModifiers modifiers = Qt::AltModifier) {
+            const auto pt = canvas->rect().center();
+            QWheelEvent event(pt, canvas->mapToGlobal(pt), {}, QPoint(0, delta), Qt::NoButton,
+                              modifiers, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(canvas, &event);
+        };
+        scroll(60, Qt::NoModifier);
+        scroll(60);
+        QCOMPARE(scale->value(), 100.);
+        scroll(60);
+        QCOMPARE(scale->value(), 101.);
+        scroll(240);
+        QCOMPARE(editor.edits().foreground.scale, 103.);
+        QCOMPARE(pixels(), 432);
+        QCOMPARE(canvas->zoomPercent(), 100);
+        undo->click();
+        QVERIFY(!editor.changed() && !undo->isEnabled());
+        QCOMPARE(canvas->view, LayerCanvas::Single);
+        redo->click();
+        QCOMPARE(scale->value(), 103.);
+        scroll(-120);
+        QCOMPARE(scale->value(), 102.);
+        undo->click();
+        QCOMPARE(scale->value(), 103.);
+        scroll(120, Qt::NoModifier);
+        QCOMPARE(canvas->zoomPercent(), 110);
+        QCOMPARE(scale->value(), 103.);
+        compare->click();
+        scroll(120);
+        QVERIFY(canvas->compare);
+        QCOMPARE(scale->value(), 103.);
+        compare->click();
+        scale->setValue(299.5);
+        scroll(240);
+        QCOMPARE(scale->value(), 300.);
+        scale->setValue(10.);
+        scroll(-120);
+        QCOMPARE(scale->value(), 10.);
+        background->click();
+        scroll(120);
+        QCOMPARE(canvas->zoomPercent(), 110);
+        QCOMPARE(editor.edits().background.scale, 100.);
+        const auto image = dir.filePath("backdrop.png");
+        QVERIFY(solid(Qt::blue).save(image));
+        QVERIFY(editor.importImage(image));
+        scroll(120);
+        QCOMPARE(editor.edits().background.scale, 101.);
+        QCOMPARE(editor.edits().foreground.scale, 10.);
+        QCOMPARE(canvas->zoomPercent(), 110);
         QVERIFY(!icon->isModified());
     }
 

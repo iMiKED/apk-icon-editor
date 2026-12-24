@@ -38,6 +38,7 @@ public:
 
 signals:
     void moved(QPointF position);
+    void scaleRequested(int steps);
     void zoomChanged(int percent, bool fit);
     void gestureStarted();
     void gestureEnded();
@@ -53,6 +54,7 @@ protected:
 
 private:
     QPixmap before, after;
+    QSize launcherSize;
     QMap<IconLayer, LayerSource> sources;
     std::shared_ptr<const ResourceResolver> resources;
     QCache<QPair<IconLayer, int>, QImage> rendered{34 * 1024}; // Two 2048 px layers.
@@ -62,6 +64,7 @@ private:
     MonochromeColors colors;
     int zoom = 100; // Zero is reserved for explicit fit-to-window mode.
     int wheelRemainder = 0;
+    bool wheelScalesLayer = false;
     QPointF pan;
     bool panning = false;
     bool movable = false;

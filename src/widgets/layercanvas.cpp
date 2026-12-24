@@ -128,6 +128,8 @@ void LayerCanvas::display(const Icon &icon, IconLayer layer, const LayerEdits &e
                           const QPixmap &a, const QPixmap &b, bool canMove)
 {
     const auto &descriptor = icon.getAdaptiveDescriptor();
+    if (selected != layer || density != icon.getType()) wheelRemainder = 0;
+    launcherSize = icon.launcherSize();
     if (!sources.isSharedWith(descriptor.layers) || density != icon.getType()) {
         rendered.clear();
         resources = descriptor.previewResources;
@@ -281,9 +283,20 @@ void LayerCanvas::paintEvent(QPaintEvent *)
             p.drawPolyline(QPolygonF{handle + QPointF(3*sign, -4), handle + QPointF(7*sign, 0), handle + QPointF(3*sign, 4)});
         }
     }
-    const auto size = (original ? before : after).size();
-    caption(Qt::AlignBottom | Qt::AlignLeft, QStringLiteral("%1 \u00d7 %2 px").arg(size.width()).arg(size.height())
-            + (safe ? QStringLiteral("   \u00b7   \u00d8 66 dp") : QString()));
+    const auto dimensions = [](QSize size) {
+        return QStringLiteral("%1 \u00d7 %2 px").arg(size.width()).arg(size.height());
+    };
+    auto label = dimensions((original ? before : after).size());
+    const auto zone = safe ? QStringLiteral("   \u00b7   \u00d8 66 dp") : QString();
+    if (view == Single) {
+        const auto layer = Icon::layerName(selected) + ": " + label;
+        const auto both = layer + QStringLiteral("   \u00b7   ") + Icon::layerName(IconLayer::Composite)
+                + ": " + dimensions(launcherSize);
+        const int space = inner.width() - 40; // Keep the comparison button clear.
+        if (fontMetrics().horizontalAdvance(both + zone) <= space) label = both;
+        else if (fontMetrics().horizontalAdvance(layer + zone) <= space) label = layer;
+    }
+    caption(Qt::AlignBottom | Qt::AlignLeft, label + zone);
 }
 
 void LayerCanvas::mousePressEvent(QMouseEvent *e)
@@ -359,13 +372,22 @@ void LayerCanvas::mouseReleaseEvent(QMouseEvent *e)
 void LayerCanvas::wheelEvent(QWheelEvent *e)
 {
     const int delta = e->angleDelta().y();
-    if (e->phase() == Qt::ScrollBegin) wheelRemainder = 0;
+    const bool scale = e->modifiers().testFlag(Qt::AltModifier);
+    if (e->phase() == Qt::ScrollBegin || scale != wheelScalesLayer) wheelRemainder = 0;
+    wheelScalesLayer = scale;
     if (moving || panning || sliding || !delta) return e->ignore();
+    if (scale && !movable) {
+        wheelRemainder = 0;
+        return e->accept();
+    }
     if ((delta > 0) != (wheelRemainder > 0)) wheelRemainder = 0;
     wheelRemainder += delta;
     const int steps = wheelRemainder / QWheelEvent::DefaultDeltasPerStep;
     wheelRemainder %= QWheelEvent::DefaultDeltasPerStep;
-    if (steps) zoomAt(steppedZoom(zoomPercent(), steps), e->position());
+    if (steps) {
+        if (scale) emit scaleRequested(steps);
+        else zoomAt(steppedZoom(zoomPercent(), steps), e->position());
+    }
     e->accept();
 }
 

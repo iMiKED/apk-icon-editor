@@ -2,6 +2,7 @@
 #define LAYEREDITOR_H
 
 #include "layercanvas.h"
+#include <QElapsedTimer>
 #include <QKeySequence>
 
 class QButtonGroup;
@@ -51,7 +52,7 @@ private:
     void buildControls(QVBoxLayout *layout);
     void select(IconLayer layer);
     void setMode(LayerCanvas::View view);
-    void change(const LayerEdit &edit);
+    void change(const LayerEdit &edit, bool wheel = false);
     void beginGesture();
     void endGesture();
     void undo(bool forward);
@@ -74,6 +75,7 @@ private:
     LayerEdits initial, draft;
     QList<Step> history, redo;
     Step previous;
+    QElapsedTimer wheelScaleTime;
     bool gesture = false;
     bool refreshing = false;
     MonochromeColors paletteColors;

@@ -326,6 +326,11 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
     viewMenu->addSeparator();
     auto *zoomIn = command(viewMenu, in, QKeySequence::ZoomIn);
     auto *zoomOut = command(viewMenu, out, QKeySequence::ZoomOut);
+    for (auto *button : {in, out}) {
+        button->setAutoRepeat(true);
+        button->setAutoRepeatDelay(350);
+        button->setAutoRepeatInterval(90);
+    }
     auto *actual = viewMenu->addAction("100%", Qt::CTRL | Qt::Key_1, canvas, [this] { canvas->setZoom(100); });
     addAction(actual);
     auto *fitAction = command(viewMenu, fit, Qt::CTRL | Qt::Key_0);
@@ -654,6 +659,14 @@ void LayerEditor::buildControls(QVBoxLayout *layout)
     scaleSlider->setRange(10, 300);
     scaleSlider->setAccessibleName(tr("Scale"));
     percent = number("layerScale", tr("Scale"), true);
+    connect(canvas, &LayerCanvas::scaleRequested, this, [this](int steps) {
+        if (gesture) return;
+        auto edit = draft.at(selected);
+        const auto scale = qBound(percent->minimum(), edit.scale + steps * percent->singleStep(), percent->maximum());
+        if (scale == edit.scale) return;
+        edit.scale = scale;
+        change(edit, true);
+    });
     dx = number("layerX", tr("Horizontal offset"), false);
     dy = number("layerY", tr("Vertical offset"), false);
     form->addWidget(new QLabel(tr("Scale")), 0, 0);
@@ -727,6 +740,7 @@ void LayerEditor::select(IconLayer layer)
 
 void LayerEditor::setMode(LayerCanvas::View mode)
 {
+    wheelScaleTime.invalidate();
     canvas->view = mode;
     canvas->original = canvas->compare = false;
     refresh();
@@ -762,6 +776,7 @@ void LayerEditor::setColor(const QColor &value)
 void LayerEditor::beginGesture()
 {
     if (gesture) return;
+    wheelScaleTime.invalidate();
     previous = {draft, selected};
     gesture = true;
 }
@@ -779,11 +794,18 @@ void LayerEditor::endGesture()
     refresh();
 }
 
-void LayerEditor::change(const LayerEdit &edit)
+void LayerEditor::change(const LayerEdit &edit, bool wheel)
 {
     if (refreshing) return;
     const bool single = !gesture;
-    if (single) beginGesture();
+    if (single) {
+        // Merge a quick run of wheel ticks without delaying Apply or Undo.
+        const bool merge = wheel && wheelScaleTime.isValid() && wheelScaleTime.elapsed() < 400
+                && !history.isEmpty() && history.last().layer == selected;
+        beginGesture();
+        if (merge) previous = history.takeLast();
+        if (wheel && !(previous.layers.at(selected) == edit)) wheelScaleTime.start();
+    }
     draft.at(selected) = edit;
     canvas->compare = canvas->original = false;
     if ((canvas->view == LayerCanvas::Themed) != (selected == IconLayer::Monochrome)
@@ -802,7 +824,12 @@ void LayerEditor::undo(bool forward)
     const Step step = from.takeLast();
     to.append({draft, step.layer});
     draft = step.layers;
-    select(step.layer);
+    if (selected == step.layer && canvas->view == LayerCanvas::Single) {
+        error->hide();
+        setMode(LayerCanvas::Single);
+    } else {
+        select(step.layer);
+    }
 }
 
 bool LayerEditor::updateLegacy() const
