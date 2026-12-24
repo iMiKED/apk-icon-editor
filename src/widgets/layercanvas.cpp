@@ -70,6 +70,7 @@ void LayerCanvas::resizeEvent(QResizeEvent *)
 
 void LayerCanvas::fitView()
 {
+    wheelRemainder = 0;
     zoom = 0;
     pan = {};
     updateView();
@@ -77,14 +78,21 @@ void LayerCanvas::fitView()
 
 void LayerCanvas::setZoom(int percent)
 {
+    wheelRemainder = 0;
     zoomAt(percent, QRectF(rect()).center());
+}
+
+static int steppedZoom(int value, int steps)
+{
+    // Leave a fitted or manually entered percentage at the next round stop.
+    const int step = 10;
+    const int base = steps > 0 ? value / step : (value + step - 1) / step;
+    return (base + steps) * step;
 }
 
 void LayerCanvas::zoomBy(int steps)
 {
-    const auto value = zoomPercent();
-    const auto next = qRound(value * std::pow(1.25, steps));
-    setZoom(next == value ? value + steps : next);
+    if (steps) setZoom(steppedZoom(zoomPercent(), steps));
 }
 
 void LayerCanvas::zoomAt(int percent, QPointF point)
@@ -350,11 +358,14 @@ void LayerCanvas::mouseReleaseEvent(QMouseEvent *e)
 
 void LayerCanvas::wheelEvent(QWheelEvent *e)
 {
-    if (moving || panning || sliding || !e->angleDelta().y()) return e->ignore();
-    const auto steps = qBound(-8., e->angleDelta().y() / 120., 8.);
-    const auto value = zoomPercent();
-    const auto next = qRound(value * std::pow(1.25, steps));
-    zoomAt(next == value ? value + (steps > 0 ? 1 : -1) : next, e->position());
+    const int delta = e->angleDelta().y();
+    if (e->phase() == Qt::ScrollBegin) wheelRemainder = 0;
+    if (moving || panning || sliding || !delta) return e->ignore();
+    if ((delta > 0) != (wheelRemainder > 0)) wheelRemainder = 0;
+    wheelRemainder += delta;
+    const int steps = wheelRemainder / QWheelEvent::DefaultDeltasPerStep;
+    wheelRemainder %= QWheelEvent::DefaultDeltasPerStep;
+    if (steps) zoomAt(steppedZoom(zoomPercent(), steps), e->position());
     e->accept();
 }
 

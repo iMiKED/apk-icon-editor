@@ -60,7 +60,8 @@ private:
     IconLayer selected = IconLayer::Foreground;
     LayerEdits draft;
     MonochromeColors colors;
-    int zoom = 0; // Zero tracks the available viewport.
+    int zoom = 100; // Zero is reserved for explicit fit-to-window mode.
+    int wheelRemainder = 0;
     QPointF pan;
     bool panning = false;
     bool movable = false;

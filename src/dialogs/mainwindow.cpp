@@ -23,7 +23,6 @@
 #include <QFileDialog>
 #include <QSaveFile>
 #include <QScreen>
-#include <QPointer>
 #include <QMimeData>
 #include <QPaintEvent>
 #include <QRegularExpression>
@@ -2673,17 +2672,22 @@ bool MainWindow::editLayers(IconLayer layer, const QString &path)
             layerPreferences.insert(key, enabled);
         });
     }
-    // Hide the main document and suspend its shortcuts while the draft owns the workspace.
-    QList<QPointer<QAction>> shortcuts;
-    for (auto *action : findChildren<QAction *>()) {
-        if (action->isEnabled() && !action->shortcuts().isEmpty()) {
-            shortcuts << action;
-            action->setEnabled(false);
-        }
+    // The draft owns File, Icon and View. Keep Settings and Help on the main menu bar.
+    const QList<QMenu *> documentMenus = {menuFile, menuIcon, menuView};
+    for (auto *menu : documentMenus) mainMenuBar->removeAction(menu->menuAction());
+    for (auto *menu : editor->menus()) mainMenuBar->insertMenu(menuSett->menuAction(), menu);
+    // Some document shortcuts are also attached to the drawing area.
+    const bool iconsEnabled = iconActions->isEnabled();
+    iconActions->setEnabled(false);
+    QList<QAction *> suspended;
+    for (auto *action : {actApkOpen, actApkSave, actApkClose, actPacking, actReset,
+                         menuLang->menuAction(), menuTheme->menuAction()}) {
+        if (!action->isEnabled()) continue;
+        suspended << action;
+        action->setEnabled(false);
     }
     const auto prior = geometry();
     splitter->setEnabled(false);
-    mainMenuBar->setEnabled(false);
     workspace->addWidget(editor);
     workspace->setCurrentWidget(editor);
     if (!isMaximized() && !isFullScreen()) {
@@ -2697,21 +2701,24 @@ bool MainWindow::editLayers(IconLayer layer, const QString &path)
     connect(editor, &LayerEditor::exportRequested, this, [this](Icon *variant, IconLayer id, const LayerSource &src, bool xml) {
         saveLayerSource(variant, id, src, xml);
     });
-    connect(editor, &LayerEditor::finished, this, [this, editor, icon, shortcuts, prior, expanded](bool accepted) {
+    connect(editor, &LayerEditor::finished, this,
+            [this, editor, icon, documentMenus, suspended, iconsEnabled, prior, expanded](bool accepted) {
         if (editor != layerEditor) return;
         const bool changed = accepted && editor->changed();
         if (changed && !apk->iconsModel.applyLayers(icon, editor->edits(), editor->updateLegacy())) {
             editor->showError(tr("Could not edit all densities. Check for empty or solid masks and read-only resources."));
             return;
         }
+        for (auto *menu : editor->menus()) mainMenuBar->removeAction(menu->menuAction());
+        for (auto *menu : documentMenus) mainMenuBar->insertMenu(menuSett->menuAction(), menu);
         workspace->setCurrentWidget(splitter);
         workspace->removeWidget(editor);
         editor->setEnabled(false);
         editor->deleteLater();
         layerEditor = nullptr;
         splitter->setEnabled(true);
-        mainMenuBar->setEnabled(true);
-        for (const auto &action : shortcuts) if (action) action->setEnabled(true);
+        iconActions->setEnabled(iconsEnabled);
+        for (auto *action : suspended) action->setEnabled(true);
         if (geometry() == expanded && prior != expanded && !isMaximized() && !isFullScreen()) setGeometry(prior);
         if (changed) {
             drawArea->setLayer(IconLayer::Composite);

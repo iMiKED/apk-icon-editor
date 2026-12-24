@@ -2,6 +2,7 @@
 #include "adaptiveicon.h"
 #include "globals.h"
 #include "layerbutton.h"
+#include <QActionGroup>
 #include <QApplication>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -15,6 +16,7 @@
 #include <QImageReader>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QMimeData>
 #include <QPainter>
 #include <QPainterPath>
@@ -28,6 +30,23 @@
 #include <QVBoxLayout>
 
 namespace {
+
+class ZoomLevel : public QSpinBox
+{
+public:
+    explicit ZoomLevel(LayerCanvas *canvas) : canvas(canvas) {}
+
+protected:
+    void stepBy(int steps) override
+    {
+        interpretText();
+        canvas->zoomBy(steps);
+        selectAll();
+    }
+
+private:
+    LayerCanvas *canvas;
+};
 
 class DensityCombo : public QComboBox
 {
@@ -139,6 +158,15 @@ QToolButton *LayerEditor::tool(const QString &key, const QString &hint)
     return value;
 }
 
+QAction *LayerEditor::command(QMenu *menu, QToolButton *button, const QKeySequence &shortcut)
+{
+    auto *action = menu->addAction(button->icon(), button->accessibleName(), shortcut);
+    action->setIconText(button->text());
+    button->setDefaultAction(action);
+    addAction(action);
+    return action;
+}
+
 QPushButton *LayerEditor::button(const QString &text, const QString &key)
 {
     auto *value = new QPushButton(text, this);
@@ -153,6 +181,9 @@ LayerEditor::LayerEditor(const QList<Icon *> &family, const QList<Icon *> &legac
       draft(initial), paletteColors(preview->previewColors())
 {
     setObjectName("layerEditor");
+    fileMenu = new QMenu(QApplication::translate("MainWindow", "&File"), this);
+    iconMenu = new QMenu(QApplication::translate("MainWindow", "&Icon"), this);
+    viewMenu = new QMenu(QApplication::translate("MainWindow", "&View"), this);
     setAcceptDrops(true);
     setStyleSheet("QWidget#layerEditor QPushButton {padding: 3px 4px;}"
                   "QWidget#layerEditor QPushButton:checked, QWidget#layerEditor QToolButton:checked {"
@@ -185,16 +216,15 @@ LayerEditor::LayerEditor(const QList<Icon *> &family, const QList<Icon *> &legac
     resource->setToolTip(resource->text());
     resource->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     head->addWidget(resource, 1);
-    undoButton = tool("undo-2", tr("Undo"));
-    redoButton = tool("redo-2", tr("Redo"));
+    auto *undoButton = tool("undo-2", tr("Undo"));
+    auto *redoButton = tool("redo-2", tr("Redo"));
     head->addWidget(undoButton);
     head->addWidget(redoButton);
     layout->addLayout(head);
-    connect(undoButton, &QToolButton::clicked, this, [this] { undo(false); });
-    connect(redoButton, &QToolButton::clicked, this, [this] { undo(true); });
-    new QShortcut(QKeySequence::Undo, this, [this] { undo(false); });
-    new QShortcut(QKeySequence::Redo, this, [this] { undo(true); });
-    new QShortcut(QKeySequence::Save, this, [this] { exportLayer(false); });
+    undoAction = command(iconMenu, undoButton, QKeySequence::Undo);
+    redoAction = command(iconMenu, redoButton, QKeySequence::Redo);
+    connect(undoAction, &QAction::triggered, this, [this] { undo(false); });
+    connect(redoAction, &QAction::triggered, this, [this] { undo(true); });
     new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] { emit finished(false); });
 
     auto *columns = row();
@@ -255,6 +285,9 @@ LayerEditor::LayerEditor(const QList<Icon *> &family, const QList<Icon *> &legac
     layout->addLayout(footer);
     connect(cancel, &QPushButton::clicked, this, [this] { emit finished(false); });
     connect(apply, &QPushButton::clicked, this, [this] { emit finished(true); });
+    fileMenu->addSeparator();
+    applyAction = fileMenu->addAction(apply->text(), apply, &QPushButton::click);
+    fileMenu->addAction(cancel->text(), cancel, &QPushButton::click);
     select(layer == IconLayer::Composite ? IconLayer::Foreground : layer);
 }
 
@@ -268,6 +301,7 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
     switches->setSpacing(0);
     bar->addLayout(switches);
     const QStringList modes = {Icon::layerName(IconLayer::Composite), tr("Layer"), tr("Themed")};
+    auto *modeActions = new QActionGroup(viewMenu);
     for (int i = 0; i < modes.size(); ++i) {
         auto *b = button(modes[i]);
         b->setObjectName("viewMode" + QString::number(i));
@@ -278,14 +312,25 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
         b->setCheckable(true);
         switches->addWidget(b);
         views->addButton(b, i);
+        auto *action = viewMenu->addAction(modes[i], b, &QPushButton::click);
+        modeActions->addAction(action);
+        action->setCheckable(true);
+        connect(b, &QPushButton::toggled, action, &QAction::setChecked);
+        connect(viewMenu, &QMenu::aboutToShow, action, [b, action] { action->setEnabled(b->isEnabled()); });
     }
     connect(views, &QButtonGroup::idClicked, this, [this](int id) { setMode(LayerCanvas::View(id)); });
     bar->addStretch();
     auto *out = tool("minus", tr("Zoom out"));
     auto *in = tool("plus", tr("Zoom in"));
     auto *fit = tool("scan", tr("Fit preview to window"));
-    fit->setCheckable(true);
-    auto *level = new QSpinBox;
+    viewMenu->addSeparator();
+    auto *zoomIn = command(viewMenu, in, QKeySequence::ZoomIn);
+    auto *zoomOut = command(viewMenu, out, QKeySequence::ZoomOut);
+    auto *actual = viewMenu->addAction("100%", Qt::CTRL | Qt::Key_1, canvas, [this] { canvas->setZoom(100); });
+    addAction(actual);
+    auto *fitAction = command(viewMenu, fit, Qt::CTRL | Qt::Key_0);
+    fitAction->setCheckable(true);
+    auto *level = new ZoomLevel(canvas);
     level->setObjectName("canvasZoom");
     level->setRange(1, LayerCanvas::maxZoom);
     level->setSuffix("%");
@@ -299,20 +344,16 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
                          " border: 1px solid palette(mid); padding: 1px; }"
                          "QSpinBox:focus {border: 1px solid palette(highlight);}");
     connect(level, &QSpinBox::valueChanged, canvas, &LayerCanvas::setZoom);
-    connect(canvas, &LayerCanvas::zoomChanged, this, [level, fit, in, out](int percent, bool automatic) {
+    connect(canvas, &LayerCanvas::zoomChanged, this, [level, fitAction, zoomIn, zoomOut](int percent, bool automatic) {
         const QSignalBlocker block(level);
         level->setValue(percent);
-        fit->setChecked(automatic);
-        in->setEnabled(percent < level->maximum());
-        out->setEnabled(percent > level->minimum());
+        fitAction->setChecked(automatic);
+        zoomIn->setEnabled(percent < level->maximum());
+        zoomOut->setEnabled(percent > level->minimum());
     });
-    connect(out, &QToolButton::clicked, canvas, [this] { canvas->zoomBy(-1); });
-    connect(in, &QToolButton::clicked, canvas, [this] { canvas->zoomBy(1); });
-    connect(fit, &QToolButton::clicked, canvas, &LayerCanvas::fitView);
-    new QShortcut(QKeySequence::ZoomIn, this, [this] { canvas->zoomBy(1); });
-    new QShortcut(QKeySequence::ZoomOut, this, [this] { canvas->zoomBy(-1); });
-    new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] { canvas->fitView(); });
-    new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_1), this, [this] { canvas->setZoom(100); });
+    connect(zoomOut, &QAction::triggered, canvas, [this] { canvas->zoomBy(-1); });
+    connect(zoomIn, &QAction::triggered, canvas, [this] { canvas->zoomBy(1); });
+    connect(fitAction, &QAction::triggered, canvas, &LayerCanvas::fitView);
     bar->addWidget(out);
     bar->addWidget(level);
     bar->addWidget(in);
@@ -320,9 +361,11 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
     bar->addWidget(fit);
     layout->addLayout(bar);
 
-    compare = tool("columns-2", tr("Compare with original"));
+    viewMenu->addSeparator();
+    auto *compareButton = tool("columns-2", tr("Compare with original"));
+    compare = command(viewMenu, compareButton);
     compare->setCheckable(true);
-    connect(compare, &QToolButton::clicked, this, [this](bool on) {
+    connect(compare, &QAction::triggered, this, [this](bool on) {
         canvas->compare = on;
         canvas->original = false;
         canvas->divider = .5;
@@ -330,7 +373,7 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
     });
     auto *overlay = new QVBoxLayout(canvas);
     overlay->setContentsMargins(9, 9, 9, 9);
-    overlay->addWidget(compare, 0, Qt::AlignBottom | Qt::AlignRight);
+    overlay->addWidget(compareButton, 0, Qt::AlignBottom | Qt::AlignRight);
     layout->addWidget(canvas, 1);
     connect(canvas, &LayerCanvas::gestureStarted, this, &LayerEditor::beginGesture);
     connect(canvas, &LayerCanvas::gestureEnded, this, &LayerEditor::endGesture);
@@ -347,6 +390,11 @@ void LayerEditor::buildCanvas(QVBoxLayout *layout)
     safe->setObjectName("safeZone");
     guides->setObjectName("snapGuides");
     grid->setObjectName("snapGrid");
+    for (auto *check : {safe, guides, grid}) {
+        auto *action = viewMenu->addAction(check->text(), check, &QCheckBox::click);
+        action->setCheckable(true);
+        connect(check, &QCheckBox::toggled, action, &QAction::setChecked);
+    }
     guides->setChecked(true);
     guides->setToolTip(tr("Snap to the horizontal and vertical centre lines. Hold Alt to move freely."));
     grid->setToolTip(tr("Snap to a 6 dp grid. Hold Alt to move freely."));
@@ -422,12 +470,13 @@ void LayerEditor::buildInspector(QVBoxLayout *layout)
         b->setText(format);
         b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         b->setFixedWidth(63);
-        connect(b, &QToolButton::clicked, this, [this, xml] { exportLayer(xml); });
+        auto *action = command(fileMenu, b, xml ? QKeySequence() : QKeySequence(QKeySequence::Save));
+        connect(action, &QAction::triggered, this, [this, xml] { exportLayer(xml); });
         title->addWidget(b);
-        return b;
+        return action;
     };
-    xmlButton = exportButton("XML", true);
-    pngButton = exportButton("PNG", false);
+    xmlAction = exportButton("XML", true);
+    pngAction = exportButton("PNG", false);
     layout->addLayout(title);
 
     auto *list = new QFrame;
@@ -511,6 +560,9 @@ void LayerEditor::buildInspector(QVBoxLayout *layout)
 void LayerEditor::buildControls(QVBoxLayout *layout)
 {
     auto *replace = button(tr("Replace image..."), "image-up");
+    iconMenu->addSeparator();
+    addAction(iconMenu->addAction(replace->icon(), replace->text(), QKeySequence("Ctrl+R"),
+                                  this, &LayerEditor::chooseImage));
     imageLine = replace;
     layout->addWidget(replace);
     connect(replace, &QPushButton::clicked, this, &LayerEditor::chooseImage);
@@ -791,12 +843,13 @@ void LayerEditor::refresh()
             && mask.isNull();
     if (invalid) showError(tr("The monochrome layer must have visible and transparent areas."));
     apply->setEnabled(!invalid && !gesture);
-    undoButton->setEnabled(!gesture && !history.isEmpty());
-    redoButton->setEnabled(!gesture && !redo.isEmpty());
+    applyAction->setEnabled(apply->isEnabled());
+    undoAction->setEnabled(!gesture && !history.isEmpty());
+    redoAction->setEnabled(!gesture && !redo.isEmpty());
     legacyCheck->setEnabled(legacyCheck->property("writable").toBool()
                             && (!(draft.foreground == initial.foreground) || !(draft.background == initial.background)));
-    xmlButton->setEnabled(active.hasXml());
-    pngButton->setEnabled(exists);
+    xmlAction->setEnabled(active.hasXml());
+    pngAction->setEnabled(exists);
     for (auto it = rows.begin(); it != rows.end(); ++it) {
         const auto id = it.key();
         const auto &item = draft.at(id);

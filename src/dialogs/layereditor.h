@@ -2,12 +2,14 @@
 #define LAYEREDITOR_H
 
 #include "layercanvas.h"
+#include <QKeySequence>
 
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QSlider;
 class QToolButton;
@@ -25,6 +27,7 @@ public:
     bool updateLegacy() const;
     const LayerEdits &edits() const { return draft; }
     void showError(const QString &message);
+    QList<QMenu *> menus() const { return {fileMenu, iconMenu, viewMenu}; }
 
 signals:
     void finished(bool accepted);
@@ -60,6 +63,7 @@ private:
     QImage inputImage();
     QPixmap themed(const LayerEdits &state) const;
     QToolButton *tool(const QString &key, const QString &hint);
+    QAction *command(QMenu *menu, QToolButton *button, const QKeySequence &shortcut = {});
     QPushButton *button(const QString &text, const QString &key = {});
     QPixmap glyph(const QString &key, int size = 16) const;
 
@@ -76,7 +80,9 @@ private:
 
     LayerCanvas *canvas;
     QButtonGroup *views, *shapes;
-    QToolButton *compare, *undoButton, *redoButton, *remove, *reset, *clear, *xmlButton, *pngButton;
+    QMenu *fileMenu, *iconMenu, *viewMenu;
+    QAction *applyAction, *compare, *undoAction, *redoAction, *xmlAction, *pngAction;
+    QToolButton *remove, *reset, *clear;
     QCheckBox *legacyCheck;
     QComboBox *density;
     QLabel *error, *positionTitle;

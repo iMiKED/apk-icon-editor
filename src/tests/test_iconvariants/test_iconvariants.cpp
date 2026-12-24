@@ -6,6 +6,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QLineEdit>
+#include <QMenu>
 #include <QProgressBar>
 #include <QFileDialog>
 #include <QLabel>
@@ -200,29 +201,77 @@ private slots:
         auto *level = editor.findChild<QSpinBox *>("canvasZoom");
         auto *fit = editor.findChild<QToolButton *>("scan");
         auto *plus = editor.findChild<QToolButton *>("plus");
-        QVERIFY(level && fit && plus && fit->isChecked());
+        auto *minus = editor.findChild<QToolButton *>("minus");
+        QVERIFY(level && fit && plus && minus && !fit->isChecked());
+        QCOMPARE(level->value(), 100);
+        QCOMPARE(qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()), icon->launcherSize().width());
+        const auto menus = editor.menus();
+        QCOMPARE(menus.size(), 3);
+        QVERIFY(menus[1]->actions().contains(undo->defaultAction()));
+        QVERIFY(menus[2]->actions().contains(plus->defaultAction()));
+        plus->defaultAction()->trigger();
+        QCOMPARE(level->value(), 110);
+        plus->click();
+        QCOMPARE(level->value(), 120);
+        minus->click();
+        minus->click();
+        QCOMPARE(level->value(), 100);
+        minus->click();
+        QCOMPARE(level->value(), 90);
+        level->setValue(238);
+        plus->click();
+        QCOMPARE(level->value(), 240);
+        level->setValue(238);
+        minus->click();
+        QCOMPARE(level->value(), 230);
+        level->setValue(238);
+        level->stepUp();
+        QCOMPARE(level->value(), 240);
+        level->selectAll();
+        QTest::keyClicks(level, "137");
+        QTest::keyClick(level, Qt::Key_Return);
+        QCOMPARE(canvas->zoomPercent(), 137);
+        QWheelEvent spinWheel(start, level->mapToGlobal(start), {}, QPoint(0, -120),
+                              Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(level, &spinWheel);
+        QCOMPARE(level->value(), 130);
+        fit->click();
+        QVERIFY(fit->isChecked());
+        const int fitLevel = level->value();
         const auto fitted = canvas->artworkRect();
         plus->click();
+        QCOMPARE(level->value(), (fitLevel / 10 + 1) * 10);
         QVERIFY(!fit->isChecked() && fitted.width() < canvas->artworkRect().width());
         level->setValue(1200);
         QCOMPARE(canvas->zoomPercent(), 1200);
         QTest::mousePress(canvas, Qt::MiddleButton, {}, start);
         QTest::mouseRelease(canvas, Qt::MiddleButton, {}, start + QPoint(35, 18));
         QVERIFY(canvas->artworkRect().center().x() > start.x());
-        QWheelEvent wheel(start, canvas->mapToGlobal(start), {}, QPoint(0, -120),
-                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
-        QApplication::sendEvent(canvas, &wheel);
-        QCOMPARE(level->value(), 960);
+        const auto scroll = [&](int delta) {
+            QWheelEvent wheel(start, canvas->mapToGlobal(start), {}, QPoint(0, delta),
+                              Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(canvas, &wheel);
+        };
+        scroll(-60);
+        QCOMPARE(level->value(), 1200);
+        scroll(-60);
+        QCOMPARE(level->value(), 1190);
+        scroll(120);
+        QCOMPARE(level->value(), 1200);
         auto *density = editor.findChild<QComboBox *>("layerDensity");
         QVERIFY(density && density->count() == family.size());
         density->setCurrentIndex(0);
-        QCOMPARE(level->value(), 960);
+        QCOMPARE(level->value(), 1200);
         QCOMPARE(qRound(canvas->artworkRect().width() * canvas->devicePixelRatioF()),
-                 qRound(family.first()->launcherSize().width() * 9.6));
+                 family.first()->launcherSize().width() * 12);
         density->setCurrentIndex(density->count() - 1);
         level->setValue(1);
         plus->click();
-        QVERIFY(level->value() > 1);
+        QCOMPARE(level->value(), 10);
+        level->setValue(LayerCanvas::maxZoom);
+        QVERIFY(!plus->isEnabled());
+        scroll(120);
+        QCOMPARE(level->value(), LayerCanvas::maxZoom);
         fit->click();
         QCOMPARE(canvas->artworkRect(), fitted);
         QVERIFY(!editor.changed() && !undo->isEnabled());
@@ -236,7 +285,7 @@ private slots:
         QTest::mouseMove(canvas, start + QPoint(unit * 2, 4));
         QTest::mouseRelease(canvas, Qt::LeftButton, {}, start + QPoint(unit, 3));
         QCOMPARE(editor.edits().foreground.offset, QPointF(6, 0));
-        undo->click();
+        undo->defaultAction()->trigger();
         QVERIFY(!editor.changed() && !undo->isEnabled());
         redo->click();
         QCOMPARE(editor.edits().foreground.offset, QPointF(6, 0));
