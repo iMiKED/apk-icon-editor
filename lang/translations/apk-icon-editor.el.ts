@@ -116,6 +116,62 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Τα μη υποστηριζόμενα χαρακτηριστικά θα αφαιρεθούν από το AndroidManifest.xml: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Ελέγξτε τα αρχεία υπογραφής στη διαχείριση κλειδιών: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Εργαλεία που λείπουν ή δεν είναι διαθέσιμα: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Αποθηκεύστε το APK εκτός του αποσυμπιεσμένου έργου. Αυτός ο φάκελος είναι προσωρινός.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Αδύνατη η εγγραφή του APK σε: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Αδύνατη η εγγραφή στον προσωρινό φάκελο: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Ελέγξτε τις ιδιότητες: το ελάχιστο SDK (%1) δεν πρέπει να υπερβαίνει το SDK προορισμού (%2). Και οι δύο τιμές πρέπει να είναι θετικές.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Για να υπογράψετε APK με API προορισμού 30 ή νεότερο, επιλέξτε το apksigner στις ρυθμίσεις επανασυσκευασίας.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Θα συσκευαστεί μόνο το ανοιχτό APK. Τα υπόλοιπα τμήματα είναι μόνο για ανάγνωση και ίσως χρειαστούν για την εγκατάσταση.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Πόρος που λείπει, έχει αλλάξει ή παρουσιάζει διένεξη: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Τα γραφικά XML ή τα διανυσματικά γραφικά θα αντικατασταθούν από εικόνες PNG για: %1</translation>
+    </message>
+    <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Ελάχιστο SDK: %1. Αυτό το APK περιέχει προσαρμοστικά εικονίδια που απαιτούν API 26 ή νεότερο.</translation>
+    </message>
+    <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Δεν ήταν δυνατή η αποθήκευση των ιδιοτήτων του APK. Ελέγξτε για αλλαγές εκτός του προγράμματος.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Δεν ήταν δυνατή η επαναφορά ορισμένων αρχείων εργασίας.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>Αποθήκευση PNG εικονιδίων... </translation>
@@ -755,6 +811,26 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Έλεγχος πριν από τη συσκευασία</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Διορθώστε πριν από τη συσκευασία</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Προειδοποιήσεις</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Κλείσιμο</translation>
+    </message>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Ορισμός ελάχιστου SDK σε %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Απόρριψη αλλαγών στα επίπεδα;</translation>
@@ -2200,6 +2276,125 @@ Download?</source>
     <message>
       <source>Modified</source>
       <translation>Τροποποιήθηκε</translation>
+    </message>
+  </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Restore</source>
+      <translation>Επαναφορά</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Αναίρεση όλων των αλλαγών στην ομάδα «%1»;</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Επαναφορά ομάδας: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Επαναφορά αρχικής τιμής: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Επαναφορά αλλαγών</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Επαναφορά όλων</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Επαναφορά εικονιδίου</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Αναίρεση όλων των αλλαγών;</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Επαναφορά όλων των επιπέδων αυτού του εικονιδίου;</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Αλλαγές προς αναίρεση: %1</translation>
+    </message>
+    <message>
+      <source>Parameter</source>
+      <translation>Παράμετρος</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Αλλαγή</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Μέγεθος</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Έλεγχος αλλαγών</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Αλλαγές</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Δίπλα δίπλα</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Σύγκριση με διαχωριστικό</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Πριν</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Μετά</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Δεν υπάρχει</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Προστέθηκε</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Νέα μάσκα</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Καμία αλλαγή</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Πλήρες εικονίδιο</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Αρχείο</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Θεματικό εικονίδιο</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Αλλαγές</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Επίπεδα: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Χωρίς αλλαγές</translation>
     </message>
   </context>
 </TS>

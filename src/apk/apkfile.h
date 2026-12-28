@@ -4,6 +4,7 @@
 #include "apk.h"
 #include "iconsmodel.h"
 #include "manifestmodel.h"
+#include "packfiles.h"
 #include "titlesmodel.h"
 #include "device.h"
 #include "resourceref.h"
@@ -26,18 +27,27 @@ namespace Apk {
         explicit File(Prepared data);
         ~File();
 
-        struct IconCheckpoint {
+        struct PackCheckpoint {
             IconFiles::History files;
             QSet<QString> refs;
-            QList<Manifest::IconChange> undo;
+            PackFiles metadata;
         };
-        bool saveIcons(QString *failedPath = nullptr, IconCheckpoint *checkpoint = nullptr);
-        bool rollbackIcons(const IconCheckpoint &checkpoint, QString *failedPath);
-        bool saveTitles(QString *failedPath = nullptr);
+        bool saveIcons(QString *failedPath = nullptr, PackCheckpoint *checkpoint = nullptr);
+        struct ResourceCheck {
+            QStringList conflicts;
+            int minimum;
+            int target;
+        };
+        ResourceCheck checkResources();
+        QString adaptiveSdkConflict() const;
+        QString adaptiveSdkConflict(int minimum) const;
+        bool stageVersion(PackFiles &files) { return manifest->stageVersion(files); }
+        bool rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath);
+        void acceptPack(const PackCheckpoint &checkpoint);
         void removeFiles();
 
         bool addIcon(Icon::Type type);
-        void removeIcon(Icon *icon);
+        bool removeIcon(Icon *icon);
         bool hasPendingDisabledLaunchers() const { return bool(pending); }
         Prepared disabledRequest() const;
         static void prepareDisabled(const Prepared &request);
@@ -80,6 +90,7 @@ namespace Apk {
         TitlesModel titlesModel;
 
     private:
+        bool processIcons(PackFiles &metadata, QString *failedPath, PackCheckpoint *checkpoint);
         QString getIconPath(Icon::Type type);
         static void addPreparedIcons(const Prepared &data, IconsModel &model, OemIcon oem, QIcon *thumbnail);
 
@@ -93,11 +104,11 @@ namespace Apk {
         QIcon thumbnail;
         std::unique_ptr<Manifest> manifest;
 
-        bool isApksigner;     ///< If \c true, apksigner is used instead of signapk / jarsigner.
-        bool isSmali;         ///< If \c true, decompile "classes.dex" (only in Apktool mode).
-        bool isSign;          ///< If \c true, sign APK.
-        bool isZipalign;      ///< If \c true, zipalign APK.
-        bool isKeystore;      ///< If \c true, use KeyStore singning method instead of PEM/PK8.
+        bool isApksigner = false;
+        bool isSmali = false;
+        bool isSign = false;
+        bool isZipalign = false;
+        bool isKeystore = false;
 
         QString apktool;      ///< Path to Apktool.
         QString filePem;      ///< Path to PEM file.

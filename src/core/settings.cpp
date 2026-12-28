@@ -111,13 +111,13 @@ QString Settings::get_alias()     { return settings->value("Key/Alias", "").toSt
 QString Settings::get_pem()
 {
     const QString PEM = settings->value("Key/PEM", "").toString();
-    return QFile::exists(PEM) ? PEM : Path::Data::shared() + "signer/certificate.pem";
+    return PEM.isEmpty() ? Path::Data::shared() + "signer/certificate.pem" : PEM;
 }
 
 QString Settings::get_pk8()
 {
     const QString PK8 = settings->value("Key/PK8", "").toString();
-    return QFile::exists(PK8) ? PK8 : Path::Data::shared() + "signer/key.pk8";
+    return PK8.isEmpty() ? Path::Data::shared() + "signer/key.pk8" : PK8;
 }
 
 QString Settings::get_keystore_pass()

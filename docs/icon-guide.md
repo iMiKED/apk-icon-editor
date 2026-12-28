@@ -74,9 +74,30 @@ For compatible Samsung LiveIcon apps, **Current time** controls the hour and min
 
 Tooltips and logs identify supported live layers and possible launcher or theme overrides. For ColorOS, MIUI or incomplete templates, the editor keeps the artwork in the APK instead of guessing the launcher appearance.
 
+## Review changes
+
+Choose **File > Review Changes** (Ctrl+Shift+E on Windows and Linux, Cmd+Shift+E on macOS) or the button next to **Pack APK**. Only pending changes appear. The comparison starts with the APK you opened and resets after each successful pack. Cancelling or failing to pack keeps the changes in the list.
+
+Select an icon to compare both versions side by side or drag the divider across them. For adaptive icons, switch between **Whole icon** and **Layer** and select a changed density. A monochrome edit shows the themed icon. Changed Legacy alternatives appear separately. Select a property or translation to see both full values.
+
+Use the arrow at the end of a row to restore a single layer, bitmap, property or translation. A layer includes all densities using that XML. **Restore icon** restores the changed layers of the selected adaptive icon. Linked Legacy copies follow the color artwork, but independently edited copies stay intact. The Legacy row restores the listed bitmap changes separately.
+
+The arrow on a group heading restores that group. **Restore all** covers the entire list. Restoring an icon, a group or the whole list requires confirmation. These commands return to the last successful pack, or the opened APK if you have not packed yet. **Revert Original** in the main window always uses the opened APK.
+
+While the review is open, use **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z), even when the list is empty. On macOS use Cmd instead of Ctrl. **Close** keeps the result and ends this undo history. Choose **Pack APK** to select an output file, or pack directly from the main window.
+
 ## Pack the APK
 
-**Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save. Cancelling or encountering an error leaves the previous file intact and does not start a cloud upload. The editor restores the previous working files for icons and keeps your edits in the window. Resolve any conflicts with files changed outside the editor, then pack again without reopening the original APK.
+After you choose a destination, **Pack APK** checks the tools required by your settings, signing files, SDK levels, working resources and write access to the temporary and output folders. Choose a destination outside the decoded project: the temporary project is removed when you close the APK. The check runs from the main window and from **Review Changes**. If there are no issues, packing continues without a prompt.
+
+- **Fix before packing**: close the report, correct the listed issues and try again. For example, check the selected files in **Key Manager**, select **apksigner** in **Repacking** for target API 30 or higher, or check a conflicting file in the decoded project. A missing custom PEM or PK8 no longer falls back to the bundled file. The check verifies file availability, not passwords or the key alias. These are checked during signing.
+- **Warnings**: review the affected icons, split APK limitations or manifest attributes. Choose **Pack APK** to continue or **Cancel** to keep editing. If Apktool identifies additional unsupported manifest attributes during the build, you can decline their removal and the editor rolls back that attempt.
+
+When you lower **Minimum SDK** below 26, the editor checks for adaptive icons exposed to older Android versions. If it finds one, you can restore the previous minimum and continue, or cancel and keep editing. **Target SDK** and the preview's **Android API** selector do not change this minimum. Icons already restricted to API 26 or higher (for example, in `mipmap-anydpi-v26`) do not trigger this warning.
+
+**Pack APK** replaces the destination only after the new APK is ready. When signing or alignment is enabled, the editor checks the final package with `apksigner verify` or `zipalign -c 4`, respectively. A failed check stops the save.
+
+Cancelling or encountering an error leaves the previous APK intact and does not start a cloud upload. The editor restores the working files it changed for this attempt, including icon resources, launcher references, translated names, version and SDK settings, manifest attributes and old signature files. Your pending edits stay in the window. Resolve any conflicts with files changed outside the editor, then pack again without reopening the original APK.
 
 ## Configuration
 

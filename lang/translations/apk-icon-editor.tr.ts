@@ -116,6 +116,62 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Desteklenmeyen öznitelikler AndroidManifest.xml dosyasından kaldırılacak: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Anahtar Yöneticisi’nde imzalama dosyalarını kontrol edin: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Eksik veya kullanılamayan araçlar: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>APK’yı açılan projenin dışına kaydedin. Bu klasör geçicidir.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>APK şu konuma yazılamıyor: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Geçici klasöre yazılamıyor: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Özellikleri kontrol edin: Minimum SDK (%1) hedef SDK’yı (%2) aşamaz. Her iki değer de pozitif olmalıdır.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>API 30 veya üzerini hedefleyen bir APK’yı imzalamak için yeniden paketleme ayarlarında apksigner’ı seçin.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Yalnızca açık olan APK paketlenecek. Diğer parçalar salt okunurdur ve kurulum için gerekli olabilir.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Eksik, değiştirilmiş veya çakışan kaynak: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Şu kaynaklarda XML veya vektör grafikleri yerine PNG görüntüleri kullanılacak: %1</translation>
+    </message>
+    <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Minimum SDK: %1. Bu APK, API düzeyi 26 veya üstünü gerektiren uyarlanabilir simgeler içeriyor.</translation>
+    </message>
+    <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>APK özellikleri kaydedilemedi. Dosyaların düzenleyici dışında değiştirilip değiştirilmediğini kontrol edin.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Bazı çalışma dosyaları geri yüklenemedi.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>PNG simgeleri kaydediliyor...</translation>
@@ -755,6 +811,26 @@ JDK kurulumunuzu ve konumunu kontrol edin.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Paketleme öncesi denetim</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Paketlemeden önce düzeltin</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Uyarılar</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Kapat</translation>
+    </message>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Minimum SDK düzeyini %1 yap</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Katman değişiklikleri silinsin mi?</translation>
@@ -2200,6 +2276,125 @@ Download?</source>
     <message>
       <source>Modified</source>
       <translation>Değiştirildi</translation>
+    </message>
+  </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Restore</source>
+      <translation>Geri yükle</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>“%1” grubundaki tüm değişiklikler geri alınsın mı?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Grubu geri yükle: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Özgün değeri geri yükle: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Değişiklikleri geri getir</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Tümünü geri yükle</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Simgeyi geri yükle</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Tüm değişiklikler geri alınsın mı?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Bu simgenin tüm katmanları geri yüklensin mi?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Geri alınacak değişiklik sayısı: %1</translation>
+    </message>
+    <message>
+      <source>Parameter</source>
+      <translation>Parametre</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Değişiklik</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Boyut</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Değişiklikleri gözden geçir</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Değişiklikler</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Yan yana</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Ayırıcıyla karşılaştır</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Önce</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Sonra</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Mevcut değil</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Eklendi</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Yeni maske</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Değişiklik yok</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Tüm simge</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Dosya</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Temalı simge</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Değiştirilen</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Katmanlar: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Değişmedi</translation>
     </message>
   </context>
 </TS>

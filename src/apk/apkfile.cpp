@@ -6,6 +6,7 @@
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QThread>
+#include <QXmlStreamReader>
 #include <algorithm>
 
 static constexpr Icon::Type iconDensities[] = {
@@ -361,7 +362,10 @@ void Apk::File::Preparation::readCalendar()
     if (series.isEmpty()) return;
     const auto copyPath = [this](const Preview &item, const QString &name, bool perDensity) {
         const QString suffix = perDensity ? "-" + ResourceResolver::qualifierForType(item.type) : QString();
-        return contentsPath + "/res/drawable" + suffix + "/" + name + ".xml";
+        // A detached day or static launcher is still an adaptive drawable.
+        const auto qualifiers = QFileInfo(item.path).dir().dirName().split('-').mid(1);
+        const int api = qMax(26, ResourceResolver::requiredApi(qualifiers));
+        return contentsPath + "/res/drawable" + suffix + "-v" + QString::number(api) + "/" + name + ".xml";
     };
     QSet<QString> shared;
     for (qsizetype group = 0; group < series.size(); ++group) {
@@ -451,7 +455,63 @@ void Apk::File::Preparation::readCalendar()
     }
 }
 
-bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
+QString Apk::File::adaptiveSdkConflict() const
+{
+    return adaptiveSdkConflict(manifest->getMinSdk());
+}
+
+QString Apk::File::adaptiveSdkConflict(int minimum) const
+{
+    // Only lowering the minimum across API 26 exposes previously valid XML.
+    if (minimum >= 26 || manifestModel.savedValue(ManifestModel::MinimumSdk).toInt() < 26)
+        return {};
+    const QDir root(contentsPath);
+    const auto needs26 = [](const QString &dir) {
+        return ResourceResolver::requiredApi(dir.split('-').mid(1)) < 26;
+    };
+    // Prefer a known launcher over opening every drawable in a large APK.
+    for (int i = 0; i < iconsModel.rowCount(); ++i) {
+        const auto *icon = static_cast<const Icon *>(iconsModel.index(i, 0).internalPointer());
+        if (!icon->isAdaptiveIcon()) continue;
+        const auto path = root.relativeFilePath(icon->getAdaptiveXmlPath());
+        if (path.startsWith("res/") && needs26(path.section('/', 1, 1))) return path;
+    }
+    // AAPT2 also links shortcuts and other drawables outside the launcher list.
+    const QDir res(root.filePath("res"));
+    for (const auto &name : res.entryList({"drawable", "drawable-*", "mipmap", "mipmap-*"}, QDir::Dirs | QDir::NoSymLinks)) {
+        if (!needs26(name)) continue;
+        const QDir dir(res.filePath(name));
+        for (const auto &file : dir.entryList({"*.xml"}, QDir::Files | QDir::NoSymLinks)) {
+            QFile input(dir.filePath(file));
+            if (!input.open(QIODevice::ReadOnly)) continue;
+            QXmlStreamReader xml(&input);
+            if (xml.readNextStartElement() && xml.name() == QLatin1String("adaptive-icon"))
+                return root.relativeFilePath(input.fileName());
+        }
+    }
+    return {};
+}
+
+bool Apk::File::saveIcons(QString *failedPath, PackCheckpoint *checkpoint)
+{
+    PackFiles metadata;
+    return processIcons(metadata, failedPath, checkpoint);
+}
+
+Apk::File::ResourceCheck Apk::File::checkResources()
+{
+    PackFiles metadata(PackFiles::CheckOnly);
+    ResourceCheck result {{}, manifest->getMinSdk(), manifest->getTargetSdk()};
+    QString path;
+    if (!processIcons(metadata, &path, nullptr))
+        result.conflicts << (path.isEmpty() ? contentsPath + "/res" : path);
+    if (!stageVersion(metadata) || !manifest->readSdk(metadata, result.minimum, result.target))
+        result.conflicts << contentsPath + "/apktool.yml";
+    if (!titlesModel.stage(metadata, &path)) result.conflicts << path;
+    return result;
+}
+
+bool Apk::File::processIcons(PackFiles &metadata, QString *failedPath, PackCheckpoint *checkpoint)
 {
     if (failedPath) failedPath->clear();
     // Redirect only the selected launcher attribute, never the shared source XML.
@@ -490,20 +550,17 @@ bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
         }
     }
     const auto saveManifest = [&]() {
-        if (manifest->saveLauncherIcons(changes)) return true;
+        const bool addIcon = manifest->getApplicationIcon().isEmpty() && iconsModel.hasAddition(false);
+        if (manifest->stageManifest(changes, metadata, addIcon, iconsModel.hasAddition(true))) return true;
         if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
         return false;
     };
     const auto previous = iconsModel.savedState();
-    if (!iconsModel.save(modified, failedPath, saveManifest)) return false;
+    if (!iconsModel.save(modified, failedPath, saveManifest, metadata.checking())) return false;
+    if (metadata.checking()) return true;
     if (checkpoint) {
-        *checkpoint = { previous, appliedDrawableRefs, {} };
-        for (auto change : std::as_const(changes)) {
-            if (change.from == change.to) continue;
-            change.from.swap(change.to);
-            checkpoint->undo.append(change);
-        }
-    }
+        *checkpoint = { previous, appliedDrawableRefs, std::move(metadata) };
+    } else manifest->accept(metadata);
     if (pending) pending->resources.reset();
     appliedDrawableRefs = modified;
     for (const auto &change : changes) {
@@ -513,15 +570,18 @@ bool Apk::File::saveIcons(QString *failedPath, IconCheckpoint *checkpoint)
     return true;
 }
 
-bool Apk::File::rollbackIcons(const IconCheckpoint &checkpoint, QString *failedPath)
+void Apk::File::acceptPack(const PackCheckpoint &checkpoint)
 {
-    // Keep unsaved UI edits for retry. Undo only our launcher attributes, not other manifest edits.
-    const auto restoreManifest = [&]() {
-        if (manifest->saveLauncherIcons(checkpoint.undo)) return true;
-        if (failedPath) *failedPath = contentsPath + "/AndroidManifest.xml";
-        return false;
-    };
-    if (!iconsModel.restoreFiles(checkpoint.files, failedPath, restoreManifest)) return false;
+    manifest->accept(checkpoint.metadata);
+    manifestModel.initialize(manifest.get());
+    titlesModel.accept();
+    iconsModel.acceptChanges();
+}
+
+bool Apk::File::rollbackIcons(const PackCheckpoint &checkpoint, QString *failedPath)
+{
+    // The complete manifest (including bindings) is part of the metadata journal.
+    if (!iconsModel.restoreFiles(checkpoint.files, failedPath, [] { return true; })) return false;
     appliedDrawableRefs = checkpoint.refs;
     if (pending) pending->resources.reset();
     return true;
@@ -608,11 +668,6 @@ void Apk::File::Preparation::readDisabled()
     qDebug() << "Disabled launchers (ms):" << timer.elapsed();
 }
 
-bool Apk::File::saveTitles(QString *failedPath)
-{
-    return titlesModel.save(failedPath);
-}
-
 void Apk::File::removeFiles()
 {
     QFileInfo fi(contentsPath);
@@ -623,60 +678,20 @@ void Apk::File::removeFiles()
 
 bool Apk::File::addIcon(Icon::Type type)
 {
-    // TODO Mark APK as modified
-    if (!iconsModel.hasIcon(type)) {
-        if (type != Icon::TvBanner) {
-            if (manifest->getApplicationIcon().isEmpty()) {
-                manifest->addApplicationIcon();
-            }
-            QString filePath = getIconPath(type);
-            if (!filePath.isEmpty()) {
-                filePath.append(".png");
-                QString directory = QFileInfo(filePath).path();
-                QDir().mkdir(directory);
-                Icon *icon = iconsModel.getLargestIcon();
-                QPixmap pixmap = icon
-                        ? icon->getPixmap()
-                        : QPixmap(":/gfx/icon/256.png").scaled(
-                              Device().getIconSize(type).size,
-                              Qt::KeepAspectRatio,
-                              Qt::SmoothTransformation
-                        );
-                if (pixmap.save(filePath)) {
-                    if (pending) pending->resources.reset();
-                    iconsModel.add(filePath);
-                    return true;
-                }
-            }
-        } else {
-            if (!manifest->addApplicationBanner()) {
-                return false;
-            }
-            const QString filePath = contentsPath + "/res/drawable-xhdpi/banner_custom.png";
-            QString directory = QFileInfo(filePath).path();
-            QDir().mkdir(directory);
-            QPixmap pixmap(":/gfx/blank/tv.png");
-            if (pixmap.save(filePath)) {
-                if (pending) pending->resources.reset();
-                iconsModel.add(filePath, Icon::TvBanner);
-                return true;
-            }
-        }
-    }
-    return false;
+    if (iconsModel.hasIcon(type)) return false;
+    if (type == Icon::TvBanner)
+        return iconsModel.addBitmap(contentsPath + "/res/drawable-xhdpi/banner_custom.png", type, QImage(":/gfx/blank/tv.png"));
+    const auto path = getIconPath(type);
+    if (path.isEmpty()) return false;
+    const auto *icon = iconsModel.getLargestIcon();
+    const auto image = icon ? icon->getPixmap().toImage()
+            : QImage(":/gfx/icon/256.png").scaled(Device().getIconSize(type).size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return iconsModel.addBitmap(path + ".png", type, image);
 }
 
-void Apk::File::removeIcon(Icon *icon)
+bool Apk::File::removeIcon(Icon *icon)
 {
-    QFileInfo fi(icon->getFilename());
-    QString filePath = fi.path() + "/" + fi.baseName();
-    QStringList icons;
-    icons << filePath + ".png" << filePath + ".jpg" << filePath + ".jpeg" << filePath + ".gif" << filePath + ".webp";
-    foreach (const QString &icon, icons) {
-        QFile::remove(icon);
-    }
-    if (pending) pending->resources.reset();
-    iconsModel.remove(icon);
+    return iconsModel.remove(icon);
 }
 
 void Apk::File::Preparation::finishDiagnostics(const ResourceResolver &resolver, const ResourceRef &ref, Preview *item)
@@ -982,7 +997,8 @@ void Apk::File::setFileKeystore(QString filename, QString alias, QString passKey
 
 QString Apk::File::getIconPath(Icon::Type type)
 {
-    const QString iconAttribute = manifest->getApplicationIcon();
+    const QString iconAttribute = manifest->getApplicationIcon().isEmpty()
+            ? QStringLiteral("@drawable/icon_custom") : manifest->getApplicationIcon();
     const QString iconCategory = iconAttribute.split('/').value(0).mid(1);
     const QString iconFilename = iconAttribute.split('/').value(1);
 

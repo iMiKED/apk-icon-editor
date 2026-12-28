@@ -31,13 +31,23 @@
 
 ---------------
 
+[Q] How do I check or undo individual changes before packing?
+[A] Open File > Review Changes (Ctrl+Shift+E, or Cmd+Shift+E on macOS). Compare icons and layers, or restore a single property or translation. Undo and Redo work for restores until you close the review. The comparison starts from the last successful pack, or from the APK you opened if you have not packed yet.
+
+---------------
+
+[Q] Why does Pack APK sometimes show a preflight report?
+[A] After you choose a destination, the editor checks the tools, signing files, SDK levels, folders and pending resource changes. Fix blocking errors before trying again. If there are only warnings, you can continue or cancel without losing your edits. If all checks pass, packing starts without this report.
+
+---------------
+
 [Q] Do I need to repeat my edits after cancelling a pack or fixing a signing error?
 [A] No. Keep the APK open, correct the problem and choose Pack APK again. Your edits stay in the window. If the editor reports a conflict with a file changed outside the editor, check that file first. Split resources and alternate resource configurations are read-only.
 
 ---------------
 
-[Q] "APK Icon Editor Reborn" cannot pack/unpack some APK files.
-[A] Do not use source/destination directories containing Unicode characters. If your user name also consists of non-Latin characters, choose a custom temporary directory ("Settings" -> "Repacking").
+[Q] What should I check if an APK cannot be opened or packed?
+[A] Check the error details and the log for the first failing step. Check the Java and Apktool versions in About. If a resource or manifest error names a file, start there. Use a writable temporary folder in Settings > Repacking and save the output outside the decoded project.
 
 ---------------
 
@@ -61,8 +71,8 @@
 
 ---------------
 
-[Q] What signing method is better: "apksigner" or "signapk" + "jarsigner"?
-[A] The "apksigner" tool is recommended as it is faster and was created specifically for signing APK files. However, it does not work with Java 7. In this case you will have to use "signapk" to sign APK with PEM/PK8 (this method does not support Java 9 and later) or "jarsigner" to sign APK using KeyStore (requires JDK).
+[Q] Which signing method should I use?
+[A] Choose apksigner in Settings > Repacking. The editor requires it when signing an APK targeting API 30 or higher. Check the files selected in Settings > Key Manager. A missing custom PEM or PK8 stops packing instead of switching to the bundled key. The preflight check verifies file availability. Passwords and the key alias are checked during signing.
 
 ---------------
 

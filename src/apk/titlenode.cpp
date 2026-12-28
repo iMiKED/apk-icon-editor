@@ -1,17 +1,15 @@
 #include "titlenode.h"
+#include "packfiles.h"
 #include <QDomDocument>
-#include <QFile>
-#include <QSaveFile>
 
 String::String(const QString &filename, const QString &key, const QString &value)
-    : filename(filename), key(key), value(value), modified(false)
+    : filename(filename), key(key), value(value), savedValue(value)
 {
 }
 
 void String::setValue(const QString &value)
 {
     this->value = value;
-    modified = true;
 }
 
 QString String::getValue() const
@@ -26,22 +24,19 @@ QString String::getFilePath() const
 
 bool String::wasModified() const
 {
-    return modified;
+    return value != savedValue;
 }
 
-bool String::save() const
+bool String::stage(Apk::PackFiles &files) const
 {
     // Load the full document only for edited titles and keep unrelated entries.
-    QFile input(filename);
+    QByteArray input;
     QDomDocument document;
-    if (!input.open(QIODevice::ReadOnly) || !document.setContent(&input)) return false;
-    input.close();
+    if (!files.read(filename, input) || !document.setContent(input)) return false;
     auto node = document.documentElement().firstChildElement("string");
     while (!node.isNull() && node.attribute("name") != key) node = node.nextSiblingElement("string");
-    if (node.isNull()) return false;
-    if (node.firstChild().isNull()) node.appendChild(document.createTextNode(value));
-    else node.firstChild().setNodeValue(value);
-    QSaveFile xml(filename);
-    const QByteArray bytes = document.toByteArray(4);
-    return xml.open(QIODevice::WriteOnly) && xml.write(bytes) == bytes.size() && xml.commit();
+    if (node.isNull() || node.text() != savedValue || !node.firstChildElement().isNull()) return false;
+    while (!node.firstChild().isNull()) node.removeChild(node.firstChild());
+    node.appendChild(document.createTextNode(value));
+    return files.replace(filename, input, document.toByteArray(4));
 }

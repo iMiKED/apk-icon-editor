@@ -116,6 +116,62 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Niet-ondersteunde kenmerken worden verwijderd uit AndroidManifest.xml: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Controleer de ondertekeningsbestanden in Sleutelbeheer: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Ontbrekende of niet-beschikbare hulpmiddelen: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Sla de APK buiten het uitgepakte project op. Deze map is tijdelijk.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Kan de APK hier niet opslaan: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Kan niet naar de tijdelijke map schrijven: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Controleer de eigenschappen: de minimale SDK (%1) mag niet hoger zijn dan de doel-SDK (%2). Beide moeten positief zijn.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Kies apksigner in de instellingen voor opnieuw inpakken om een APK voor API 30 of hoger te ondertekenen.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Alleen de geopende APK wordt ingepakt. Andere splits zijn alleen-lezen en kunnen nodig zijn voor de installatie.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Ontbrekende, gewijzigde of conflicterende bron: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>PNG-afbeeldingen vervangen de XML- of vectorafbeeldingen voor: %1</translation>
+    </message>
+    <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Minimale SDK: %1. Deze APK bevat adaptieve pictogrammen waarvoor API-niveau 26 of hoger is vereist.</translation>
+    </message>
+    <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>De APK-eigenschappen konden niet worden opgeslagen. Controleer of er buiten de editor wijzigingen zijn aangebracht.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Sommige werkbestanden konden niet worden hersteld.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>Bezig met opslaan van PNG-pictogrammen...</translation>
@@ -755,6 +811,26 @@ Controleer uw JDK-installatie en uw PATH-omgevingsvariabel.</translation>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Controle vóór het inpakken</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Los dit op vóór het inpakken</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Waarschuwingen</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Sluiten</translation>
+    </message>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Minimale SDK instellen op %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Wijzigingen aan de lagen verwerpen?</translation>
@@ -2200,6 +2276,125 @@ Wilt u deze downloaden?</translation>
     <message>
       <source>Modified</source>
       <translation>Gewijzigd</translation>
+    </message>
+  </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Restore</source>
+      <translation>Herstellen</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Alle wijzigingen in ‘%1’ terugdraaien?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Groep herstellen: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Oorspronkelijke waarde herstellen: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Wijzigingen terughalen</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Alles herstellen</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Pictogram herstellen</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Alle wijzigingen terugdraaien?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Alle lagen van dit pictogram herstellen?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Terug te draaien wijzigingen: %1</translation>
+    </message>
+    <message>
+      <source>Parameter</source>
+      <translation>Parameter</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Wijziging</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Grootte</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Wijzigingen bekijken</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Wijzigingen</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Naast elkaar</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Vergelijken met schuiflijn</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Voor</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Na</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Niet aanwezig</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Toegevoegd</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Nieuw masker</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Geen wijzigingen</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Volledig pictogram</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Bestand</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Themapictogram</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Gewijzigd</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Lagen: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Ongewijzigd</translation>
     </message>
   </context>
 </TS>

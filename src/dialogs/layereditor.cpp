@@ -1,5 +1,6 @@
 #include "layereditor.h"
 #include "adaptiveicon.h"
+#include "densitycombo.h"
 #include "globals.h"
 #include "layerbutton.h"
 #include <QActionGroup>
@@ -15,7 +16,6 @@
 #include <QGridLayout>
 #include <QImageReader>
 #include <QLineEdit>
-#include <QListView>
 #include <QMenu>
 #include <QMimeData>
 #include <QPainter>
@@ -46,33 +46,6 @@ protected:
 
 private:
     LayerCanvas *canvas;
-};
-
-class DensityCombo : public QComboBox
-{
-public:
-    DensityCombo()
-    {
-        setAttribute(Qt::WA_Hover);
-        setObjectName("layerDensity");
-        setView(new QListView(this));
-        setMinimumHeight(30);
-        setSizeAdjustPolicy(AdjustToContents);
-    }
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.fillRect(rect(), palette().base());
-        p.setPen(hasFocus() || underMouse() ? palette().highlight().color() : palette().mid().color());
-        p.drawRect(rect().adjusted(0, 0, -1, -1));
-        p.setPen(palette().text().color());
-        const auto text = QStyle::visualRect(layoutDirection(), rect(), rect().adjusted(8, 0, -25, 0));
-        p.drawText(text, Qt::AlignLeading | Qt::AlignVCenter, currentText());
-        const auto arrow = QStyle::visualRect(layoutDirection(), rect(), QRect(width() - 23, (height() - 16) / 2, 16, 16));
-        p.drawPixmap(arrow.topLeft(), layerGlyph("chevron-down", palette().text().color(), 16, devicePixelRatioF()));
-    }
 };
 
 QLabel *heading(const QString &title)

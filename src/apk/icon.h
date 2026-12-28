@@ -180,16 +180,23 @@ public:
 
     struct EditState {
         QPixmap image;
-        bool modified;
-        bool linkedLegacy;
-        bool colorize;
-        bool flipX;
-        bool flipY;
-        short angle;
-        QColor color;
-        qreal depth;
-        qreal blur;
-        qreal corners;
+        bool modified = false;
+        bool linkedLegacy = false;
+        bool colorize = false;
+        bool flipX = false;
+        bool flipY = false;
+        short angle = 0;
+        QColor color = Qt::black;
+        qreal depth = 1;
+        qreal blur = 1;
+        qreal corners = 0;
+        QPixmap rendered;
+        LayerEdits edits;
+        AdaptiveBackground background;
+        AdaptiveLayers layers;
+        QSize previewSize;
+        bool monochromeEdited = false;
+        MonochromeLayer monochrome;
     };
 
     explicit Icon(QString filename, Type type = Unknown, Scope scope = ScopeApplication, EntryRole entryRole = EntryApplicationIcon);

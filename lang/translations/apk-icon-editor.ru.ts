@@ -116,6 +116,62 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Из AndroidManifest.xml будут удалены неподдерживаемые атрибуты: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Проверьте файлы подписи в менеджере ключей: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Не найдены или недоступны инструменты: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Сохраните APK за пределами папки распакованного приложения. Эта папка временная.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Не удалось записать APK по пути: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Нет доступа для записи во временную папку: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Проверьте свойства: минимальный SDK (%1) не должен превышать целевой SDK (%2). Оба значения должны быть больше нуля.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Для подписи APK с целевым API 30 и выше выберите apksigner в настройках переупаковки.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Будет упакован только открытый APK. Остальные сплиты доступны только для чтения и могут понадобиться для установки.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Ресурс отсутствует, изменён или конфликтует с другим: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Вместо XML или векторной графики будут использоваться изображения PNG: %1</translation>
+    </message>
+    <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Минимальный SDK: %1. Для адаптивных иконок в этом APK нужен API 26 или выше.</translation>
+    </message>
+    <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Не удалось сохранить свойства APK. Проверьте, не изменились ли файлы вне редактора.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Не удалось восстановить некоторые рабочие файлы.</translation>
+    </message>
+    <message>
       <source>%1 failed. APK was not saved. Select apksigner in Repacking and try again.</source>
       <translation>Ошибка на этапе «%1». APK не сохранён. Выберите apksigner в окне «Переупаковка» и повторите попытку.</translation>
     </message>
@@ -755,6 +811,26 @@ Check your JDK installation and PATH environment variable.</source>
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Проверка перед упаковкой</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Исправьте перед упаковкой</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Предупреждения</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Закрыть</translation>
+    </message>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Установить минимальный SDK: %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Отменить изменения слоёв?</translation>
@@ -2200,6 +2276,125 @@ Download?</source>
     <message>
       <source>Modified</source>
       <translation>Изменён</translation>
+    </message>
+  </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Restore</source>
+      <translation>Вернуть</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Вернуть исходные значения в группе «%1»?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Вернуть всю группу «%1»</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Вернуть исходное значение: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Вернуть изменения</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Вернуть всё</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Вернуть иконку</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Вернуть все исходные значения?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Вернуть все слои этой иконки к исходному состоянию?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Изменений к отмене: %1</translation>
+    </message>
+    <message>
+      <source>Parameter</source>
+      <translation>Параметр</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Изменение</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Размер</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Просмотр изменений</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Изменения</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Рядом</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>С разделителем</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Было</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Стало</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Отсутствует</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Добавлено</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Новая маска</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Нет изменений</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Вся иконка</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Файл</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Тематическая иконка</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Изменено</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Слоёв: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Без изменений</translation>
     </message>
   </context>
 </TS>

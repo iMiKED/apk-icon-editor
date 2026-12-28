@@ -116,6 +116,62 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>A nem támogatott attribútumok törlődnek az AndroidManifest.xml fájlból: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Ellenőrizze az aláíráshoz szükséges fájlokat a kulcskezelőben: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Hiányzó vagy nem elérhető eszközök: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Mentse az APK-t a kicsomagolt projekten kívülre. Ez a mappa ideiglenes.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Az APK nem írható ide: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Az ideiglenes mappa nem írható: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Ellenőrizze a tulajdonságokat: a minimális SDK (%1) nem lehet nagyobb a cél SDK-nál (%2). Mindkét értéknek pozitívnak kell lennie.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Ha az APK cél API-szintje 30 vagy magasabb, válassza az apksigner eszközt az újracsomagolási beállításokban.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Csak a megnyitott APK lesz becsomagolva. A többi rész csak olvasható, és szükség lehet rájuk a telepítéshez.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Hiányzó, módosított vagy ütköző erőforrás: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Az XML- vagy vektorgrafikát PNG-képek váltják fel: %1</translation>
+    </message>
+    <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>Minimális SDK: %1. Az APK adaptív ikonjaihoz legalább 26-os API-szint szükséges.</translation>
+    </message>
+    <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Nem sikerült menteni az APK tulajdonságait. Ellenőrizze, hogy a fájlokat módosították-e a szerkesztőn kívül.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Néhány munkafájlt nem sikerült visszaállítani.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>PNG ikonok mentése...</translation>
@@ -755,6 +811,26 @@ Vizsgáld meg, hogy van-e JDK feltelepítve és a PATH környezeti változót.</
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Csomagolás előtti ellenőrzés</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Csomagolás előtt javítandó</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Figyelmeztetések</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Bezárás</translation>
+    </message>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Minimális SDK beállítása: %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Elveti a rétegeken végzett módosításokat?</translation>
@@ -2200,6 +2276,125 @@ Frissíted?</translation>
     <message>
       <source>Modified</source>
       <translation>Módosítva</translation>
+    </message>
+  </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Restore</source>
+      <translation>Visszaállítás</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Visszavonja a(z) „%1” csoport összes módosítását?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Csoport visszaállítása: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Eredeti érték visszaállítása: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Módosítások visszahozása</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Összes visszaállítása</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Ikon visszaállítása</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Visszavonja az összes módosítást?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Visszaállítja az ikon összes rétegét?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Visszavonandó módosítások: %1</translation>
+    </message>
+    <message>
+      <source>Parameter</source>
+      <translation>Paraméter</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Módosítás</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Méret</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Módosítások áttekintése</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Módosítások</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Egymás mellett</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Összehasonlítás elválasztóval</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Előtte</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Utána</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Nincs</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Hozzáadva</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Új maszk</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Nincs változás</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Teljes ikon</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Fájl</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Tematikus ikon</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Módosítva</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Rétegek: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Változatlan</translation>
     </message>
   </context>
 </TS>

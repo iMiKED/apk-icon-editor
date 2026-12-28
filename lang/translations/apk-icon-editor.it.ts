@@ -116,6 +116,62 @@
   <context>
     <name>Apk::Packer</name>
     <message>
+      <source>Unsupported attributes will be removed from AndroidManifest.xml: %1</source>
+      <translation>Gli attributi non supportati verranno rimossi da AndroidManifest.xml: %1</translation>
+    </message>
+    <message>
+      <source>Check the signing files in Key Manager: %1</source>
+      <translation>Controlla i file di firma nel gestore delle chiavi: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable tools: %1</source>
+      <translation>Strumenti mancanti o non disponibili: %1</translation>
+    </message>
+    <message>
+      <source>Save the APK outside the decoded project. This folder is temporary.</source>
+      <translation>Salva l’APK fuori dal progetto estratto. Questa cartella è temporanea.</translation>
+    </message>
+    <message>
+      <source>Cannot write the APK to: %1</source>
+      <translation>Impossibile scrivere l’APK in: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to the temporary folder: %1</source>
+      <translation>Impossibile scrivere nella cartella temporanea: %1</translation>
+    </message>
+    <message>
+      <source>Check Properties: Minimum SDK (%1) must not exceed Target SDK (%2). Both must be positive.</source>
+      <translation>Controlla le proprietà: l’SDK minimo (%1) non può superare l’SDK di destinazione (%2). Entrambi devono essere positivi.</translation>
+    </message>
+    <message>
+      <source>Select apksigner in Repacking to sign an APK targeting API 30 or higher.</source>
+      <translation>Per firmare un APK destinato all’API 30 o superiore, seleziona apksigner nelle impostazioni di ricompilazione.</translation>
+    </message>
+    <message>
+      <source>Only the open APK will be packed. Other splits are read-only and may be required for installation.</source>
+      <translation>Verrà ricreato solo l’APK aperto. Gli altri APK suddivisi sono di sola lettura e potrebbero servire per l’installazione.</translation>
+    </message>
+    <message>
+      <source>Missing, changed or conflicting resource: %1</source>
+      <translation>Risorsa mancante, modificata o in conflitto: %1</translation>
+    </message>
+    <message>
+      <source>PNG images will replace XML or vector artwork for: %1</source>
+      <translation>Le immagini PNG sostituiranno la grafica XML o vettoriale di: %1</translation>
+    </message>
+    <message>
+      <source>Minimum SDK is %1. This APK contains adaptive icons that require API 26 or higher.</source>
+      <translation>SDK minimo: %1. Questo APK contiene icone adattive che richiedono il livello API 26 o superiore.</translation>
+    </message>
+    <message>
+      <source>Could not save APK properties. Check for external changes.</source>
+      <translation>Impossibile salvare le proprietà dell’APK. Verifica se i file sono stati modificati al di fuori dell’editor.</translation>
+    </message>
+    <message>
+      <source>Some working files could not be restored.</source>
+      <translation>Impossibile ripristinare alcuni file di lavoro.</translation>
+    </message>
+    <message>
       <location filename="../src/apk/apkpacker.cpp" line="+37"/>
       <source>Saving PNG icons...</source>
       <translation>Salvando le icone nel formato PNG...</translation>
@@ -755,6 +811,26 @@ Controlla l'istallazione di JDK e che la variabile d'ambiente PATH contenga il p
   </context>
   <context>
     <name>MainWindow</name>
+    <message>
+      <source>Preflight check</source>
+      <translation>Verifica prima della creazione</translation>
+    </message>
+    <message>
+      <source>Fix before packing</source>
+      <translation>Problemi da risolvere prima di creare l’APK</translation>
+    </message>
+    <message>
+      <source>Warnings</source>
+      <translation>Avvisi</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Chiudi</translation>
+    </message>
+    <message>
+      <source>Set Minimum SDK to %1</source>
+      <translation>Imposta SDK minimo su %1</translation>
+    </message>
     <message>
       <source>Discard layer edits?</source>
       <translation>Scartare le modifiche ai livelli?</translation>
@@ -2200,6 +2276,125 @@ Scaricarla?</translation>
     <message>
       <source>Modified</source>
       <translation>Modificato</translation>
+    </message>
+  </context>
+  <context>
+    <name>ReviewDialog</name>
+    <message>
+      <source>Restore</source>
+      <translation>Ripristina</translation>
+    </message>
+    <message>
+      <source>Revert all changes in %1?</source>
+      <translation>Annullare tutte le modifiche in «%1»?</translation>
+    </message>
+    <message>
+      <source>Restore group: %1</source>
+      <translation>Ripristina gruppo: %1</translation>
+    </message>
+    <message>
+      <source>Restore original value: %1</source>
+      <translation>Ripristina valore originale: %1</translation>
+    </message>
+    <message>
+      <source>Bring back changes</source>
+      <translation>Recupera modifiche</translation>
+    </message>
+    <message>
+      <source>Restore all</source>
+      <translation>Ripristina tutto</translation>
+    </message>
+    <message>
+      <source>Restore icon</source>
+      <translation>Ripristina icona</translation>
+    </message>
+    <message>
+      <source>Revert all changes?</source>
+      <translation>Annullare tutte le modifiche?</translation>
+    </message>
+    <message>
+      <source>Restore all layers of this icon?</source>
+      <translation>Ripristinare tutti i livelli di questa icona?</translation>
+    </message>
+    <message>
+      <source>Changes to revert: %1</source>
+      <translation>Modifiche da annullare: %1</translation>
+    </message>
+    <message>
+      <source>Parameter</source>
+      <translation>Parametro</translation>
+    </message>
+    <message>
+      <source>Change</source>
+      <translation>Modifica</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Dimensione</translation>
+    </message>
+    <message>
+      <source>Review Changes</source>
+      <translation>Rivedi modifiche</translation>
+    </message>
+    <message>
+      <source>Changes</source>
+      <translation>Modifiche</translation>
+    </message>
+    <message>
+      <source>Side by side</source>
+      <translation>Affianca</translation>
+    </message>
+    <message>
+      <source>Split comparison</source>
+      <translation>Confronto con divisore</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Prima</translation>
+    </message>
+    <message>
+      <source>After</source>
+      <translation>Dopo</translation>
+    </message>
+    <message>
+      <source>Not present</source>
+      <translation>Assente</translation>
+    </message>
+    <message>
+      <source>Added</source>
+      <translation>Aggiunto</translation>
+    </message>
+    <message>
+      <source>New mask</source>
+      <translation>Nuova maschera</translation>
+    </message>
+    <message>
+      <source>No changes</source>
+      <translation>Nessuna modifica</translation>
+    </message>
+    <message>
+      <source>Whole icon</source>
+      <translation>Icona intera</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>File</translation>
+    </message>
+    <message>
+      <source>Themed icon</source>
+      <translation>Icona a tema</translation>
+    </message>
+    <message>
+      <source>Changed</source>
+      <translation>Modificato</translation>
+    </message>
+    <message>
+      <source>Layers: %1</source>
+      <translation>Livelli: %1</translation>
+    </message>
+    <message>
+      <source>Unchanged</source>
+      <translation>Invariato</translation>
     </message>
   </context>
 </TS>

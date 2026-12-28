@@ -21,6 +21,7 @@ public:
     explicit ManifestModel(QObject *parent = 0);
 
     void initialize(Manifest *manifest);
+    QVariant savedValue(ManifestRow row) const { return original[row]; }
 
     bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) Q_DECL_OVERRIDE;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const Q_DECL_OVERRIDE;
@@ -31,6 +32,7 @@ public:
 
 private:
     Manifest *manifest;
+    QVariant original[RowCount];
 };
 
 #endif // MANIFESTMODEL_H

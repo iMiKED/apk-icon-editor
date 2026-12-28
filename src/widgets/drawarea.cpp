@@ -170,7 +170,13 @@ QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time,
     } else if (!live.isNull()) {
         preview = QPixmap::fromImage(live);
     }
-    if (preview.isNull() || (previewShape == PreviewShapeNone && customMask.isNull())) return preview;
+    return applyPreviewMask(preview);
+}
+
+QPixmap DrawArea::applyPreviewMask(const QPixmap &preview, PreviewShape fallback) const
+{
+    const auto shape = previewShape == PreviewShapeNone ? fallback : previewShape;
+    if (preview.isNull() || (shape == PreviewShapeNone && customMask.isNull())) return preview;
 
     const int size = qMin(preview.width(), preview.height());
     if (!customMask.isNull()) {
@@ -192,7 +198,7 @@ QPixmap DrawArea::previewFor(const Icon &source, bool themed, const QTime &time,
     masked.fill(Qt::transparent);
     QPainter painter(&masked);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.fillPath(transform.map(maskPath(previewShape)), QBrush(preview));
+    painter.fillPath(transform.map(maskPath(shape)), QBrush(preview));
     painter.end();
     return masked;
 }

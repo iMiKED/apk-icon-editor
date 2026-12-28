@@ -2,17 +2,308 @@
 #include "adaptiveicon.h"
 #include "globals.h"
 #include <QDebug>
+#include <QFile>
+#include <QFileInfo>
 #include <QPainter>
 #include <algorithm>
+
+namespace {
+
+const IconLayer layers[] = { IconLayer::Foreground, IconLayer::Background, IconLayer::Monochrome };
+
+bool sameImage(const QPixmap &a, const QPixmap &b)
+{
+    return a.cacheKey() == b.cacheKey() || a.toImage() == b.toImage();
+}
+
+bool sameLayer(const IconsModel::Appearance &a, const IconsModel::Appearance &b, IconLayer layer)
+{
+    const auto old = a.layers.value(layer);
+    const auto current = b.layers.value(layer);
+    return old.kind == current.kind && old.image == current.image
+            && (layer != IconLayer::Monochrome || a.monochrome == b.monochrome);
+}
+
+}
+
+IconsModel::Appearance IconsModel::appearance(const Icon *icon)
+{
+    IconsModel::Appearance result;
+    result.preview = icon->getPixmap();
+    result.redirected = icon->isXmlDrawableIcon() && icon->isModified();
+    if (icon->isAdaptiveIcon()) {
+        result.mask = icon->themedMask();
+        result.monochrome = icon->hasMonochromeLayer();
+        result.foregroundOnly = icon->modified && !icon->edits.hasColor() && !icon->hasReplacementBackground();
+        auto edits = icon->layerEdits();
+        if (icon->hasReplacementBackground() && icon->getReplacementBackground().image.isNull()) {
+            edits.background.kind = LayerEdit::Solid;
+            edits.background.color = icon->getReplacementBackground().color;
+        }
+        for (auto layer : layers) {
+            result.layers.insert(layer, icon->layerSource(layer));
+            const auto &edit = edits.at(layer);
+            if (edit.changed()) result.adjustments.insert(layer, edit);
+        }
+    }
+    return result;
+}
+
+IconsModel::Appearance IconsModel::baseline(const Icon *icon) const
+{
+    if (added.contains(icon)) return {};
+    const auto saved = packed.constFind(icon);
+    if (saved != packed.cend()) return saved->appearance;
+    const auto &d = icon->getAdaptiveDescriptor();
+    return {icon->originalPreview(), d.monochromeMask, d.layers, {}, d.monochromeDeclared};
+}
+
+void IconsModel::acceptChanges()
+{
+    // Keep Revert relative to the opened APK, but compare against the last
+    // successful pack. Unedited variants already own their original artwork.
+    packed.clear();
+    for (Icon *icon : std::as_const(icons)) {
+        if (icon->isModified()) packed.insert(icon, {appearance(icon), icon->editState()});
+        if (added.contains(icon)) {
+            icon->originalPixmap = icon->getPixmap();
+            savedFiles.remove(icon->getFilename());
+        }
+    }
+    for (Icon *icon : removed.keys()) {
+        savedFiles.remove(icon->getFilename());
+        legacyBeforeReplacement.remove(icon);
+        delete icon;
+    }
+    added.clear();
+    removed.clear();
+    packedLegacy = legacyBeforeReplacement;
+    pendingLegacy.clear();
+}
+
+QList<IconsModel::Change> IconsModel::changes() const
+{
+    QList<Change> result;
+    for (const Icon *icon : icons) {
+        if (icon->isReadOnly() || (!icon->isModified() && !added.contains(icon) && !packed.contains(icon))) continue;
+        Change change;
+        change.icon = icon;
+        change.path = icon->getFilename();
+        change.density = icon->getTitle();
+        change.title = icon->getEntryRoleTitle();
+        change.legacy = icon->isLegacyIcon();
+        change.before = baseline(icon);
+        change.after = appearance(icon);
+        bool changedLayer = false;
+        if (icon->isAdaptiveIcon()) {
+            for (auto layer : layers) {
+                // A reference replaced by a PNG matters even if its pixels match.
+                if (sameLayer(change.before, change.after, layer)) continue;
+                change.layer = layer;
+                result.append(change);
+                changedLayer = true;
+            }
+        }
+        if (!changedLayer && (change.before.redirected != change.after.redirected
+                || change.before.foregroundOnly != change.after.foregroundOnly
+                || !sameImage(change.before.preview, change.after.preview))) result.append(change);
+    }
+    for (auto *icon : removed.keys()) {
+        if (added.contains(icon)) continue;
+        result.append({nullptr, icon->getFilename(), icon->getTitle(), icon->getEntryRoleTitle(),
+                       icon->isLegacyIcon(), baseline(icon), {}});
+    }
+    return result;
+}
+
+Icon::EditState IconsModel::savedEdit(const Icon *icon) const
+{
+    const auto it = packed.constFind(icon);
+    if (it != packed.cend()) return it->state;
+    Icon::EditState original;
+    original.image = original.rendered = icon->originalPreview();
+    original.previewSize = icon->launcherSize();
+    return original;
+}
+
+void IconsModel::restoreLayers(Icon *icon, const QSet<IconLayer> &targets)
+{
+    const auto saved = savedEdit(icon);
+    if (targets.contains(IconLayer::Composite)) {
+        icon->restoreEditState(saved);
+        return;
+    }
+
+    auto state = icon->editState();
+    const bool fg = targets.contains(IconLayer::Foreground);
+    const bool bg = targets.contains(IconLayer::Background);
+    if (fg || bg) {
+        const auto before = baseline(icon);
+        const auto current = appearance(icon);
+        if ((fg || sameLayer(before, current, IconLayer::Foreground))
+                && (bg || sameLayer(before, current, IconLayer::Background))) {
+            // All colour edits are back at the checkpoint. Preserve the exact
+            // write strategy, effects and editable transforms from that pack.
+            state = saved;
+        } else {
+            // A quick replacement and a layer edit can have different write
+            // strategies. Mix their full-size layers, never cropped previews.
+            const auto &front = fg ? before : current;
+            const auto &back = bg ? before : current;
+            // Keep the editable effects and their unfiltered source together.
+            // A full replacement, unlike a layer edit, has already fitted the
+            // artwork to its own background, so use its prepared layer instead.
+            if (fg) state = saved;
+            const bool fitted = state.background.isValid();
+            if (fitted) {
+                state = {};
+                state.edits.foreground = front.adjustments.value(IconLayer::Foreground);
+            }
+            state.edits.background = back.adjustments.value(IconLayer::Background);
+            if (front.foregroundOnly && state.edits.background.changed()) {
+                state.edits.foreground.kind = LayerEdit::Image;
+                state.edits.foreground.image = state.image.toImage();
+            }
+            state.modified = state.edits.hasColor() || front.adjustments.contains(IconLayer::Foreground);
+            if (state.previewSize.isEmpty()) state.previewSize = icon->launcherSize();
+            const auto frontImage = front.layers.value(IconLayer::Foreground).image;
+            const auto backImage = back.layers.value(IconLayer::Background).image;
+            state.layers.foreground = QPixmap::fromImage(frontImage);
+            if (fitted || !front.adjustments.contains(IconLayer::Foreground))
+                state.image = state.rendered = state.modified ? state.layers.foreground : icon->originalPreview();
+            state.layers.background = QPixmap::fromImage(backImage);
+            state.layers.preview = AdaptiveIcon::composeLayers(frontImage, backImage, state.previewSize);
+        }
+    }
+    const auto mask = targets.contains(IconLayer::Monochrome) ? saved : icon->editState();
+    state.edits.monochrome = mask.edits.monochrome;
+    state.monochromeEdited = mask.monochromeEdited;
+    state.monochrome = mask.monochrome;
+    icon->restoreEditState(state);
+}
+
+IconsModel::ReviewState IconsModel::restoreChanges(const QList<Change> &changes, bool allIcons)
+{
+    ReviewState previous;
+    previous.hidden = removed;
+    previous.linked = legacyBeforeReplacement;
+    previous.pendingLegacy = pendingLegacy;
+    QMap<Icon *, QSet<IconLayer>> targets;
+    for (const auto &change : changes) {
+        if (!change.icon) {
+            for (auto *icon : removed.keys())
+                if (icon->getFilename() == change.path) targets[icon].insert(IconLayer::Composite);
+        } else {
+            for (auto *icon : std::as_const(icons)) {
+                if (!icon->isReadOnly() && (icon == change.icon || change.icon->sameXmlFamily(icon)))
+                    targets[icon].insert(change.layer);
+            }
+        }
+    }
+    // A linked bitmap can look identical to the checkpoint and have no row.
+    // Restoring the entire group must not revive an earlier manual replacement.
+    if (allIcons) {
+        for (auto *icon : pendingLegacy.keys()) {
+            if (icon->isLinkedLegacy() && !removed.contains(icon)) targets[icon].insert(IconLayer::Composite);
+        }
+    }
+    QMap<QString, Icon *> affected;
+    for (auto it = targets.cbegin(); it != targets.cend(); ++it) {
+        auto *icon = it.key();
+        previous.edits.insert(icon, icon->editState());
+        if (added.contains(icon)) {
+            hide(icon, {});
+            continue;
+        }
+        restoreLayers(icon, it.value());
+        if (removed.remove(icon)) addIcons({icon});
+        if (icon->isLegacyIcon()) {
+            pendingLegacy.remove(icon);
+            if (packedLegacy.contains(icon)) legacyBeforeReplacement[icon] = packedLegacy.value(icon);
+            else legacyBeforeReplacement.remove(icon);
+        }
+        if (!icon->isAdaptiveIcon() || (it->size() == 1 && it->contains(IconLayer::Monochrome))) continue;
+        auto &largest = affected[icon->getFamilyPath()];
+        if (!largest || largest->launcherSize().width() < icon->launcherSize().width()) largest = icon;
+    }
+    // Only linked sizes follow a colour restore. A separate manual edit, even
+    // to just one Legacy density, must survive the operation.
+    for (auto *icon : pendingLegacy.keys()) {
+        auto *source = affected.value(icon->getFamilyPath());
+        if (!source || !icon->isLinkedLegacy() || removed.contains(icon)) continue;
+        previous.edits.insert(icon, icon->editState());
+        const auto current = appearance(source);
+        const auto before = baseline(source);
+        if (sameLayer(current, before, IconLayer::Foreground) && sameLayer(current, before, IconLayer::Background)) {
+            icon->restoreEditState(pendingLegacy.take(icon));
+            if (!icon->isLinkedLegacy()) legacyBeforeReplacement.remove(icon);
+        } else {
+            icon->replace(source->getPixmap().scaled(icon->width(), icon->height(),
+                                                    Qt::IgnoreAspectRatio, Qt::SmoothTransformation), true);
+        }
+    }
+    return previous;
+}
+
+void IconsModel::exchange(ReviewState &state)
+{
+    // Undo and redo exchange the same implicitly shared data. No files are
+    // read, written or decoded while traversing the review history.
+    state.linked.swap(legacyBeforeReplacement);
+    state.pendingLegacy.swap(pendingLegacy);
+    const auto hidden = removed;
+    for (auto it = state.edits.begin(); it != state.edits.end(); ++it) {
+        auto *icon = it.key();
+        const auto current = icon->editState();
+        icon->restoreEditState(it.value());
+        it.value() = current;
+        if (state.hidden.contains(icon) && !hidden.contains(icon)) hide(icon, state.hidden.value(icon));
+        if (!state.hidden.contains(icon) && removed.remove(icon)) addIcons({icon});
+    }
+    state.hidden = hidden;
+}
 
 IconsModel::~IconsModel()
 {
     qDeleteAll(icons);
+    qDeleteAll(removed.keys());
 }
 
 void IconsModel::add(const QString &filename, Icon::Type type, Icon::Scope scope, Icon::EntryRole entryRole)
 {
-    addIcons({ new Icon(filename, type, scope, entryRole) });
+    for (auto *icon : removed.keys()) {
+        if (icon->getFilename() != filename) continue;
+        removed.remove(icon);
+        if (added.contains(icon)) icon->revert();
+        else icon->restoreEditState(savedEdit(icon));
+        addIcons({icon});
+        return;
+    }
+    auto *icon = new Icon(filename, type, scope, entryRole);
+    added.insert(icon);
+    addIcons({ icon });
+}
+
+bool IconsModel::addBitmap(const QString &path, Icon::Type type, const QImage &image)
+{
+    if (image.isNull()) return false;
+    for (auto *icon : removed.keys()) {
+        if (icon->getFilename() != path) continue;
+        add(path, type);
+        return icon->replace(QPixmap::fromImage(image));
+    }
+    if (QFileInfo::exists(path)) return false;
+    auto *icon = new Icon(path, image, {}, type, Icon::ScopeApplication, Icon::EntryApplicationIcon);
+    added.insert(icon);
+    addIcons({icon});
+    return true;
+}
+
+bool IconsModel::hasAddition(bool banner) const
+{
+    for (auto *icon : icons)
+        if (added.contains(icon) && (icon->getType() == Icon::TvBanner) == banner) return true;
+    return false;
 }
 
 void IconsModel::addIcons(const QList<Icon *> &items)
@@ -21,9 +312,11 @@ void IconsModel::addIcons(const QList<Icon *> &items)
     beginInsertRows(QModelIndex(), icons.count(), icons.count() + items.count() - 1);
     for (Icon *icon : items) {
         icons.append(icon);
+        if (icon->parent() == this) continue;
+        icon->setParent(this);
         connect(icon, &Icon::updated, this, [this, icon]() {
             const QModelIndex changed = index(icons.indexOf(icon), 0);
-            emit dataChanged(changed, changed);
+            if (changed.isValid()) emit dataChanged(changed, changed);
         });
     }
     qDebug() << "Added icon variants:" << items.size();
@@ -56,22 +349,25 @@ void IconsModel::sortIcons()
 
 bool IconsModel::remove(Icon *icon)
 {
-    QMutableListIterator<Icon *> it(icons);
-    while (it.hasNext()) {
-        if (icon == it.next()) {
-            int index = icons.indexOf(icon);
-            if (index >= 0) {
-                beginRemoveRows(QModelIndex(), index, index);
-                    legacyBeforeReplacement.remove(icon);
-                    savedFiles.remove(icon->getFilename());
-                    it.remove();
-                    delete icon;
-                endRemoveRows();
-                return true;
-            }
-        }
+    if (!icons.contains(icon) || icon->isReadOnly()) return false;
+    QByteArray original;
+    if (!added.contains(icon)) {
+        QFile input(icon->getFilename());
+        if (!input.open(QIODevice::ReadOnly)) return false;
+        original = input.readAll();
+        if (input.error() != QFile::NoError) return false;
     }
-    return false;
+    hide(icon, original);
+    return true;
+}
+
+void IconsModel::hide(Icon *icon, const QByteArray &bytes)
+{
+    const int row = icons.indexOf(icon);
+    beginRemoveRows({}, row, row);
+    icons.removeAt(row);
+    removed.insert(icon, bytes);
+    endRemoveRows();
 }
 
 void IconsModel::clone(Icon *source)
@@ -270,6 +566,7 @@ bool IconsModel::applyLayers(Icon *source, const LayerEdits &edits, bool updateL
 
 bool IconsModel::replaceLegacy(Icon *icon, const QPixmap &image)
 {
+    if (!icon->isLinkedLegacy() || !pendingLegacy.contains(icon)) pendingLegacy.insert(icon, icon->editState());
     if (!icon->isLinkedLegacy()) legacyBeforeReplacement.insert(icon, icon->editState());
     return icon->replace(image, true);
 }
@@ -309,6 +606,7 @@ bool IconsModel::revert(Icon *source)
         const auto it = legacyBeforeReplacement.find(icon);
         if (it == legacyBeforeReplacement.end()) continue;
         if (icon->isLinkedLegacy()) icon->restoreEditState(it.value());
+        pendingLegacy.remove(icon);
         legacyBeforeReplacement.erase(it);
     }
     return ok;
@@ -345,9 +643,15 @@ void IconsModel::updateXmlFamily(Icon *source, bool updateLegacy)
     qDebug() << "XML family replacement: update legacy =" << updateLegacy;
 }
 
-bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath, const std::function<bool()> &saveManifest)
+bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPath,
+                      const std::function<bool()> &saveManifest, bool checkOnly)
 {
-    IconFiles files(savedFiles, failedPath);
+    IconFiles files(savedFiles, failedPath, checkOnly);
+    for (auto it = removed.cbegin(); it != removed.cend(); ++it) {
+        const auto *icon = it.key();
+        if (!added.contains(icon) && !files.stageRemoval(icon->getFilename(), it.value(),
+                icon->virtualIcon ? QPixmap() : icon->originalPreview())) return false;
+    }
     // One adaptive XML controls all densities. Never switch it to an incomplete set.
     QMap<QString, const Icon *> families, editedBindings;
     QSet<QString> removedMasks, foregrounds;
@@ -358,7 +662,9 @@ bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPat
         const auto *other = families.value(family, icon);
         if (other->hasReplacementBackground() != icon->hasReplacementBackground()
                 || other->edits.background.changed() != icon->edits.background.changed()
-                || other->edits.foreground.changed() != icon->edits.foreground.changed()
+                // With a shared edited background every density stages both
+                // layers if any one density needs a new foreground reference.
+                || (!icon->edits.background.changed() && other->edits.foreground.changed() != icon->edits.foreground.changed())
                 || other->replacementMonochrome.image.isNull() != icon->replacementMonochrome.image.isNull())
             return files.fail(path);
         families.insert(family, icon);
@@ -368,6 +674,10 @@ bool IconsModel::save(const QSet<QString> &modifiedDrawables, QString *failedPat
         if (icon->isModified()) editedBindings.insert(path, icon);
     }
     for (const Icon *icon : icons) {
+        if (added.contains(icon)) {
+            if (!files.stageImage(icon->getFilename(), icon->getPixmap(), true)) return false;
+            continue;
+        }
         const QString path = icon->getAdaptiveDescriptor().writePath();
         if (icon->isAdaptiveIcon()) {
             // Two families can overlap at just one density. Do not change an unedited neighbour.

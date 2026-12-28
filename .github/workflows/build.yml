@@ -12,12 +12,17 @@ permissions:
 
 env:
   QT_VERSION: 6.8.3
-  APP_VERSION: 3.0.8
+  APP_VERSION: 3.0.9
 
 jobs:
   preflight:
     name: Check release metadata
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.master.outputs.run_id }}
     steps:
       - uses: actions/checkout@v4
       - name: Check versions, changelogs and release notes
@@ -29,9 +34,19 @@ jobs:
           python3 setup/verify_release.py "$APP_VERSION" "${args[@]}"
       - name: Test release checks
         run: python3 -B -m unittest discover -b -s src/tests/test_release
+      - name: Look for a verified master build of the tagged commit
+        id: master
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(python3 setup/find_verified_build.py "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" "$APP_VERSION")
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Package source: ${run_id:-new build}"
 
   desktop:
     needs: preflight
+    if: needs.preflight.outputs.reuse == ''
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -184,6 +199,7 @@ jobs:
 
   rpm:
     needs: preflight
+    if: needs.preflight.outputs.reuse == ''
     name: Linux RPM on Fedora
     runs-on: ubuntu-24.04
     steps:
@@ -211,7 +227,14 @@ jobs:
 
   verify:
     name: Verify all release packages
-    needs: [desktop, rpm]
+    needs: [preflight, desktop, rpm]
+    if: >-
+      ${{ !cancelled() && needs.preflight.result == 'success' &&
+          ((needs.desktop.result == 'success' && needs.rpm.result == 'success') ||
+           (needs.preflight.outputs.reuse != '' && needs.desktop.result == 'skipped' && needs.rpm.result == 'skipped')) }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -223,8 +246,21 @@ jobs:
         with:
           pattern: apk-icon-editor-reborn-*
           path: dist
+          github-token: ${{ needs.preflight.outputs.reuse && github.token || '' }}
+          run-id: ${{ needs.preflight.outputs.reuse || github.run_id }}
+      - name: Download checksums from the same master run
+        if: needs.preflight.outputs.reuse != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: SHA256SUMS
+          path: master
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.preflight.outputs.reuse }}
       - name: Check packages and generate SHA256SUMS
         run: python3 setup/verify_release.py "$APP_VERSION" --packages dist --output verified
+      - name: Require identical checksums for all eight packages
+        if: needs.preflight.outputs.reuse != ''
+        run: cmp master/SHA256SUMS verified/SHA256SUMS
       - name: Save checksums for test builds
         if: github.event_name != 'push' || github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
@@ -245,7 +281,7 @@ jobs:
   release:
     name: Publish verified release
     needs: verify
-    if: github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/tags/v')
+    if: ${{ !cancelled() && needs.verify.result == 'success' && github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

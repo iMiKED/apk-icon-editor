@@ -7,6 +7,7 @@
 #include "iconexportdialog.h"
 #include "layerbutton.h"
 #include "layereditor.h"
+#include "reviewdialog.h"
 #include "previewmask.h"
 #include "resourcedialog.h"
 #include <QAbstractItemView>
@@ -23,6 +24,7 @@
 #include <QFileDialog>
 #include <QSaveFile>
 #include <QScreen>
+#include <QScrollArea>
 #include <QMimeData>
 #include <QPaintEvent>
 #include <QRegularExpression>
@@ -1221,6 +1223,8 @@ void MainWindow::init_gui()
 
     actApkOpen = new QAction(this);
     actApkSave = new QAction(this);
+    actReview = new QAction(this);
+    actReview->setObjectName("reviewChanges");
     menuRecent = new QMenu(this);
     actApkExplore = new QAction(this);
     actApkClose = new QAction(this);
@@ -1303,6 +1307,7 @@ void MainWindow::init_gui()
     menuFile->addSeparator();
     menuFile->addAction(actApkExplore);
     menuFile->addSeparator();
+    menuFile->addAction(actReview);
     menuFile->addAction(actApkSave);
     menuFile->addSeparator();
     menuFile->addAction(actApkClose);
@@ -1351,6 +1356,7 @@ void MainWindow::init_gui()
     actApkOpen->setShortcut(QKeySequence::Open);
     actApkExplore->setShortcut(QKeySequence("Ctrl+D"));
     actApkSave->setShortcut(QKeySequence("Ctrl+E"));
+    actReview->setShortcut(QKeySequence("Ctrl+Shift+E"));
     actIconOpen->setShortcut(QKeySequence("Ctrl+R"));
     actIconSave->setShortcut(QKeySequence::Save);
     actExportPreview->setShortcut(QKeySequence::SaveAs);
@@ -1371,6 +1377,7 @@ void MainWindow::init_gui()
     menuRecent->setIcon(QIcon(":/gfx/actions/open-list.png"));
     actRecentClear->setIcon(QIcon(":/gfx/actions/close.png"));
     actApkExplore->setIcon(QIcon(":/gfx/actions/explore.png"));
+    actReview->setIcon(QIcon(":/gfx/actions/review-changes.png"));
     actApkSave->setIcon(QIcon(":/gfx/actions/pack.png"));
     actApkClose->setIcon(QIcon(":/gfx/actions/remove.png"));
     actIconOpen->setIcon(QIcon(":/gfx/actions/open-icon.png"));
@@ -1693,7 +1700,14 @@ void MainWindow::init_gui()
     layoutSide->addWidget(checkOneDrive);
     layoutSide->addWidget(checkUpload);
     layoutSide->addWidget(btnStudio);
-    layoutSide->addWidget(btnPack);
+    auto *review = new QToolButton;
+    review->setDefaultAction(actReview);
+    review->setFixedSize(44, btnPack->height());
+    review->setIconSize(QSize(16, 16));
+    auto *packRow = new QHBoxLayout;
+    packRow->addWidget(review);
+    packRow->addWidget(btnPack, 1);
+    layoutSide->addLayout(packRow);
 
     splitter->addWidget(drawArea);
     splitter->addWidget(sidebar);
@@ -1772,6 +1786,16 @@ void MainWindow::init_slots()
     connect(checkUpload, SIGNAL(toggled(bool)), this, SLOT(enableUpload(bool)));
     connect(actApkOpen, SIGNAL(triggered()), this, SLOT(apk_open()));
     connect(actApkSave, SIGNAL(triggered()), this, SLOT(apk_save()));
+    connect(actReview, &QAction::triggered, this, [this]() {
+        if (!apk || layerEditor || resourcePreview || loadingPreview || loadingDisabled) return;
+        // A keyboard shortcut can arrive before the table delegate commits the active cell.
+        if (auto *editor = QApplication::focusWidget(); editor &&
+                (tableTitles->isAncestorOf(editor) || tableManifest->isAncestorOf(editor))) editor->clearFocus();
+        ReviewDialog review(*apk, drawArea, this);
+        const auto result = review.exec();
+        setWindowModified(review.hasChanges());
+        if (result == QDialog::Accepted) apk_save();
+    });
     connect(actApkExplore, SIGNAL(triggered()), this, SLOT(apk_explore()));
     connect(actApkClose, SIGNAL(triggered()), this, SLOT(apk_close()));
     connect(actExit, SIGNAL(triggered()), this, SLOT(close()));
@@ -1877,14 +1901,19 @@ void MainWindow::init_slots()
     connect(actAbout, SIGNAL(triggered()), about, SLOT(exec()));
     connect(actAboutQt, SIGNAL(triggered()), qApp, SLOT(aboutQt()));
     connect(btnPack, SIGNAL(clicked()), this, SLOT(apk_save()));
-    connect(actAddIconLdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Ldpi); });
-    connect(actAddIconMdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Mdpi); });
-    connect(actAddIconHdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Hdpi); });
-    connect(actAddIconTvdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Tvdpi); });
-    connect(actAddIconXhdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Xhdpi); });
-    connect(actAddIconXxhdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Xxhdpi); });
-    connect(actAddIconXxxhdpi, &QAction::triggered, [=]() { apk->addIcon(Icon::Xxxhdpi); });
-    connect(actAddIconTv, &QAction::triggered, [=]() { apk->addIcon(Icon::TvBanner); });
+    const auto addIcon = [this](QAction *action, Icon::Type type) {
+        connect(action, &QAction::triggered, this, [this, type]() {
+            if (apk && apk->addIcon(type)) setWindowModified(true);
+        });
+    };
+    addIcon(actAddIconLdpi, Icon::Ldpi);
+    addIcon(actAddIconMdpi, Icon::Mdpi);
+    addIcon(actAddIconHdpi, Icon::Hdpi);
+    addIcon(actAddIconTvdpi, Icon::Tvdpi);
+    addIcon(actAddIconXhdpi, Icon::Xhdpi);
+    addIcon(actAddIconXxhdpi, Icon::Xxhdpi);
+    addIcon(actAddIconXxxhdpi, Icon::Xxxhdpi);
+    addIcon(actAddIconTv, Icon::TvBanner);
     void (QComboBox::*devicesIndexChanged)(int row) = &QComboBox::currentIndexChanged;
     connect(devices, devicesIndexChanged, [=](int row) {
         Device *device = static_cast<Device *>(devices->model()->index(row, 0).internalPointer());
@@ -1903,6 +1932,11 @@ void MainWindow::init_slots()
     connect(listIcons->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::setCurrentIcon);
     connect(btnApplyAppName, SIGNAL(clicked()), this, SLOT(applyAppName()));
     connect(apkManager, SIGNAL(loading(short, QString)), loadingDialog, SLOT(setProgress(short, QString)));
+    apkManager->setConfirmCleanup([this](const QString &warning) {
+        if (confirmPackCheck({{}, {warning}}, loadingDialog)) return true;
+        loadingDialog->accept();
+        return false;
+    });
     connect(apkManager, SIGNAL(error(QString, QString, QString)), loadingDialog, SLOT(accept()));
     connect(apkManager, &ApkManager::error, this, [this]() {
         if (!apk) apk_close();
@@ -2101,6 +2135,8 @@ void MainWindow::setLanguage(QString lang)
     menuHelp->setTitle(tr("&Help"));
     actApkOpen->setText(tr("&Open APK"));
     actApkSave->setText(tr("&Export (Pack) APK"));
+    actReview->setText(ReviewDialog::tr("Review Changes") + "...");
+    actReview->setToolTip(ReviewDialog::tr("Review Changes") + " (" + actReview->shortcut().toString(QKeySequence::NativeText) + ")");
     menuRecent->setTitle(tr("&Recent APKs"));
     actApkExplore->setText(tr("Explore APK &Contents"));
     actApkClose->setText(tr("&Close APK"));
@@ -2455,6 +2491,7 @@ void MainWindow::setIconsLoading(bool loading)
     actViewDisabledLaunchers->setEnabled(!loading && !resourcePreview);
     const bool editable = apk && !loading && !resourcePreview;
     actApkSave->setEnabled(editable);
+    actReview->setEnabled(editable);
     btnPack->setEnabled(editable);
     menuIconAdd->setEnabled(editable);
     btnAddIcon->setEnabled(editable);
@@ -2680,7 +2717,7 @@ bool MainWindow::editLayers(IconLayer layer, const QString &path)
     const bool iconsEnabled = iconActions->isEnabled();
     iconActions->setEnabled(false);
     QList<QAction *> suspended;
-    for (auto *action : {actApkOpen, actApkSave, actApkClose, actPacking, actReset,
+    for (auto *action : {actApkOpen, actApkSave, actReview, actApkClose, actPacking, actReset,
                          menuLang->menuAction(), menuTheme->menuAction()}) {
         if (!action->isEnabled()) continue;
         suspended << action;
@@ -3169,10 +3206,98 @@ bool MainWindow::apk_open(QString filename)
     return true;
 }
 
+bool MainWindow::confirmPackCheck(const Apk::Packer::Check &check, QWidget *owner)
+{
+    if (check.errors.isEmpty() && check.warnings.isEmpty()) return true;
+    QDialog dialog(owner);
+    dialog.setObjectName("packCheck");
+    dialog.setWindowTitle(tr("Preflight check"));
+    dialog.setWindowIcon(QIcon(":/gfx/actions/box.png"));
+    dialog.setWindowFlag(Qt::WindowContextHelpButtonHint, false);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    auto *body = new QWidget;
+    auto *rows = new QVBoxLayout(body);
+    rows->setContentsMargins(0, 0, 6, 0);
+    rows->setSpacing(8);
+    const auto section = [&](const QString &title, QStyle::StandardPixmap icon, const QStringList &items) {
+        if (items.isEmpty()) return;
+        if (rows->count()) rows->addSpacing(8);
+        auto *heading = new QHBoxLayout;
+        auto *symbol = new QLabel;
+        symbol->setPixmap(dialog.style()->standardIcon(icon).pixmap(20, 20));
+        heading->addWidget(symbol);
+        auto *label = new QLabel(title);
+        auto font = label->font();
+        font.setBold(true);
+        label->setFont(font);
+        label->setWordWrap(true);
+        heading->addWidget(label, 1);
+        rows->addLayout(heading);
+        for (const auto &text : items) {
+            auto *item = new QLabel;
+            item->setTextFormat(Qt::PlainText);
+            item->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+            item->setWordWrap(true);
+            item->setIndent(0);
+            item->setContentsMargins(28, 0, 0, 0);
+            item->setText(text);
+            rows->addWidget(item);
+        }
+    };
+    section(tr("Fix before packing"), QStyle::SP_MessageBoxCritical, check.errors);
+    section(tr("Warnings"), QStyle::SP_MessageBoxWarning, check.warnings);
+    rows->addStretch();
+    scroll->setWidget(body);
+    body->setAutoFillBackground(false);
+    scroll->viewport()->setAutoFillBackground(false);
+    layout->addWidget(scroll);
+    auto *buttons = new QDialogButtonBox;
+    const bool blocked = !check.errors.isEmpty();
+    auto *cancel = buttons->addButton(blocked ? tr("Close") : tr("Cancel"), QDialogButtonBox::RejectRole);
+    cancel->setDefault(true);
+    if (!blocked) {
+        auto *pack = buttons->addButton(tr("Pack APK"), QDialogButtonBox::AcceptRole);
+        pack->setObjectName("packAnyway");
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    }
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    const auto available = owner->screen()->availableGeometry().size() * 0.9;
+    const int width = qMin(available.width(), qMax(480, dialog.fontMetrics().averageCharWidth() * 75));
+    const int height = rows->heightForWidth(width - 48) + buttons->sizeHint().height() + 52;
+    dialog.resize(width, qMin(available.height(), height));
+    cancel->setFocus();
+    return dialog.exec() == QDialog::Accepted && !blocked;
+}
+
 bool MainWindow::apk_save(QString filename)
 {
-    if (layerEditor) return false;
-    if (resourcePreview || loadingPreview) return false;
+    if (!apk || layerEditor || resourcePreview || loadingPreview || loadingDisabled) return false;
+    // Ctrl+E can arrive before the active Properties cell has committed.
+    if (auto *editor = QApplication::focusWidget(); editor &&
+            (tableTitles->isAncestorOf(editor) || tableManifest->isAncestorOf(editor))) editor->clearFocus();
+    const auto conflict = apk->adaptiveSdkConflict();
+    if (!conflict.isEmpty()) {
+        auto &model = apk->manifestModel;
+        const auto minimum = model.index(ManifestModel::MinimumSdk, 0);
+        const auto saved = model.savedValue(ManifestModel::MinimumSdk);
+        QMessageBox box(QMessageBox::Warning, tr("Pack APK"),
+                        Apk::Packer::adaptiveSdkMessage(minimum.data().toInt()),
+                        QMessageBox::Yes | QMessageBox::Cancel, this);
+        box.setTextFormat(Qt::PlainText);
+        box.setInformativeText(Path::display(conflict));
+        auto *fix = box.button(QMessageBox::Yes);
+        fix->setText(tr("Set Minimum SDK to %1").arg(saved.toInt()));
+        fix->setMinimumWidth(fix->fontMetrics().horizontalAdvance(fix->text()) + 32);
+        box.button(QMessageBox::Cancel)->setText(tr("Cancel"));
+        box.setDefaultButton(QMessageBox::Cancel);
+        if (box.exec() != QMessageBox::Yes) return false;
+        if (!model.setData(minimum, saved)) return false;
+    }
+
     // "Save" dialog:
 
     if (filename.isEmpty()) {
@@ -3192,14 +3317,23 @@ bool MainWindow::apk_save(QString filename)
         }
     }
 
-    // Fetch KeyStore properties:
+    const auto temp = Settings::get_temp() + "/apk-icon-editor-reborn/";
+    apk->setApktool(Settings::get_apktool(false));
+    apk->setSmali(Settings::get_smali());
+    apk->setSign(Settings::get_sign());
+    apk->setZipalign(Settings::get_zipalign());
+    apk->setApksigner(Settings::get_use_apksigner());
+    apk->setFilePemPk8(Settings::get_pem(), Settings::get_pk8());
+    apk->setKeystore(Settings::get_use_keystore());
+    apk->setFileKeystore(Settings::get_keystore(), {}, {}, {});
+    const auto check = Apk::Packer::preflight(*apk, temp, filename);
+    qDebug() << "Preflight:" << check.errors.size() << "errors," << check.warnings.size() << "warnings";
+    if (!confirmPackCheck(check, this)) return false;
 
-    QString alias = Settings::get_alias();
-    QString pass_store = Settings::get_keystore_pass();
-    QString pass_alias = Settings::get_alias_pass();
-
-    const bool USING_KEYSTORE = Settings::get_use_keystore();
-    if (Settings::get_sign() && USING_KEYSTORE) {
+    if (apk->getSign() && apk->getKeystore()) {
+        QString alias = Settings::get_alias();
+        QString pass_store = Settings::get_keystore_pass();
+        QString pass_alias = Settings::get_alias_pass();
         const QPixmap PIXMAP_KEY(":/gfx/actions/key.png");
         if (pass_store.isEmpty()) {
             pass_store = Dialogs::getPassword(tr("Enter the KeyStore password:"), "", PIXMAP_KEY, this);
@@ -3213,22 +3347,14 @@ bool MainWindow::apk_save(QString filename)
             pass_alias = Dialogs::getPassword(tr("Enter the alias password:"), "", PIXMAP_KEY, this);
             if (pass_alias.isEmpty()) return false;
         }
+        apk->setFileKeystore(apk->getFileKeystore(), alias, pass_store, pass_alias);
     }
 
     // Saving APK:
 
     loadingDialog->setProgress(0);
 
-    apk->setApktool(Settings::get_apktool());
-    apk->setSmali(Settings::get_smali());
-    apk->setSign(Settings::get_sign());
-    apk->setZipalign(Settings::get_zipalign());
-    apk->setApksigner(Settings::get_use_apksigner());
-    apk->setFilePemPk8(Settings::get_pem(), Settings::get_pk8());
-    apk->setFileKeystore(Settings::get_keystore(), alias, pass_store, pass_alias);
-    apk->setKeystore(USING_KEYSTORE);
-
-    apkManager->pack(apk, Settings::get_temp() + "/apk-icon-editor-reborn/", filename);
+    apkManager->pack(apk, temp, filename);
     return true;
 }
 
@@ -3440,8 +3566,9 @@ void MainWindow::removeIcon()
     if (resourcePreview) return;
     Icon *icon = drawArea->getIcon();
     if (icon && QMessageBox::question(this, QString(), tr("Are you sure you want to delete this icon?")) == QMessageBox::Yes) {
-        apk->removeIcon(icon);
-        setWindowModified(true);
+        if (apk->removeIcon(icon)) setWindowModified(true);
+        else error(tr("Remove Icon"), QApplication::translate("Cloud", "Could not open local file."),
+                   Path::display(icon->getFilename()));
     }
 }
 

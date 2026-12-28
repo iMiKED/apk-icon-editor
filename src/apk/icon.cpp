@@ -195,15 +195,15 @@ bool Icon::stageFiles(IconFiles &files, bool saveFamily, bool writeForeground) c
         return files.stageXml(*this, writeForeground);
     }
     if (hasReplacementBackground()) {
-        qDebug().noquote() << "Saving adaptive icon layers:\n" + getToolTip();
+        if (!files.checking()) qDebug().noquote() << "Saving adaptive icon layers:\n" + getToolTip();
         return files.stageImage(adaptiveDescriptor.fullForegroundPath, replacementLayers.foreground, true)
                 && files.stageImage(adaptiveDescriptor.fullBackgroundPath, replacementLayers.background, true)
                 && files.stageXml(*this, true);
     }
     if (isAdaptiveIcon() && !modified && !writeForeground) return files.stageXml(*this, false);
-    if (!virtualIcon) return files.stageImage(filePath, getPixmap(), false);
+    if (!virtualIcon) return files.stageImage(filePath, getPixmap(), false, originalPixmap);
     if (saveTargets.isEmpty()) return files.fail(filePath);
-    if (isAdaptiveIcon()) qDebug().noquote() << "Saving adaptive icon write-back:\n" + getToolTip();
+    if (isAdaptiveIcon() && !files.checking()) qDebug().noquote() << "Saving adaptive icon write-back:\n" + getToolTip();
     // Resize and effects can modify just one density. Keep the others' original layers,
     // not their flattened previews, when switching a shared XML to the new reference.
     const auto bitmap = isAdaptiveIcon() && !modified
@@ -309,7 +309,8 @@ bool Icon::revert()
 
 Icon::EditState Icon::editState() const
 {
-    return { pixmap, modified, linkedLegacy, isColorize, isFlipX, isFlipY, angle, color, depth, blur, corners };
+    return { pixmap, modified, linkedLegacy, isColorize, isFlipX, isFlipY, angle, color, depth, blur, corners,
+             pixmapFx, edits, replacementBackground, replacementLayers, previewSize, monochromeEdited, replacementMonochrome };
 }
 
 void Icon::restoreEditState(const EditState &state)
@@ -322,7 +323,14 @@ void Icon::restoreEditState(const EditState &state)
     depth = state.depth;
     blur = state.blur;
     corners = state.corners;
-    setPixmap(state.image);
+    pixmap = state.image;
+    pixmapFx = state.rendered;
+    edits = state.edits;
+    replacementBackground = state.background;
+    replacementLayers = state.layers;
+    previewSize = state.previewSize;
+    monochromeEdited = state.monochromeEdited;
+    replacementMonochrome = state.monochrome;
     modified = state.modified;
     linkedLegacy = state.linkedLegacy;
     emit updated();

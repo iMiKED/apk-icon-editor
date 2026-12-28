@@ -55,16 +55,6 @@ void ApkManager::pack(Apk::File *apk, const QString &temp, const QString &output
     qDebug() << "Zipalign:" << apk->getZipalign();
     qDebug() << "Using Apksigner:" << apk->getApksigner();
     qDebug() << "Using KeyStore:" << apk->getKeystore();
-    if (!apk->getKeystore()) {
-        qDebug() << "PEM" << (QFile::exists(apk->getFilePem()) ? "found;" : "NOT found;");
-        qDebug() << "PK8" << (QFile::exists(apk->getFilePk8()) ? "found;" : "NOT found;");
-    }
-    else {
-        qDebug() << "KeyStore" << (QFile::exists(apk->getFileKeystore()) ? "found;" : "NOT found;");
-        qDebug() << "KeyStore Password:" << (!apk->getPassKeystore().isEmpty() ? "present;" : "NOT present;");
-        qDebug() << "Alias:" << apk->getAlias();
-        qDebug() << "Alias Password:" << (!apk->getPassAlias().isEmpty() ? "present;" : "NOT present;");
-    }
 
     packer->pack(apk, temp, output);
 }

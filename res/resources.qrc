@@ -59,6 +59,7 @@
         <file>gfx/actions/reset.png</file>
         <file>gfx/actions/resize.png</file>
         <file>gfx/actions/resource-diagnostics.png</file>
+        <file>gfx/actions/review-changes.png</file>
         <file>gfx/actions/save.png</file>
         <file>gfx/actions/scale.png</file>
         <file>gfx/actions/undo.png</file>

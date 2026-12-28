@@ -205,6 +205,7 @@ protected:
 #endif
 
 private:
+    bool confirmPackCheck(const Apk::Packer::Check &check, QWidget *owner);
     void init_core();      ///< Initializes base objects.
     void init_gui();       ///< Initializes windows and widgets.
     void init_languages(); ///< Initializes available languages.
@@ -342,6 +343,7 @@ private:
 
     QAction *actApkOpen;
     QAction *actApkSave;
+    QAction *actReview;
     QAction *actApkExplore;
     QAction *actApkClose;
     QAction *actExit;

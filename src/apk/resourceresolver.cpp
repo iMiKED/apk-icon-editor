@@ -610,7 +610,7 @@ QList<ResourceResolver::AliasCandidate> ResourceResolver::aliasCandidates(const 
     return aliases.value(keyForRef(ref));
 }
 
-static int requiredApi(const QStringList &qualifiers)
+int ResourceResolver::requiredApi(const QStringList &qualifiers)
 {
     for (const QString &q : qualifiers) {
         if (q.startsWith('v') && q.size() > 1 && q.at(1).isDigit())

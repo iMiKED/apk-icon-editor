@@ -19,7 +19,9 @@ public:
 
     void add(const QString &filepath, const QString &key, const QString &value);
     void applyToAll(const QString &value);
-    bool save(QString *failedPath = nullptr) const;
+    bool stage(Apk::PackFiles &files, QString *failedPath) const;
+    void accept();
+    const String &title(int row) const { return *titles.at(row); }
 
     bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) Q_DECL_OVERRIDE;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const Q_DECL_OVERRIDE;
