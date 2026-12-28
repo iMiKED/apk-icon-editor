@@ -757,8 +757,9 @@ void ReviewDialog::select(QTreeWidgetItem *item)
         beforeText->setPlainText(selected->before);
         afterText->setPlainText(selected->after);
         showDetail(0, tr("File"), selected->path);
-        showDetail(1, selected->resource.startsWith('@') ? QApplication::translate("TitlesModel", "Resource") : tr("Parameter"),
-                   selected->resource);
+        const auto label = selected->resource.startsWith('@')
+            ? QApplication::translate("TitlesModel", "Resource") : QApplication::translate("ReviewDialog", "Parameter");
+        showDetail(1, label, selected->resource);
         showDetail(2, {}, {});
         return;
     }

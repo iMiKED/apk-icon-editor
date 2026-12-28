@@ -50,6 +50,7 @@ def check_sources(root, version, tag):
     check_line(pro, "TARGET =", APP)
     check_line(pro, "VERSION =", base)
     check_line(pro, "APP_VERSION =", version)
+    check_line(".github/workflows/build.yml", "  APP_VERSION:", version)
 
     nsis = "setup/win32/setup.nsi"
     for part, number in zip(("MAJOR", "MINOR", "PATCH"), base.split(".")):

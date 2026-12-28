@@ -47,6 +47,7 @@ qmake6 PREFIX=%{_prefix} "DEFINES+=CI"
 
 %changelog
 * Fri Dec 25 2026 iMiKED <M-I-B@yandex.ru> - 3.0.9-1
+- Review and restore individual edits and check for conflicts before packing.
 - Restore working metadata on failed or cancelled APK packing.
 
 * Thu Dec 24 2026 iMiKED <M-I-B@yandex.ru> - 3.0.8-1

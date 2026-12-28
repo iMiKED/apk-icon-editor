@@ -758,7 +758,8 @@ private slots:
             QCOMPARE(after[i]->getPixmap().toImage(), family[i]->getPixmap().toImage());
             QCOMPARE(after[i]->themedMask(), family[i]->themedMask());
         }
-        // A cancelled second pack must return to the last successful state, not the initial APK.
+        // Retry the same mixed edits after each cancellation, against the last
+        // successful pack rather than the APK first opened.
         const auto savedYaml = readFile(yaml);
         const auto savedTitle = readFile(path);
         QVERIFY(savedYaml != beforeYaml && savedTitle != beforeTitle);
@@ -766,26 +767,33 @@ private slots:
         file.titlesModel.applyToAll("Second Test");
         QVERIFY(model.revertMonochrome(source));
         saved.clear();
-        stages.clear();
-        const auto cancel = connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
-            if (stage == 95) packer.cancel();
-        });
-        packer.pack(&file, dir.path(), target);
-        QTRY_VERIFY_WITH_TIMEOUT(stages.last().first().toInt() == 95 || !errors.isEmpty(), 120000);
-        disconnect(cancel);
-        QVERIFY(errors.isEmpty() && saved.isEmpty());
-        QCOMPARE(readFile(target), packed);
-        QCOMPARE(readFile(yaml), savedYaml);
-        QCOMPARE(readFile(path), savedTitle);
-        QCOMPARE(version.data().toString(), "3.0.9-next");
-        QCOMPARE(properties.savedValue(ManifestModel::VersionName).toString(), "3.0.9-test");
-        QCOMPARE(file.titlesModel.title(0).original(), "Reborn Test");
-        QCOMPARE(model.changes().size(), family.size());
-        for (const auto &change : model.changes()) QCOMPARE(change.layer, IconLayer::Monochrome);
-        QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Second Test");
-        QCOMPARE(readFile(layer.xmlPath), changed);
-        QCOMPARE(readFile(layer.customMonochromePath), mask);
-        QVERIFY(!source->hasMonochromeEdit() && source->hasReplacementBackground());
+        const auto manifest = root + "/AndroidManifest.xml";
+        const auto savedManifest = readFile(manifest);
+        for (int stop : {20, 30, 40, 60, 80, 85, 90, 95}) {
+            const auto check = Apk::Packer::preflight(file, dir.path(), target);
+            QVERIFY2(check.errors.isEmpty(), qPrintable(check.errors.join(' ')));
+            stages.clear();
+            const auto cancel = connect(&packer, &Apk::Packer::loading, this, [&](short stage) {
+                if (stage == stop) packer.cancel();
+            });
+            packer.pack(&file, dir.path(), target);
+            QTRY_VERIFY_WITH_TIMEOUT(stages.last().first().toInt() == stop || !errors.isEmpty() || !saved.isEmpty(), 120000);
+            disconnect(cancel);
+            QVERIFY(errors.isEmpty() && saved.isEmpty());
+            QCOMPARE(readFile(target), packed);
+            QCOMPARE(readFile(manifest), savedManifest);
+            QCOMPARE(readFile(yaml), savedYaml);
+            QCOMPARE(readFile(path), savedTitle);
+            QCOMPARE(version.data().toString(), "3.0.9-next");
+            QCOMPARE(properties.savedValue(ManifestModel::VersionName).toString(), "3.0.9-test");
+            QCOMPARE(file.titlesModel.title(0).original(), "Reborn Test");
+            QCOMPARE(model.changes().size(), family.size());
+            for (const auto &change : model.changes()) QCOMPARE(change.layer, IconLayer::Monochrome);
+            QCOMPARE(file.titlesModel.index(0, 0).data().toString(), "Second Test");
+            QCOMPARE(readFile(layer.xmlPath), changed);
+            QCOMPARE(readFile(layer.customMonochromePath), mask);
+            QVERIFY(!source->hasMonochromeEdit() && source->hasReplacementBackground());
+        }
         packer.pack(&file, dir.path(), target);
         QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty() || !saved.isEmpty(), 120000);
         QCOMPARE(saved.size(), 1);

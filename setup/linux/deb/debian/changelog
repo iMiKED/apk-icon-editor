@@ -1,5 +1,6 @@
 apk-icon-editor-reborn (3.0.9-1) unstable; urgency=low
 
+  * Review and restore individual edits and check for conflicts before packing.
   * Restore working metadata on failed or cancelled APK packing.
 
  -- iMiKED <M-I-B@yandex.ru>  Fri, 25 Dec 2026 02:15:00 +0700

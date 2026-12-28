@@ -27,9 +27,17 @@ Download `SHA256SUMS` alongside your package to verify it. Compare the matching 
 
 ## Release checks
 
-The [build workflow](../.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.7`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
+The [build workflow](../.github/workflows/build.yml) checks version metadata before building. Pull requests, pushes to `master` and manual runs produce test artifacts only. Only a pushed tag matching the application version (for example, `v3.0.9`) can publish a release. The workflow uses `docs/release-notes/<tag>.md`, marks beta tags as prereleases and refuses to overwrite an existing release.
 
-Replace the example version with the one in `src/apk-icon-editor.pro`. Run `python3 setup/verify_release.py 3.0.7 --tag v3.0.7` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
+Replace the example version with the one in `src/apk-icon-editor.pro`. Run `python3 setup/verify_release.py 3.0.9 --tag v3.0.9` with Python 3.11+ to check release inputs locally. To check packages built from the current commit, add `--packages dist --output verified` with `bsdtar` and `7zz` or `7z` on PATH. Put only the eight packages under `dist/`; subdirectories are allowed. The verifier checks filenames, architectures, About links, version history and bundled resources before creating a new directory with the packages and `SHA256SUMS`. Run its tests with `python3 -B -m unittest discover -s src/tests/test_release`.
+
+**Wait for the push to `master` to pass before tagging the merge commit.** This avoids a second round of builds, including the macOS queue. To check eligibility without publishing, run the following with an authenticated GitHub CLI:
+
+```sh
+python3 setup/find_verified_build.py iMiKED/apk-icon-editor "$(git rev-parse HEAD)" 3.0.9
+```
+
+A run ID means the tag workflow can reuse all five platform artifacts and `SHA256SUMS` from one successful `master` push in the same repository, for the exact commit and version. Pull request builds and manual runs are never used. No ID means a fresh build, including when artifacts have expired or the lookup is unavailable. The workflow verifies all eight packages again. Any difference from the original checksums stops publication.
 
 ## Translations
 APK Icon Editor Reborn uses its own Crowdin localization project: [apk-icon-editor-reborn](https://crowdin.com/project/apk-icon-editor-reborn).
